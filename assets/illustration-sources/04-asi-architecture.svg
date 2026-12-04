@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="469" data-footer-id="label-012" data-art-height="540">
+<g>
+<rect x="48" y="185" width="1104" height="250" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-004" x="74" y="224" fill="@heading" font-weight="700" text-anchor="start" data-width="1066.0" data-style="section" />
+<rect x="76" y="251" width="294" height="90" rx="@chip-radius" fill="@inset" stroke="@muted" stroke-width="@line" />
+<text id="label-005" x="223.0" y="289.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<text id="label-006" x="223.0" y="317.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<rect x="442" y="251" width="294" height="90" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-007" x="589.0" y="289.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<text id="label-008" x="589.0" y="317.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<rect x="808" y="251" width="294" height="90" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-009" x="955.0" y="289.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<text id="label-010" x="955.0" y="317.48" fill="@heading" font-weight="600" text-anchor="middle" data-width="270.0" data-style="copy" />
+<polyline points="382,296 429,296" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="421.0,291.0 429,296 421.0,301.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="748,296 795,296" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="787.0,291.0 795,296 787.0,301.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-011" x="74" y="397" fill="@body" font-weight="400" text-anchor="start" data-width="1066.0" data-style="copy" />
+</g>
+</svg>

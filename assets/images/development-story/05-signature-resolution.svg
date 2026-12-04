@@ -1,0 +1,53 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="582" viewBox="27 19 1146 582" role="img" aria-labelledby="title desc">
+<title id="title">Сигнатура замість постійної адреси</title>
+<desc id="desc">СУМІСНІСТЬ З ОНОВЛЕННЯМИ. Умовний приклад для двох збірок гри.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="620" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">СУМІСНІСТЬ З ОНОВЛЕННЯМИ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Сигнатура замість постійної адреси</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Умовний приклад для двох збірок гри.</text>
+<text id="label-004" x="48" y="201" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Одна ознака, різні адреси</text>
+
+<rect x="48.0" y="219" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="247.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Стара збірка</text>
+
+<text id="label-006" x="224.66666666666666" y="274.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">0x120</text>
+
+<polyline points="404.3333333333333,254.0 420.3333333333333,254.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,249.0 420.3333333333333,254.0 412.3333333333333,259.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="219" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-007" x="600.0" y="247.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Сигнатура</text>
+
+<text id="label-008" x="600.0" y="274.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">A1 B2 ?? D4</text>
+
+<polyline points="779.6666666666666,254.0 795.6666666666666,254.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,249.0 795.6666666666666,254.0 787.6666666666666,259.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="219" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-009" x="975.3333333333333" y="247.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Нова збірка</text>
+
+<text id="label-010" x="975.3333333333333" y="274.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">0x240</text>
+
+<rect x="48" y="318" width="536" height="185" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-011" x="70" y="360" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Підтверджений збіг</text>
+
+<text id="label-012" x="70" y="400" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Один придатний результат. Сусідні інструкції відповідають очікуваній структурі."><tspan x="70" y="400">Один придатний результат. Сусідні інструкції</tspan> <tspan x="70" y="428">відповідають очікуваній структурі.</tspan></text>
+
+<rect x="616" y="318" width="536" height="185" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-015" x="638" y="360" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">Відмова</text>
+
+<text id="label-016" x="638" y="400" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Збігу немає, їх кілька або структура відрізняється. Хук для цього шляху залишається вимкненим."><tspan x="638" y="400">Збігу немає, їх кілька або структура відрізняється.</tspan> <tspan x="638" y="428">Хук для цього шляху залишається вимкненим.</tspan></text>
+
+<polyline points="48,549 1152,549" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-019" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="576" font-size="20">?? позначає змінний байт. Перевірка структури відсіює випадкові збіги.</text>
+</g>
+</svg>

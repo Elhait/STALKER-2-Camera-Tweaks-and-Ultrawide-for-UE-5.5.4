@@ -282,10 +282,10 @@ namespace authority_transition_model
             Expect(state.scopes.size() <= la::Authority::MaxScopes &&
                 state.armings.size() <= la::Authority::MaxArmings &&
                 state.effects.size() <= la::Authority::MaxEffects &&
-                state.observations.size() <= la::Authority::MaxEffects, "bounded storage");
+                authority_.ReadObservations().size() <= la::Authority::MaxEffects, "bounded storage");
             if (phase_ == Milestone::Stopped) {
                 Expect(state.stopping && state.scopes.empty() && state.armings.empty() &&
-                    state.effects.empty() && state.observations.empty() && !state.baseline,
+                    state.effects.empty() && authority_.ReadObservations().empty() && !state.baseline,
                     "terminal claims removed");
                 return;
             }

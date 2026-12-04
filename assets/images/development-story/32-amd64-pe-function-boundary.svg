@@ -1,0 +1,59 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="594" viewBox="27 19 1146 594" role="img" aria-labelledby="title desc">
+<title id="title">Знайти межі функції за внутрішнім збігом</title>
+<desc id="desc">PE · RUNTIME FUNCTION. Умовні адреси. Відстань сигнатури від початку функції може змінюватися.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="660" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">PE · RUNTIME FUNCTION</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Знайти межі функції за внутрішнім збігом</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Умовні адреси. RVA — відступ у байтах від початку завантаженого образу гри.</text>
+<rect x="48" y="175" width="1104" height="336" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="75" y="212" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">Збірка</text>
+
+<text id="label-005" x="235" y="212" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">BeginAddress</text>
+
+<text id="label-006" x="544" y="212" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">Збіг усередині функції</text>
+
+<text id="label-007" x="932" y="212" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">EndAddress</text>
+
+<polyline points="75,235 1125,235" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-008" x="74" y="289" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">A</text>
+
+<polyline points="300,305 1000,305" fill="none" stroke="#8496A3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<circle cx="300" cy="305" r="6" fill="#79C7FF" />
+
+<circle cx="1000" cy="305" r="6" fill="#79C7FF" />
+
+<circle cx="510" cy="305" r="8" fill="#8BE5B0" />
+
+<text id="label-009" x="300" y="341" fill="#79C7FF" font-weight="600" text-anchor="middle" font-size="20">0x100</text>
+
+<text id="label-010" x="510" y="288" fill="#8BE5B0" font-weight="700" text-anchor="middle" font-size="22">0x138  (+0x38)</text>
+
+<text id="label-011" x="1000" y="341" fill="#79C7FF" font-weight="600" text-anchor="middle" font-size="20">0x180</text>
+
+<polyline points="75,359 1125,359" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-012" x="74" y="413" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">B</text>
+
+<polyline points="300,429 1000,429" fill="none" stroke="#8496A3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<circle cx="300" cy="429" r="6" fill="#79C7FF" />
+
+<circle cx="1000" cy="429" r="6" fill="#79C7FF" />
+
+<circle cx="703" cy="429" r="8" fill="#8BE5B0" />
+
+<text id="label-013" x="300" y="465" fill="#79C7FF" font-weight="600" text-anchor="middle" font-size="20">0x200</text>
+
+<text id="label-014" x="703" y="412" fill="#8BE5B0" font-weight="700" text-anchor="middle" font-size="22">0x258  (+0x58)</text>
+
+<text id="label-015" x="1000" y="465" fill="#79C7FF" font-weight="600" text-anchor="middle" font-size="20">0x2A0</text>
+
+<polyline points="48,533 1152,533" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-016" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="560" font-size="20" aria-label="У таблиці PE вибирається єдиний запис, для якого BeginAddress ≤ збіг &lt; EndAddress. Початок функції береться з BeginAddress. За неоднозначності шлях не активується."><tspan x="48" y="560">У таблиці PE вибирається єдиний запис, для якого BeginAddress ≤ збіг &lt; EndAddress. Початок функції береться з</tspan> <tspan x="48" y="588">BeginAddress. За неоднозначності шлях не активується.</tspan></text>
+</g>
+</svg>

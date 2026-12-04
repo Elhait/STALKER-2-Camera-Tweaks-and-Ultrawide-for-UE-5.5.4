@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="728" data-footer-id="label-027" data-art-height="827">
+<g>
+<text id="label-004" x="48" y="189" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<rect x="48.0" y="207" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-005" x="149.6" y="238.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="254.2,231.0 270.2,231.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="262.2,226.0 270.2,231.0 262.2,236.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="273.2" y="207" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-006" x="374.79999999999995" y="238.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="479.4,231.0 495.4,231.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="487.4,226.0 495.4,231.0 487.4,236.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498.4" y="207" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-007" x="600.0" y="238.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="704.5999999999999,231.0 720.5999999999999,231.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="712.5999999999999,226.0 720.5999999999999,231.0 712.5999999999999,236.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="723.5999999999999" y="207" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-008" x="825.1999999999999" y="238.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="929.8,231.0 945.8,231.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="937.8,226.0 945.8,231.0 937.8,236.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="948.8" y="207" width="203.2" height="48" rx="@chip-radius" fill="@inset" stroke="@muted" stroke-width="@line" />
+<text id="label-009" x="1050.3999999999999" y="238.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<rect x="48.0" y="264" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-010" x="149.6" y="295.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="255.0,288 269.0,288" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="261.0,283.0 269.0,288 261.0,293.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="273.2" y="264" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-011" x="374.79999999999995" y="295.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="480.2,288 494.2,288" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="486.2,283.0 494.2,288 486.2,293.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498.4" y="264" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-012" x="600.0" y="295.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="705.4,288 719.4,288" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="711.4,283.0 719.4,288 711.4,293.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="723.5999999999999" y="264" width="203.2" height="48" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-013" x="825.1999999999999" y="295.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="930.5999999999999,288 944.5999999999999,288" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="936.5999999999999,283.0 944.5999999999999,288 936.5999999999999,293.0" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="948.8" y="264" width="203.2" height="48" rx="@chip-radius" fill="@inset" stroke="@muted" stroke-width="@line" />
+<text id="label-014" x="1050.3999999999999" y="295.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<text id="label-015" x="48" y="370" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<rect x="48.0" y="388" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-016" x="149.6" y="422.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="254.2,415.5 270.2,415.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="262.2,410.5 270.2,415.5 262.2,420.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="273.2" y="388" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-017" x="374.79999999999995" y="422.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="479.4,415.5 495.4,415.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="487.4,410.5 495.4,415.5 487.4,420.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498.4" y="388" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-018" x="600.0" y="422.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="704.5999999999999,415.5 720.5999999999999,415.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="712.5999999999999,410.5 720.5999999999999,415.5 712.5999999999999,420.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="723.5999999999999" y="388" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-019" x="825.1999999999999" y="422.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="929.8,415.5 945.8,415.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="937.8,410.5 945.8,415.5 937.8,420.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="948.8" y="388" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-020" x="1050.3999999999999" y="422.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<text id="label-021" x="48" y="515" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<rect x="48.0" y="533" width="203.2" height="55" rx="@chip-radius" fill="@inset" stroke="@muted" stroke-width="@line" />
+<text id="label-022" x="149.6" y="567.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="254.2,560.5 270.2,560.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="262.2,555.5 270.2,560.5 262.2,565.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="273.2" y="533" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-023" x="374.79999999999995" y="567.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="479.4,560.5 495.4,560.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="487.4,555.5 495.4,560.5 487.4,565.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498.4" y="533" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-024" x="600.0" y="567.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="704.5999999999999,560.5 720.5999999999999,560.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="712.5999999999999,555.5 720.5999999999999,560.5 712.5999999999999,565.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="723.5999999999999" y="533" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-025" x="825.1999999999999" y="567.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<polyline points="929.8,560.5 945.8,560.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="937.8,555.5 945.8,560.5 937.8,565.5" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="948.8" y="533" width="203.2" height="55" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-026" x="1050.3999999999999" y="567.64" fill="@heading" font-weight="600" text-anchor="middle" data-width="179.2" data-style="copy" />
+<circle cx="149.6" cy="462" r="5" fill="@success" />
+<circle cx="374.79999999999995" cy="462" r="5" fill="@success" />
+<circle cx="600.0" cy="462" r="5" fill="@success" />
+<circle cx="825.1999999999999" cy="462" r="5" fill="@success" />
+<circle cx="1050.3999999999999" cy="462" r="5" fill="@success" />
+<circle cx="149.6" cy="607" r="5" fill="@success" />
+<circle cx="374.79999999999995" cy="607" r="5" fill="@success" />
+<circle cx="600.0" cy="607" r="5" fill="@success" />
+<circle cx="825.1999999999999" cy="607" r="5" fill="@success" />
+<circle cx="1050.3999999999999" cy="607" r="5" fill="@success" />
+</g>
+</svg>

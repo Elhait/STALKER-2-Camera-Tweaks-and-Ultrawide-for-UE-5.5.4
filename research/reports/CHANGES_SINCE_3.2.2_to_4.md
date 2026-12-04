@@ -18,7 +18,7 @@
 - **Dialogue → Gameplay / Cinematic.** Prepared і native FOV розрізняються, щоб не застосовувати `Reduced` двічі при виході з діалогу. Перший Cinematic blend після Dialogue може починатися з підтвердженого скоригованого output. Це покриває і перший Cinematic у сесії, коли попередній Dialogue відбувся в generation 0. Cinematic бере власну політику й придатний baseline. Завершені Dialogue claims не повинні блокувати незалежний Gameplay або наступний Dialogue.
 - **Політики Dialogue.** Збережено `Native`, `Adaptive`, `Reduced` і `Disabled`. Підтвердження lifecycle та залежності конкретної корекції від reference перевіряються окремо.
 
-Джерела: [поточна архітектура FOV](CAMERA_FOV_CURRENT_ARCHITECTURE.md), [production cutover](research/reports/LIFECYCLE_AUTHORITY_M2_PROGRESS_2026-11-17.md#production-cutover-2026-11-18), [M3 і відтворені дефекти](research/reports/LIFECYCLE_AUTHORITY_M3_VALIDATION_2026-11-18.md), [генерація callbacks](research/reports/LIFECYCLE_CALLBACK_GENERATION_2026-11-18.md).
+Джерела: [поточна архітектура FOV](CAMERA_FOV_CURRENT_ARCHITECTURE.md), [production cutover](LIFECYCLE_AUTHORITY_M2_PROGRESS_2026-11-17.md#production-cutover-2026-11-18), [M3 і відтворені дефекти](LIFECYCLE_AUTHORITY_M3_VALIDATION_2026-11-18.md), [генерація callbacks](LIFECYCLE_CALLBACK_GENERATION_2026-11-18.md).
 
 ## Camera State, оверлей, локалізації та INI
 
@@ -27,7 +27,7 @@
 - **Клавіші.** Рядок перев’язування Cinematic FOV прибрано із загального списку гарячих клавіш в оверлеї. Runtime продовжує обробляти налаштований `CinematicFovCycle`. У прикладах README і GitHub release body залишився коментар «accepted but has no action», який суперечить цьому коду та описам у тих самих документах.
 - **INI.** Сумісні варіанти `Cinematics.FovMode` і далі читаються. Під час звичайного збереження значення приводиться до канонічної назви. Оновлено пояснення режимів у генераторі документації INI.
 
-Джерела: [архітектура публікації](docs/ARCHITECTURE.md#camera-state-fov-publication), [каталог підказок](locales/en.json), [список клавіш оверлею](src/overlay/presentation/hotkey_binding_presentation.hpp), [INI repository](src/config/config_repository.cpp).
+Джерела: [архітектура публікації](../../docs/ARCHITECTURE.md#camera-state-fov-publication), [каталог підказок](../../locales/en.json), [список клавіш оверлею](../../src/overlay/presentation/hotkey_binding_presentation.hpp), [INI repository](../../src/config/config_repository.cpp).
 
 ## Запуск, native hooks і діагностика
 
@@ -37,7 +37,7 @@
 - **Zoom.** Парний IN/OUT resolver перевіряє унікальність сигнатур, межі виконуваного коду й інструкції. SHA використовується для походження запису. IN та OUT публікують спостереження після спільного commit. Доступність Zoom observer відображається окремо від режиму Diagnostics.
 - **Контракти.** Оновлено архітектуру, інваріанти безпеки, manifest підтримуваних native меж, README, наявні release-тексти та індекс досліджень. Додано опис поточної Camera FOV архітектури, історію розробки, плани, звіти, докази та інструменти для Zoom, post-exit blend і Cinematic capture.
 
-Джерела: [native logs](src/platform/win32/native_log_file.hpp), [manifest native меж](docs/SUPPORTED_BUILD_MANIFEST.md), [інваріанти](docs/SAFETY_INVARIANTS.md), [дослідження](research/README.md).
+Джерела: [native logs](../../src/platform/win32/native_log_file.hpp), [manifest native меж](../../docs/SUPPORTED_BUILD_MANIFEST.md), [інваріанти](../../docs/SAFETY_INVARIANTS.md), [дослідження](../README.md).
 
 ## Автоматизація і перевірки
 
@@ -59,7 +59,7 @@
 
 Виправлення першого Writer у кандидата `974DEB38` перевірено офлайн. Його live-перевірка ще очікується. A/B між `2C9660AB` і `12E8A333` відкладено. У B-прогоні спостерігалися окремі видимі ривки. Їхню причину і зв’язок із конкретною правкою не встановлено. Writer log фіксує FOV, aspect і flags на відомих межах. Остаточну проєкцію та відповідність показаному кадру не підтверджено.
 
-Джерела: [журнал останнього офлайн-прогону](build-artifacts/cm/test-suite/authority-native-aspect-replacement-nongraphics.txt), [план A/B](research/plans/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md), [збережений B-лог](research/evidence/camera-transition-ab-2026-11-19/B-observed-STALKER2CameraTweaks.log).
+Джерела: [журнал останнього офлайн-прогону](../../build-artifacts/cm/test-suite/authority-native-aspect-replacement-nongraphics.txt), [план A/B](../plans/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md), [збережений B-лог](../evidence/camera-transition-ab-2026-11-19/B-observed-STALKER2CameraTweaks.log).
 
 ## Повний реєстр файлів
 

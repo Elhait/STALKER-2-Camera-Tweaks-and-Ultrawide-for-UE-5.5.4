@@ -1,0 +1,53 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="655" viewBox="27 19 1146 655" role="img" aria-labelledby="title desc">
+<title id="title">Спочатку aspect, потім HorPlus</title>
+<desc id="desc">RUNTIMECOMBINE. Приклад: вікно 3440 × 1440 дає 2,389, а стан камери ще містить 16:9.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="693" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">RUNTIMECOMBINE</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Спочатку aspect, потім HorPlus</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Приклад: вікно 3440 × 1440 дає 2,389, а стан камери ще містить 16:9.</text>
+<text id="label-004" x="48" y="200" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">На початку оновлення</text>
+
+<rect x="48.0" y="218" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="246.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Фактична область</text>
+
+<text id="label-006" x="224.66666666666666" y="273.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">3440 / 1440 ≈ 2,389</text>
+
+<polyline points="404.3333333333333,253.0 420.3333333333333,253.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,248.0 420.3333333333333,253.0 412.3333333333333,258.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="218" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-007" x="600.0" y="246.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Порівняти aspect</text>
+
+<text id="label-008" x="600.0" y="273.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">із даними камери</text>
+
+<polyline points="779.6666666666666,253.0 795.6666666666666,253.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,248.0 795.6666666666666,253.0 787.6666666666666,258.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="218" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-009" x="975.3333333333333" y="246.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Перевірити готовність</text>
+
+<text id="label-010" x="975.3333333333333" y="273.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">перед записом FOV</text>
+
+<rect x="48" y="334" width="536" height="213" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-011" x="70" y="376" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Aspect уже збігається</text>
+
+<text id="label-012" x="70" y="416" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Перейти до HorPlus з актуальним кадруванням. Вертикальний кут залишається сталим."><tspan x="70" y="416">Перейти до HorPlus з актуальним кадруванням.</tspan> <tspan x="70" y="444">Вертикальний кут залишається сталим.</tspan></text>
+
+<rect x="616" y="334" width="536" height="213" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-015" x="638" y="376" fill="#FFD080" font-weight="700" text-anchor="start" font-size="24">У камери ще 16:9</text>
+
+<text id="label-016" x="638" y="416" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Синхронізувати aspect і зчитати його повторно. За підтвердження — застосувати HorPlus. Інакше зупинити цей запис корекції."><tspan x="638" y="416">Синхронізувати aspect і зчитати його повторно. За</tspan> <tspan x="638" y="444">підтвердження — застосувати HorPlus. Інакше</tspan> <tspan x="638" y="472">зупинити цей запис корекції.</tspan></text>
+
+<polyline points="48,622 1152,622" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-020" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="649" font-size="20">RuntimeCombine узгоджує дві залежності одного кадру. Приклад показує шлях зі старим aspect.</text>
+</g>
+</svg>

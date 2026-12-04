@@ -1,0 +1,105 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="682" viewBox="27 19 1146 682" role="img" aria-labelledby="title desc">
+<title id="title">Відкат маршруту й час життя коду</title>
+<desc id="desc">SAFETYHOOK · ROLLBACK. Встановлення hook може зупинитися, коли інший потік уже виконує trampoline.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="748" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">SAFETYHOOK · ROLLBACK</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Відкат маршруту й час життя коду</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Встановлення hook може зупинитися, коли інший потік уже виконує trampoline.</text>
+<text id="label-004" x="48" y="185" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">Ризик · передчасне звільнення</text>
+
+<text id="label-005" x="48" y="240" fill="#B5C7D3" font-weight="600" text-anchor="start" font-size="20">Основний потік</text>
+
+<rect x="239" y="207" width="286" height="52" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-006" x="382.0" y="238.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Маршрут стає доступним</text>
+
+<polyline points="529,233 542,233" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="535,229 542,233 535,237" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="546" y="207" width="286" height="52" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-007" x="689.0" y="238.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Встановлення зупиняється</text>
+
+<polyline points="836,233 849,233" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="842,229 849,233 842,237" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="853" y="207" width="286" height="52" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-008" x="996.0" y="238.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Код може бути звільнено</text>
+
+<text id="label-009" x="48" y="306" fill="#B5C7D3" font-weight="600" text-anchor="start" font-size="20">Робочий потік</text>
+
+<rect x="239" y="273" width="286" height="52" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-010" x="382.0" y="304.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Вхід у trampoline</text>
+
+<polyline points="529,299 542,299" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="535,295 542,299 535,303" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="546" y="273" width="286" height="52" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-011" x="689.0" y="304.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Виконання триває</text>
+
+<polyline points="836,299 849,299" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="842,295 849,299 842,303" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="853" y="273" width="286" height="52" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-012" x="996.0" y="304.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Код ще потрібен</text>
+
+<text id="label-013" x="48" y="389" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Виправлення · пам’ять лишається доступною</text>
+
+<text id="label-014" x="48" y="444" fill="#B5C7D3" font-weight="600" text-anchor="start" font-size="20">Основний потік</text>
+
+<rect x="239" y="411" width="286" height="52" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-015" x="382.0" y="442.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Маршрут стає доступним</text>
+
+<polyline points="529,437 542,437" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="535,433 542,437 535,441" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="546" y="411" width="286" height="52" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-016" x="689.0" y="442.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Відкат закриває маршрут</text>
+
+<polyline points="836,437 849,437" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="842,433 849,437 842,441" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="853" y="411" width="286" height="52" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-017" x="996.0" y="442.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Код лишається в пам’яті</text>
+
+<text id="label-018" x="48" y="510" fill="#B5C7D3" font-weight="600" text-anchor="start" font-size="20">Робочий потік</text>
+
+<rect x="239" y="477" width="286" height="52" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-019" x="382.0" y="508.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Вхід у trampoline</text>
+
+<polyline points="529,503 542,503" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="535,499 542,503 535,507" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="546" y="477" width="286" height="52" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-020" x="689.0" y="508.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Виконання триває</text>
+
+<polyline points="836,503 849,503" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="842,499 849,503 842,507" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="853" y="477" width="286" height="52" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-021" x="996.0" y="508.78" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="17">Старий виклик завершується</text>
+
+<polyline points="48,621 1152,621" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-022" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="648" font-size="20" aria-label="У тесті збій виникав до запису, коли робочий потік уже виконувався. Якщо маршрут встигли відкрити, код зберігається до завершення процесу."><tspan x="48" y="648">У тесті збій виникав до запису, коли робочий потік уже виконувався. Якщо маршрут встигли відкрити, код</tspan> <tspan x="48" y="676">зберігається до завершення процесу.</tspan></text>
+</g>
+</svg>

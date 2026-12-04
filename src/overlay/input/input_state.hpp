@@ -50,6 +50,8 @@ namespace overlay
         bool startupGameDataProbe{};
         std::array<char, 64> localeCode{};
         bool rebindModifierDown{};
+        std::uint64_t transitionSequence{};
+        std::uint64_t inputEpoch{};
     };
 
     // Bounded multi-producer queue for overlapping old/new GameHwnd callbacks

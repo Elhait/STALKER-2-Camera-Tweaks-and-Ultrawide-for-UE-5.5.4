@@ -4,6 +4,7 @@
 #include "../../src/diagnostics/camera_state_writer_log.hpp"
 
 #include <iostream>
+#include <cmath>
 #include <thread>
 #include <vector>
 
@@ -55,12 +56,19 @@ int main()
     if (!Check(coalescer.Observe(stableSample, completedRun) ==
             CameraStateWriterRunUpdate::Started && completedRun.count == 0,
             "First diagnostic sample did not start a coalesced run")) return 1;
+    if (!Check(coalescer.Publish(completedRun) && completedRun.count == 1 &&
+            completedRun.reported == 0 && !coalescer.Publish(completedRun),
+            "Initial publication must preserve the live run without duplicate output")) return 1;
     auto repeatedSample = stableSample;
     repeatedSample.eventSequence = 8;
     repeatedSample.writerTransactionId = 2;
     if (!Check(coalescer.Observe(repeatedSample, completedRun) ==
             CameraStateWriterRunUpdate::Coalesced && completedRun.count == 0,
             "An identical adjacent sample was not coalesced")) return 1;
+    if (!Check(coalescer.Publish(completedRun) && completedRun.count == 2 &&
+            completedRun.reported == 1 && completedRun.first.eventSequence == 4 &&
+            completedRun.last.eventSequence == 8 && !coalescer.Publish(completedRun),
+            "Periodic publication must retain exact cumulative run and sequence range")) return 1;
     auto changedSample = repeatedSample;
     changedSample.eventSequence = 12;
     changedSample.writerTransactionId = 3;
@@ -69,7 +77,7 @@ int main()
     if (!Check(coalescer.Observe(changedSample, completedRun) ==
             CameraStateWriterRunUpdate::Replaced && completedRun.count == 2 &&
             completedRun.first.eventSequence == 4 && completedRun.last.eventSequence == 8 &&
-            completedRun.first.writerTransactionId == 1 &&
+            completedRun.reported == 2 && completedRun.first.writerTransactionId == 1 &&
             completedRun.last.writerTransactionId == 2 &&
             SameCameraStateWriterPayload(completedRun.first, completedRun.last),
             "Changed writer output did not close the exact prior sample run")) return 1;
@@ -84,6 +92,17 @@ int main()
     changedSample.writerContext = 1;
     if (!Check(!SameCameraStateWriterPayload(stableSample, changedSample),
             "A camera context change was incorrectly coalesced")) return 1;
+    changedSample = stableSample;
+    changedSample.inputFov = std::nextafter(stableSample.inputFov, 100.0f);
+    if (!Check(!SameCameraStateWriterPayload(stableSample, changedSample),
+            "A one-bit FOV change was incorrectly coalesced")) return 1;
+    char reasonA[] = "same-reason";
+    char reasonB[] = "same-reason";
+    stableSample.decisionReason = reasonA;
+    changedSample = stableSample;
+    changedSample.decisionReason = reasonB;
+    if (!Check(SameCameraStateWriterPayload(stableSample, changedSample),
+            "Equivalent reason text at different addresses split a stable run")) return 1;
 
     CameraStateWriterLogQueue<128> concurrentWriterLog;
     std::vector<std::thread> producers;
@@ -112,6 +131,22 @@ int main()
     }
     if (!Check(concurrentPopped == concurrentCounters.accepted,
             "Concurrent writer log accepted count did not match drained events")) return 1;
+    CameraStateWriterLogQueue<512> startupQueue;
+    producers.clear();
+    for (std::uint64_t producer = 0; producer < 4; ++producer) {
+        producers.emplace_back([&startupQueue, producer] {
+            for (std::uint64_t index = 0; index < 100; ++index) {
+                CameraStateWriterEvent event{};
+                event.writerTransactionId = producer * 1000 + index;
+                startupQueue.TryPush(event);
+            }
+        });
+    }
+    for (auto& producer : producers) producer.join();
+    const auto startupCounters = startupQueue.Counters();
+    if (!Check(startupCounters.accepted == 400 && startupCounters.droppedFull == 0 &&
+            startupCounters.droppedContended == 0,
+            "Ordinary concurrent startup samples were lost despite available capacity")) return 1;
 
     PostExitBlendObservation blend;
     PostExitBlendSample sample{};

@@ -1,0 +1,65 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="584" viewBox="27 19 1146 584" role="img" aria-labelledby="title desc">
+<title id="title">Три канали керують спільним станом</title>
+<desc id="desc">НАЛАШТУВАННЯ. Як вибір із файла, меню чи гарячої клавіші стає поточним режимом.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="622" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">НАЛАШТУВАННЯ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Три канали керують спільним станом</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Як вибір із файла, меню чи гарячої клавіші стає поточним режимом.</text>
+<rect x="48" y="184" width="354" height="77" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-004" x="225.0" y="215.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Файл INI</text>
+
+<text id="label-005" x="225.0" y="243.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Збережений вибір</text>
+
+<rect x="422" y="184" width="354" height="77" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-006" x="599.0" y="215.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Overlay</text>
+
+<text id="label-007" x="599.0" y="243.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Меню під час гри</text>
+
+<rect x="796" y="184" width="354" height="77" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-008" x="973.0" y="215.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Гарячі клавіші</text>
+
+<text id="label-009" x="973.0" y="243.98" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Швидка зміна режиму</text>
+
+<polyline points="211,273 211,380" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="216.0,372.0 211,380 206.0,372.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="239,380 239,273" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="234.0,281.0 239,273 244.0,281.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-010" x="198" y="336" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="20">Читання</text>
+
+<text id="label-011" x="251" y="336" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Збереження</text>
+
+<polyline points="585,273 585,380" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="590.0,372.0 585,380 580.0,372.0" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="613,380 613,273" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="608.0,281.0 613,273 618.0,281.0" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-012" x="572" y="336" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="20">Вибір</text>
+
+<text id="label-013" x="625" y="336" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Оновлення меню</text>
+
+<polyline points="973,273 973,380" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="978.0,372.0 973,380 968.0,372.0" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-014" x="986" y="336" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Зміна</text>
+
+<rect x="48" y="390" width="1104" height="76" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-015" x="600.0" y="435.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Спільні налаштування мода</text>
+
+<polyline points="48,551 1152,551" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-016" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="578" font-size="20">Зміна гарячою клавішею відображається в меню та зберігається для наступного запуску.</text>
+</g>
+</svg>

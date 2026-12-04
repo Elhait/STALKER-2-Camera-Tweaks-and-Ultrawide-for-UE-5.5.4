@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "游戏中设置", "camera_transition": "镜头过渡",
     "gameplay": "游戏", "cinematics": "过场动画", "dialogue": "对话",
-    "overlay": "覆盖层", "hotkeys": "快捷键", "runtime": "运行时",
+    "overlay": "覆盖层", "hotkeys": "快捷键", "diagnostics": "诊断", "runtime": "运行时",
     "camera_integration": "镜头集成", "camera_state": "镜头状态",
     "presentation": "显示", "zoom": "缩放", "fov": "FOV",
     "sources": "来源", "generation": "代次"
@@ -20,7 +20,8 @@
     "gameplay_mode": "游戏模式", "cinematic_aspect": "过场动画画面比例",
     "cinematic_fov": "过场动画 FOV", "dialogue_zoom": "对话缩放",
     "overlay_toggle": "切换覆盖层", "language": "语言", "font_size": "文字大小", "mode": "模式",
-    "cinematic_framing": "取景", "fov_mode": "FOV 模式", "zoom": "缩放"
+    "cinematic_framing": "取景", "fov_mode": "FOV 模式", "zoom": "缩放",
+    "diagnostics": "诊断"
   },
   "notice": { "mouse_capture": "此窗口打开时会捕获鼠标输入。按 {key} 将鼠标控制权交还给游戏，或按 Esc 关闭窗口。" },
   "rebind": { "press_key": "请按一个键" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "游戏功能已禁用。",
     "gameplay_context_unavailable": "游戏镜头信息不可用。",
     "horplus_waiting": "正在等待游戏镜头数据，以便启用 HorPlus。",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus 实时调整游戏 FOV。",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "游戏原生镜头调整已启用。",
     "cinematic_incomplete": "过场动画状态尚不可用。",
     "cinematic_unavailable": "过场动画镜头集成不可用。", "cinematic_disabled": "过场动画调整已禁用；使用游戏原生镜头设置。",
@@ -68,9 +71,15 @@
     "dialogue_ending": "对话镜头正在返回游戏状态。",
     "dialogue_recovery_waiting": "镜头恢复后将重新提供对话处理功能。",
     "dialogue_state_unknown": "对话镜头状态未知。",
-    "runtime_unavailable": "运行时状态不可用。"
+    "runtime_unavailable": "运行时状态不可用。",
+    "diagnostics_disabled": "诊断已关闭。",
+    "diagnostics_active": "此游戏会话中的详细诊断已启用。",
+    "diagnostics_enable_after_restart": "重启游戏后将启用诊断。",
+    "diagnostics_disable_after_restart": "重启游戏后将关闭诊断。",
+    "diagnostics_runtime_unavailable": "已请求启用诊断，但初始化不完整或不可用。请检查日志。"
   } },
   "tooltip": {
+    "diagnostics": {"description": "启用详细诊断日志，用于问题分析和技术支持。更改将在重启游戏后生效。"},
     "gameplay": {
       "enabled": "启用所选的游戏调整。",
       "disabled": "停止后续游戏调整。原生镜头重新计算的结果可能会持续到重启游戏或重新载入存档。",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} 已分配给 {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "按 {key} 打开覆盖层",
-    "persistence_failed": "更改已生效，未保存。重启游戏后恢复原值。"
+    "persistence_failed": "更改已生效，未保存。重启游戏后恢复原值。",
+    "diagnostics_persistence_failed": "无法保存 Diagnostics.Enabled。当前会话不会改变；请重试，或在重启前编辑 INI。"
   }
 }

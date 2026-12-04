@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="538" data-footer-id="label-012" data-art-height="637">
+<g>
+<text id="label-004" x="48" y="206" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="subheading" />
+<rect x="48" y="221" width="759.0785840707965" height="23" rx="@detail-radius" fill="@muted" stroke="none" stroke-width="@line" />
+<text id="label-005" x="860" y="242" fill="@muted" font-weight="700" text-anchor="start" data-width="292.0" data-style="section" />
+<text id="label-006" x="48" y="295" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="subheading" />
+<rect x="48" y="310" width="657.8102654867256" height="23" rx="@detail-radius" fill="@info" stroke="none" stroke-width="@line" />
+<text id="label-007" x="860" y="331" fill="@info" font-weight="700" text-anchor="start" data-width="292.0" data-style="section" />
+<text id="label-008" x="48" y="384" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="subheading" />
+<rect x="48" y="399" width="200.8350442477876" height="23" rx="@detail-radius" fill="@success" stroke="none" stroke-width="@line" />
+<text id="label-009" x="860" y="420" fill="@success" font-weight="700" text-anchor="start" data-width="292.0" data-style="section" />
+<text id="label-010" x="48" y="483" fill="@success" font-weight="700" text-anchor="start" data-width="1104.0" data-style="subheading" />
+<text id="label-011" x="48" y="519" fill="@success" font-weight="700" text-anchor="start" data-width="1104.0" data-style="subheading" />
+</g>
+</svg>

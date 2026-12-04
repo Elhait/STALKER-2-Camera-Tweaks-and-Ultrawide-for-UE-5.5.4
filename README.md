@@ -4,38 +4,37 @@ This repository contains `STALKER2CameraTweaks.asi`, a unified camera/FOV and ul
 
 Camera Tweaks are not limited to ultrawide: camera/FOV options and custom cinematic framing are also available on a standard 16:9 display.
 
-The mod is especially useful if you play with a Gameplay FOV other than the game's default 90°. Gameplay supports arbitrary valid aspect ratios, including unusual formats such as 3:1 or 48:9. The 16:9, 21:9 and 32:9 choices are cinematic framing presets—not a limit on gameplay aspect ratios.
+The mod is especially useful if you play with a Gameplay FOV other than the game's default 90°. Gameplay supports arbitrary valid aspect ratios, including unusual formats such as 3:1 or 48:9. Cinematics offer 16:9, 21:9 and 32:9 framing presets.
+
+[Changelog](CHANGELOG.md) · [Release Notes](RELEASE_NOTES.md) · [Development Story (Ukrainian)](docs/DEVELOPMENT_STORY.md)
 
 ## Features
 
 - **Independent modules.** Gameplay, Cinematics, Dialogue and Overlay each have their own enable/disable setting. Turning one off does not disable the others. Camera modules still coordinate camera ownership during transitions when enabled.
-- Uses the Gameplay FOV selected in the game's own settings as its baseline—no separate mod FOV value needs to be configured. Aspect-aware correction follows it during gameplay. Cinematic `GameplayHorPlus` follows the current Gameplay baseline while preserving cinematic variation; `NativeHorPlus` transforms the authored ENTER FOV independently.
-- `Gameplay.Mode` selects `HorPlus`, native `AspectRecalculation`, or `RuntimeCombine` (`RuntimeCombine` is the recommended default). `HorPlus` applies the existing Hor+ policy to the native Gameplay writer aspect. `RuntimeCombine` instead synchronizes a mismatched Gameplay camera aspect to the validated current viewport aspect, confirms the read-back, and only then applies Hor+; if synchronization cannot be confirmed, it fails closed without applying Hor+ in the unconfirmed domain. RuntimeCombine accepts arbitrary valid aspect ratios.
+- Gameplay correction follows the FOV you set in the game. The mod uses that setting as its baseline.
+- `Gameplay.Mode` selects `HorPlus`, native `AspectRecalculation`, or `RuntimeCombine` (`RuntimeCombine` is the recommended default). `HorPlus` applies the existing Hor+ policy to the native Gameplay writer aspect. `RuntimeCombine` instead synchronizes a mismatched Gameplay camera aspect to the validated current viewport aspect, confirms the read-back, and only then applies Hor+; if synchronization cannot be confirmed, it fails closed without applying Hor+ in the unconfirmed domain.
 - Supports cinematic aspect policies `Auto`, `16:9`, `21:9` and `32:9`, independently of the display aspect. Set `Cinematics.Enabled=false` to leave cinematic camera output native.
 - Cinematic FOV offers `GameplayHorPlus`, which follows the current Gameplay FOV while preserving cinematic variation and falls back to `NativeHorPlus` when its required context is unavailable, and `NativeHorPlus`, which corrects each cinematic's authored ENTER FOV independently of the Gameplay setting. The FOV mode can be selected in the Overlay or cycled with the configured Cinematic FOV hotkey for the next cinematic.
-- Offers three FOV-aware Dialogue zoom modes: `Adaptive`, `Reduced` and `Disabled`. Set `Dialogue.Enabled=false` to leave dialogue camera output entirely to the game; the game's default dialogue zoom targets 70° FOV.
+- Dialogue zoom offers `Adaptive`, `Reduced` and `Disabled`. `Disabled` preserves Gameplay FOV during dialogue. Setting `[Dialogue] Enabled=false` leaves zoom to the game, which normally targets 70° FOV.
 - Includes an in-game overlay for settings, runtime status, hotkeys and a read-only Camera State view in a separate, independently scrollable panel. The Overlay has its own click-through display window; the game window retains host input and discovery responsibilities.
 - The Overlay waits for a suitable game window before initializing its presenter; on some launches it may become available after the game has progressed through startup.
 - Ships 18 embedded overlay languages with locale-specific font profiles; `Auto (Game Language)` follows the game's interface language.
-- Uses the configured Overlay Toggle (`Delete` by default); `Esc` dismisses the open overlay. Optional mode hotkeys are disabled by default.
+- Uses the configured Overlay Toggle (`Delete` by default). `Esc` dismisses the open overlay. The **Hotkeys** section includes **Cinematic FOV** (`F11` by default), which cycles the FOV policy for the next cinematic when mode hotkeys are enabled. Optional mode hotkeys are disabled by default.
 - `[Overlay] Enabled=false` disables the Overlay subsystem after a game restart without disabling Gameplay, Cinematics or Dialogue correction.
-- The standard ASI includes supported passive runtime diagnostics. Set `[Diagnostics] Enabled=true` and restart the game to enable bounded diagnostic observations and logs; when disabled, diagnostic-only work is skipped. No separate diagnostic ASI is needed for these diagnostics.
+- Includes a **Diagnostics** toggle in the Overlay for extended troubleshooting logs. The standard ASI provides both regular logging and extended diagnostics.
 - Creates and documents `STALKER2CameraTweaks.ini` automatically; overlay settings are saved there as well.
 - Keeps the configuration and diagnostic logs local beside the ASI; no network service is needed for normal use.
 - Resolves gameplay and cinematic hooks through guarded signatures and fails safely when validation is ambiguous or unsuccessful.
 
-## Changes since 3.2.2
-
-- Centralized Gameplay, Cinematics and Dialogue transitions so camera ownership, recovery and FOV references are updated together. A verified dialogue after cinematic EXIT can receive correction while Gameplay recovery still protects its baseline.
-- Fixed repeated Dialogue correction during departure and preserved the corrected start of the next cinematic blend. In `RuntimeCombine`, the first eligible writer call after a camera receiver change can apply Hor+ once the new aspect is confirmed.
-- Expanded Camera State to show the Gameplay reference, captured native FOV, writer input, planned output and confirmed read-back separately. Updated the localized controls and FOV help across all 18 languages.
-- Added process IDs to session logs and a reusable fallback for overlapping launches that cannot open the main log. Log output is bounded.
-
-See the [full change record](CHANGES_SINCE_3.2.2_to_4.md).
-
 ## In-game settings overlay
 
 The overlay brings the mod's settings and runtime status into the game. It includes localized selector help and examples, semantic readiness messages, hotkey rebinding and the read-only Camera State view. Open **Camera Details** to show the independently scrollable third panel; close it to return to the compact two-column layout.
+
+### Diagnostics
+
+Open the Overlay and scroll below **Hotkeys** to **Diagnostics**. Use **Enabled** to save your choice, then restart the game to apply it. The section shows the current session's status, including a pending change or unavailable diagnostics. Hover over the checkbox for help.
+
+Diagnostics defaults to off. Regular logs and camera corrections remain available with Diagnostics off. Turn it on when you need detailed logs for troubleshooting or support. If you prefer editing the INI, set `Enabled=true` under `[Diagnostics]` while the game is closed.
 
 **Overlay overview:** the main runtime settings are shown alongside Camera Integration and Camera State information.
 
@@ -61,14 +60,18 @@ The overlay brings the mod's settings and runtime status into the game. It inclu
 
 Prebuilt releases and installation instructions are available on [Nexus Mods](https://www.nexusmods.com/stalker2heartofchornobyl/mods/2416).
 
-For manual installation:
+For a manual installation:
 
-1. Install [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) as `dsound.dll` in `Stalker2\\Binaries\\Win64`.
-2. Remove previous `STALKER2UltrawideFix.asi`, `STALKER2GameplayAspectFix.asi` and their old INI/log files. Do not load old and new ASIs together.
-3. Copy `STALKER2CameraTweaks.asi` to `Stalker2\Binaries\Win64`. The mod creates `STALKER2CameraTweaks.ini` beside the ASI on first launch; existing settings are migrated where recognized.
-4. Start the game normally.
+1. Close the game.
+2. Install [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) as `dsound.dll` in `Stalker2\Binaries\Win64`.
+3. If you are switching from an older mod, remove `STALKER2UltrawideFix.asi` and `STALKER2GameplayAspectFix.asi` from that folder.
+4. Copy `STALKER2CameraTweaks.asi` to the same folder and start the game. The mod creates `STALKER2CameraTweaks.ini` beside the ASI on first launch and migrates settings from recognized older layouts.
 
-The plugin writes its logs beside the game executable. Session records include the process ID, and a sharing conflict can use the corresponding `.PID.log` fallback.
+To update an existing installation, close the game, replace `STALKER2CameraTweaks.asi` and keep your `STALKER2CameraTweaks.ini`.
+
+The player who reported ASI Loader error 4556 with v4.0.0 confirmed that v4.0.1 worked on their PC. [Testing notes](TESTING_AND_RESEARCH.md#v401-hook-and-log-checks)
+
+The mod writes its runtime, Overlay and startup logs beside the game executable as `STALKER2CameraTweaks.log`, `STALKER2CameraTweaksOverlay.log` and `STALKER2CameraTweaksStartup.log`. Each record identifies its process. The three files share one session. A new process appends to the existing files if another participant is active or the most recent log write was within 15 seconds. Otherwise, the launch starts a fresh session with the same filenames.
 
 ## Configuration
 
@@ -108,7 +111,7 @@ CinematicFovCycle=F11
 DialogueCycle=F12
 ```
 
-The generated INI documents each setting's available values and examples. Configure the `CinematicFovCycle` binding in the INI or use the Overlay selector to choose the policy directly. Edit the INI while the game is closed. Diagnostics are startup-only and default to off.
+The generated INI documents each setting's available values and examples. Edit the INI while the game is closed. You can also change the **Cinematic FOV** binding under **Hotkeys** or select the FOV policy directly under **Cinematics**. See [Diagnostics](#diagnostics) for the restart behavior.
 
 ## Screenshots
 
@@ -134,15 +137,15 @@ The same cinematic framing policy can be selected independently of the physical 
 | Forced `32:9` at 5120x1440 | ![Forced 32:9 cinematic framing](screens/Cutscene%2032-9%20in%205120x1440jpg.jpg) |
 | Forced `32:9` at 2560x1440 | ![Forced 32:9 cinematic letterbox](screens/Cutscene%2032-9%20in%202560x1440.jpg) |
 
-Each cinematic uses its own authored ENTER FOV while applying the selected aspect framing. Custom cinematic framing is available even on a 16:9 display:
+These clips demonstrate cinematic framing, including custom framing on a 16:9 display.
 
-<p align="center"><img src="screens/Cutscene%20gameplay%20FOV.gif" alt="Cinematic framing using the cinematic's authored FOV" width="850"></p>
+<p align="center"><img src="screens/Cutscene%20gameplay%20FOV.gif" alt="Cinematic framing and field of view demonstration" width="850"></p>
 
 <p align="center"><img src="screens/Cutscene%2016-9%20custom%20framing.gif" alt="Custom cinematic framing on a 16:9 display" width="850"></p>
 
 ## Dialogue zoom comparisons
 
-Dialogue zoom is calculated relative to the current gameplay FOV. The comparison images below show the available production policies on a `5120x1440` display.
+The examples below compare the three Dialogue modes on a `5120x1440` display.
 
 | Configuration | Example |
 | --- | --- |
@@ -150,7 +153,7 @@ Dialogue zoom is calculated relative to the current gameplay FOV. The comparison
 | `Reduced` at gameplay FOV 90 | ![Dialogue Reduced zoom](screens/Dialog%20Reduced%20zoom%20in%205120x1440.jpg) |
 | `Disabled` | ![Dialogue Disabled zoom](screens/Dialog%20Disabled%20zoom%20in%205120x1440.jpg) |
 
-`Adaptive` preserves the game's original optical zoom strength relative to gameplay, `Reduced` applies half of the Adaptive strength, and `Disabled` keeps the gameplay FOV during dialogue. Turning `Dialogue.Enabled` off leaves the dialogue camera to the game without applying a Dialogue correction.
+`Adaptive` preserves the game's original optical zoom strength relative to your Gameplay FOV. `Reduced` applies a weaker zoom than `Adaptive`. `Disabled` keeps your Gameplay FOV.
 
 ## Known viewmodel limitation
 
@@ -169,12 +172,12 @@ These recordings show additional runtime behavior of the unified ASI:
 ## Tested scope and limitations
 
 - Earlier in-game validation on Steam build `2.0.6` with Unreal Engine `5.5.4` covered Gameplay correction, cinematic transitions and recovery, Dialogue behavior, aspect changes and Overlay operation. See the [supported-build evidence matrix](docs/SUPPORTED_BUILD_MANIFEST.md).
-- The non-graphics suite passed all 64 invocations, with one hardlink subcase skipped. In-game verification of the fix for camera receiver changes and the comparison of brief visual hitches remain pending. See [Testing and Research](TESTING_AND_RESEARCH.md).
-- Gameplay supports arbitrary valid aspect ratios; `16:9`, `21:9` and `32:9` are cinematic framing presets, not Gameplay limits.
+- In-game checks for v4.0.1 confirmed that Gameplay Hor+ resumed on the same camera after changing FOV between dialogues. The tested transitions between cinematics, dialogue and gameplay were visually smooth. The receiver-replacement fix and the exact cinematic FOV drop after a dialogue insert were verified in automated tests. Earlier reports of brief transition hitches still lack a confirmed cause. [Camera Lifecycle checks](TESTING_AND_RESEARCH.md#v401-camera-lifecycle-regression-checks)
+- In user testing of the Overlay input fix, mouse camera control resumed after loading a save without an extra click. [Gameplay acceptance record](research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md#ігрове-приймання-користувачем)
+- The v4.0.1 non-graphics suite passed 64/64 invocations. One hardlink subcase was skipped, and WARP graphics checks were outside this run. [Testing and Research](TESTING_AND_RESEARCH.md)
 - The Overlay includes 18 embedded languages. Arabic shaping, bidirectional text, RTL layout and runtime rendering of every glyph are not guaranteed.
 - The v4 required camera/provider resolver set statically matched on retained Steam 2.0.2–2.0.6 images and the installed image reported as 2.1. This is not proof that v4 launches or behaves correctly in-game on those builds. The optional Zoom observer signatures are absent on 2.0.2–2.0.4, which removes zoom observations from Camera State there but does not disable camera correction. See the [v4 resolver audit](research/evidence/v4-resolver-cross-build-2026-11-19/README.md).
 - The game supplies the native post-cinematic recovery. Camera Tweaks can preserve corrected FOV through a validated transition and resume Gameplay correction after recovery.
-- Weapon/viewmodel FOV can remain incorrectly framed after a cinematic, load or gameplay-camera rebuild. This is a separate game-side issue and is not fixed by this mod.
 - In windowed mode, a custom resolution whose aspect is not represented by a native game aspect mode may be resized by the game's native `AspectRecalculation` return to `Auto`. This does not mean arbitrary-aspect HorPlus is unsupported.
 - Changing the game resolution during a session is validated for `Cinematics.Mode=Auto`; restart the game after changing the configuration file itself.
 
@@ -183,9 +186,9 @@ These recordings show additional runtime behavior of the unified ASI:
 - Visual Studio 2022 17.14 or newer with the Desktop development with C++ workload and the x64 MSVC tools component.
 - CMake 3.31 or newer and Ninja 1.12 or newer. `build.cmd` discovers the supported Visual Studio installation and uses its bundled CMake/Ninja tools.
 - The production source uses C++23-era language/library facilities. With the supported MSVC 17.14 toolset, `build.cmd` selects `/std:c++latest` because that compiler exposes the required C++23 feature set through that switch.
-- `build.cmd` creates the production `STALKER2CameraTweaks.asi`, including the combined overlay, embedded catalogs/font profiles, bounded Auto language reader, and runtime-gated passive diagnostics. Its `OVERLAY_PRODUCTION` definition selects the shipped overlay integration.
-- `tools/build/build-diagnostic.cmd` remains a compatibility wrapper that produces the separate `STALKER2CameraTweaksDiagnostic.asi` name. It carries the same approved passive diagnostics as the ordinary ASI; experimental/forensic tools remain separate and are not promoted by `[Diagnostics] Enabled`.
-- `tools/build/build-overlay-settings.cmd` is a compatibility alias to `build.cmd`. `tools/build/build-overlay-poc.cmd` and `tools/build/build-overlay-discovery.cmd` are retired standalone research scripts, not supported ASI build profiles. The former still exercises the legacy `OVERLAY_RENDERING_POC` source gate.
+- `build.cmd` creates the production `STALKER2CameraTweaks.asi` with the Overlay, embedded catalogs and font profiles, Auto language detection, and extended diagnostics controlled by the startup setting. Its `OVERLAY_PRODUCTION` definition selects the shipped overlay integration.
+- `tools/build/build-diagnostic.cmd` is a compatibility wrapper that uses the `STALKER2CameraTweaksDiagnostic.asi` filename. For normal support logs, use the standard ASI and its [Diagnostics](#diagnostics) setting.
+- `tools/build/build-overlay-settings.cmd` is a compatibility alias to `build.cmd`.
 - [SafetyHook](https://github.com/cursey/safetyhook), including its bundled Zydis source.
 - [spdlog](https://github.com/gabime/spdlog).
 

@@ -1,8 +1,6 @@
 # Research archive
 
-This archive preserves the reverse-engineering path behind the unified v0.4.0
-release. Plans are organized by the result of the bounded investigation, not
-only by whether implementation work was performed.
+This directory holds current task plans and historical investigation records. The current status of a task is recorded in its plan under [plans/](plans/). Sections below index previous findings and evidence by outcome. Dated statuses in that history apply to the named artifact and observation.
 
 ## Completed
 

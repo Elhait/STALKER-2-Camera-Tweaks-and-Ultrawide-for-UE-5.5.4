@@ -1,0 +1,59 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="643" viewBox="27 19 1146 643" role="img" aria-labelledby="title desc">
+<title id="title">Два шляхи доступу до камери</title>
+<desc id="desc">ЕКСПЕРИМЕНТ З UE4SS. Обидва шляхи починаються в рушії, але мод отримує дані на різних рівнях.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="711" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ЕКСПЕРИМЕНТ З UE4SS</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Два шляхи доступу до камери</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Обидва шляхи починаються в рушії, але мод отримує дані на різних рівнях.</text>
+<rect x="48" y="172" width="536" height="389" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="70" y="212" fill="#B9A3E8" font-weight="700" text-anchor="start" font-size="24">Прототип з UE4SS</text>
+
+<rect x="70" y="236" width="492" height="62" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-005" x="316.0" y="274.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Unreal Engine · ігрова камера</text>
+
+<rect x="616" y="172" width="536" height="389" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-006" x="638" y="212" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="24">Власний ASI</text>
+
+<rect x="638" y="236" width="492" height="62" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-007" x="884.0" y="274.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Unreal Engine · ігрова камера</text>
+
+<polyline points="316,301 316,325" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="321.0,317.0 316,325 311.0,317.0" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="70" y="330" width="492" height="84" rx="10" fill="#26323B" stroke="#B9A3E8" stroke-width="2" />
+
+<text id="label-008" x="316.0" y="365.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Шар UE4SS</text>
+
+<text id="label-009" x="316.0" y="391.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Відкриває об’єкти та їхні властивості</text>
+
+<polyline points="316,418 316,451" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="321.0,443.0 316,451 311.0,443.0" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="70" y="456" width="492" height="69" rx="10" fill="#26323B" stroke="#B9A3E8" stroke-width="2" />
+
+<text id="label-010" x="316.0" y="497.3" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Прототип читає доступні дані</text>
+
+<polyline points="884,301 884,451" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="889.0,443.0 884,451 879.0,443.0" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-011" x="908" y="354" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">Прямий доступ</text>
+
+<text id="label-012" x="908" y="385" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">Перевірені точки в коді гри</text>
+
+<rect x="638" y="456" width="492" height="69" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-014" x="884.0" y="497.3" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">ASI сам знаходить потрібні дані</text>
+
+<polyline points="48,584 1152,584" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-015" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="611" font-size="20" aria-label="UE4SS потребує сумісного проміжного шару. Власний ASI потребує окремого дослідження коду гри та перевірки точок підключення."><tspan x="48" y="611">UE4SS потребує сумісного проміжного шару. Власний ASI потребує окремого дослідження коду гри та перевірки</tspan> <tspan x="48" y="639">точок підключення.</tspan></text>
+</g>
+</svg>

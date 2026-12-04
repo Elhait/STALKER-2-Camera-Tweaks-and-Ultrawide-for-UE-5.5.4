@@ -1,0 +1,45 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="502" viewBox="27 19 1146 502" role="img" aria-labelledby="title desc">
+<title id="title">Де працює ASI</title>
+<desc id="desc">ПЕРША АРХІТЕКТУРА. Завантажувач підключає мод до процесу гри.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="540" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ПЕРША АРХІТЕКТУРА</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Де працює ASI</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Завантажувач підключає мод до процесу гри.</text>
+<rect x="48" y="185" width="1104" height="250" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="74" y="224" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Один процес Windows · спільний адресний простір</text>
+
+<rect x="76" y="251" width="294" height="90" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-005" x="223.0" y="289.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Гра</text>
+
+<text id="label-006" x="223.0" y="317.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">STALKER 2</text>
+
+<rect x="442" y="251" width="294" height="90" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-007" x="589.0" y="289.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">ASI Loader</text>
+
+<text id="label-008" x="589.0" y="317.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">завантажує модуль</text>
+
+<rect x="808" y="251" width="294" height="90" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-009" x="955.0" y="289.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Camera Tweaks.asi</text>
+
+<text id="label-010" x="955.0" y="317.48" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">читає стан камери</text>
+
+<polyline points="382,296 429,296" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="421.0,291.0 429,296 421.0,301.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="748,296 795,296" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.0,291.0 795,296 787.0,301.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-011" x="74" y="397" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Перевірена точка виклику передає модові стан камери під час оновлення.</text>
+
+<polyline points="48,469 1152,469" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-012" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="496" font-size="20">Гра й далі формує камеру. Мод застосовує корекцію там, де підтверджено її контекст.</text>
+</g>
+</svg>

@@ -3,6 +3,7 @@
 #include "../../src/overlay/composition/stable_record_pool.hpp"
 #include "../../src/overlay/composition/owner_finalizer.hpp"
 #include "../../src/overlay/presentation/hotkey_binding_presentation.hpp"
+#include "../../src/diagnostics/diagnostic_runtime.hpp"
 
 #include <iostream>
 #include <thread>
@@ -205,11 +206,297 @@ namespace
             SendMessageW(window, FixtureProbeMessage, 0, 0) == 0x621 &&
             g_fixtureForeignCalls == beforeProductionProbe + 1,
             "game_thread_install_publishes_actual_chain_before_next_dispatch");
+        const auto remove = [&] {
+            return overlay::RemoveGameThreadSubclass(window, FixtureBindingProperty,
+                &g_fixtureBinding, &InstalledFixtureProc, actualPredecessor);
+        };
+        std::thread wrongRemovalThread([&] { wrongThreadAccepted = remove(); });
+        wrongRemovalThread.join();
+        pass &= Check(!wrongThreadAccepted &&
+            GetPropW(window, FixtureBindingProperty) == &g_fixtureBinding,
+            "off_thread_subclass_retirement_refused_without_mutation");
+        const auto current = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(window,
+            GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&FixtureBaseWindowProc)));
+        pass &= Check(current == &InstalledFixtureProc && !remove() &&
+            GetPropW(window, FixtureBindingProperty) == &g_fixtureBinding,
+            "subclass_retirement_preserves_foreign_top_and_passive_continuation");
+        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(current));
+        pass &= Check(remove() && !GetPropW(window, FixtureBindingProperty) &&
+            SendMessageW(window, FixtureProbeMessage, 0, 0) == 0x621,
+            "owner_thread_retires_its_own_top_and_preserves_native_result");
         DestroyWindow(window);
         UnregisterClassW(FixtureClassName, wc.hInstance);
         g_fixtureSubclassCalls = g_fixtureForeignCalls = g_fixtureBaseCalls = 0;
         g_fixtureOwnedMutations = 0;
         g_fixtureNcDestroySawBinding = false;
+        return pass;
+    }
+
+    struct InputRoutingFixture
+    {
+        overlay::NativeFocusTransition focus;
+        overlay::NativeCursorChange cursor;
+        bool menu{};
+        bool presented{};
+        bool terminal{};
+        bool nested{};
+        bool closeMenuOnNestedFocus{};
+        bool focused{};
+        bool nativeSawUnready{};
+        bool startupNotification{};
+        bool partialInitialization{};
+        std::uint64_t generation{1};
+        WNDPROC predecessor{};
+        UINT lastNativeMessage{};
+        WPARAM lastNativeWParam{};
+        LPARAM lastNativeLParam{};
+        unsigned forwards{}, hides{}, releases{};
+        unsigned ownerMutations{};
+    };
+
+    InputRoutingFixture* g_inputRoutingFixture{};
+    InputRoutingFixture* g_currentInputRoutingFixture{};
+
+    InputRoutingFixture* GetInputRoutingFixture(HWND window)
+    {
+        auto* fixture = static_cast<InputRoutingFixture*>(
+            GetPropW(window, FixtureBindingProperty));
+        return fixture ? fixture : g_inputRoutingFixture;
+    }
+
+    LRESULT CALLBACK InputRoutingNativeProc(HWND window, UINT message,
+        WPARAM wParam, LPARAM lParam)
+    {
+        auto* currentFixture = GetInputRoutingFixture(window);
+        if (!currentFixture) return DefWindowProcW(window, message, wParam, lParam);
+        auto& fixture = *currentFixture;
+        ++fixture.forwards;
+        fixture.lastNativeMessage = message;
+        fixture.lastNativeWParam = wParam;
+        fixture.lastNativeLParam = lParam;
+        if (message == WM_SETFOCUS || message == WM_KILLFOCUS ||
+            message == WM_ACTIVATEAPP || message == WM_ACTIVATE) {
+            const auto nativeMessage = message;
+            const auto nativeWParam = wParam;
+            const auto nativeLParam = lParam;
+            fixture.nativeSawUnready = !fixture.focus.Ready();
+            if (message == WM_SETFOCUS && fixture.nested) {
+                SendMessageW(window, WM_KILLFOCUS, 0, 0);
+                if (fixture.closeMenuOnNestedFocus) fixture.menu = false;
+            }
+            fixture.lastNativeMessage = nativeMessage;
+            fixture.lastNativeWParam = nativeWParam;
+            fixture.lastNativeLParam = nativeLParam;
+        }
+        if (message == WM_SETCURSOR && fixture.cursor.Release())
+            ++fixture.releases;
+        switch (message) {
+        case WM_SETFOCUS: case WM_KILLFOCUS: case WM_SETCURSOR:
+        case WM_ACTIVATEAPP: case WM_ACTIVATE:
+        case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
+        case WM_KEYUP: case WM_INPUT:
+            return 0x621;
+        default:
+            return DefWindowProcW(window, message, wParam, lParam);
+        }
+    }
+
+    LRESULT CALLBACK InputRoutingSubclassProc(HWND window, UINT message,
+        WPARAM wParam, LPARAM lParam)
+    {
+        auto* currentFixture = GetInputRoutingFixture(window);
+        if (!currentFixture) return DefWindowProcW(window, message, wParam, lParam);
+        auto& fixture = *currentFixture;
+        const auto forward = [&] {
+            return CallWindowProcW(fixture.predecessor, window, message, wParam, lParam);
+        };
+        if (message == WM_SETFOCUS || message == WM_KILLFOCUS ||
+            message == WM_ACTIVATEAPP || message == WM_ACTIVATE) {
+            const auto sequence = fixture.focus.Begin();
+            const auto result = forward();
+            fixture.focus.Finish();
+            if (fixture.focus.IsLatest(sequence)) {
+                fixture.focus.Observe(sequence);
+                if (message == WM_SETFOCUS) fixture.focused = true;
+                else if (message == WM_KILLFOCUS) fixture.focused = false;
+                else if (message == WM_ACTIVATEAPP) fixture.focused = wParam != FALSE;
+                else if (message == WM_ACTIVATE) fixture.focused = LOWORD(wParam) != WA_INACTIVE;
+            }
+            return result;
+        }
+        const bool captureReady = fixture.menu && fixture.presented &&
+            !fixture.terminal && !fixture.startupNotification &&
+            !fixture.partialInitialization &&
+            fixture.generation != 0 &&
+            g_currentInputRoutingFixture == &fixture && fixture.focused &&
+            fixture.focus.Ready();
+        if (captureReady) {
+            ++fixture.ownerMutations;
+            if (message == WM_SETCURSOR) {
+                ++fixture.hides;
+                fixture.cursor.RecordHide(LoadCursor(nullptr, IDC_ARROW));
+                return overlay::ConsumedWindowInputResult(message);
+            }
+            if (message == WM_XBUTTONDOWN || message == WM_XBUTTONUP ||
+                message == WM_XBUTTONDBLCLK)
+                return overlay::ConsumedWindowInputResult(message);
+        }
+        return forward();
+    }
+
+    bool RunNativeInputRoutingFixture()
+    {
+        bool pass = true;
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = &InputRoutingNativeProc;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.lpszClassName = FixtureClassName;
+        if (!RegisterClassW(&wc)) return false;
+        for (const bool diagnosticsEnabled : {false, true}) {
+        InputRoutingFixture fixture{};
+        diagnostics::SetEnabled(diagnosticsEnabled);
+        pass &= Check(diagnostics::Enabled() == diagnosticsEnabled,
+            "diagnostics_mode_is_set_for_native_input_transition_run");
+        g_inputRoutingFixture = &fixture;
+        const HWND window = CreateWindowExW(0, FixtureClassName, L"", WS_POPUP,
+            0, 0, 16, 16, nullptr, nullptr, wc.hInstance, nullptr);
+        auto predecessor = std::atomic<WNDPROC>{};
+        const bool installed = overlay::InstallGameThreadSubclass(window,
+            FixtureBindingProperty, &fixture, &InputRoutingSubclassProc, predecessor);
+        fixture.predecessor = predecessor.load();
+        g_currentInputRoutingFixture = &fixture;
+        const auto send = [window](UINT message, WPARAM wp = 0, LPARAM lp = 0) {
+            return SendMessageW(window, message, wp, lp);
+        };
+        pass &= Check(installed && send(WM_SETCURSOR) == 0x621 &&
+            send(WM_XBUTTONDOWN) == 0x621 && send(WM_KEYUP) == 0x621 &&
+            send(WM_INPUT) == 0x621 && !fixture.cursor.Pending(),
+            "closed_overlay_forwards_input_for_diagnostics_off_and_on");
+        fixture.startupNotification = true;
+        pass &= Check(send(WM_SETCURSOR) == 0x621 && send(WM_INPUT) == 0x621 &&
+            !fixture.cursor.Pending() && fixture.ownerMutations == 0,
+            "startup_notification_never_admits_input_capture");
+        fixture.startupNotification = false;
+        fixture.partialInitialization = true;
+        pass &= Check(send(WM_SETCURSOR) == 0x621 && !fixture.cursor.Pending(),
+            "partial_overlay_initialization_fails_open_to_native_window");
+        fixture.partialInitialization = false;
+        fixture.menu = true;
+        pass &= Check(send(WM_SETCURSOR) == 0x621 && !fixture.cursor.Pending(),
+            "menu_request_before_first_present_does_not_hide_cursor");
+        fixture.menu = false;
+        pass &= Check(send(WM_SETCURSOR) == 0x621 && fixture.releases == 0,
+            "closing_before_first_present_has_no_native_cursor_to_restore");
+        fixture.presented = true;
+        fixture.nested = true;
+        for (unsigned i = 0; i < 8; ++i) {
+            const UINT sequence[] = {WM_ACTIVATEAPP, WM_ACTIVATE, WM_KILLFOCUS,
+                WM_SETFOCUS, WM_ACTIVATE, WM_ACTIVATEAPP};
+            const WPARAM values[] = {FALSE, WA_INACTIVE, 0, 0, WA_ACTIVE, TRUE};
+            for (unsigned j = 0; j < std::size(sequence); ++j) {
+                const WPARAM wp = values[j];
+                const LPARAM lp = static_cast<LPARAM>(0x100 + i * 16 + j);
+                const auto before = fixture.forwards;
+                const auto expectedNativeCalls = before +
+                    ((sequence[j] == WM_SETFOCUS && fixture.nested) ? 2u : 1u);
+                pass &= Check(send(sequence[j], wp, lp) == 0x621 &&
+                    fixture.forwards == expectedNativeCalls &&
+                    fixture.lastNativeMessage == sequence[j] &&
+                    fixture.lastNativeWParam == wp && fixture.lastNativeLParam == lp,
+                    "focus_activation_transition_preserves_native_message_contract");
+            }
+        }
+        pass &= Check(fixture.nativeSawUnready && fixture.focus.Ready() && fixture.focused,
+            "nested_reordered_focus_transitions_settle_without_stale_capture");
+        fixture.menu = true;
+        fixture.closeMenuOnNestedFocus = true;
+        pass &= Check(send(WM_SETFOCUS, 0x3344, 0x5566) == 0x621 &&
+            !fixture.menu && fixture.focus.Ready(),
+            "closing_overlay_during_nested_focus_transition_keeps_native_dispatch");
+        fixture.closeMenuOnNestedFocus = false;
+        fixture.menu = false;
+
+        InputRoutingFixture reboundFixture{};
+        g_inputRoutingFixture = &reboundFixture;
+        const HWND reboundWindow = CreateWindowExW(0, FixtureClassName, L"", WS_POPUP,
+            0, 0, 16, 16, nullptr, nullptr, wc.hInstance, nullptr);
+        auto reboundPredecessor = std::atomic<WNDPROC>{};
+        const bool reboundInstalled = overlay::InstallGameThreadSubclass(
+            reboundWindow, FixtureBindingProperty, &reboundFixture,
+            &InputRoutingSubclassProc, reboundPredecessor);
+        reboundFixture.predecessor = reboundPredecessor.load();
+        reboundFixture.presented = true;
+        g_currentInputRoutingFixture = &reboundFixture;
+        const auto oldOwnerMutations = fixture.ownerMutations;
+        const auto oldCursorBefore = fixture.hides;
+        pass &= Check(reboundInstalled && IsWindow(reboundWindow) &&
+            send(WM_SETCURSOR) == 0x621 && fixture.ownerMutations == oldOwnerMutations &&
+            fixture.hides == oldCursorBefore && !fixture.cursor.Pending(),
+            "rebound_hwnd_makes_old_binding_native_pass_through");
+        const auto reboundSend = [reboundWindow](UINT message, WPARAM wp = 0, LPARAM lp = 0) {
+            return SendMessageW(reboundWindow, message, wp, lp);
+        };
+        const auto beforeReboundInput = reboundFixture.forwards;
+        pass &= Check(reboundSend(WM_INPUT) == 0x621 &&
+            reboundFixture.forwards == beforeReboundInput + 1 &&
+            !reboundFixture.cursor.Pending(),
+            "new_hwnd_binding_starts_transparent_while_overlay_is_closed");
+        const auto beforeReboundFocusGain = reboundFixture.forwards;
+        pass &= Check(reboundSend(WM_SETFOCUS, 0x2345, 0x6789) == 0x621 &&
+            reboundFixture.forwards == beforeReboundFocusGain + 1 &&
+            reboundFixture.lastNativeWParam == 0x2345 &&
+            reboundFixture.lastNativeLParam == 0x6789 && reboundFixture.focus.Ready() &&
+            reboundFixture.focused,
+            "new_hwnd_focus_is_published_after_native_focus_processing");
+        reboundFixture.menu = true;
+        const auto reboundBeforeFocus = reboundFixture.forwards;
+        pass &= Check(reboundSend(WM_KILLFOCUS, 0x1234, 0x5678) == 0x621 &&
+            reboundFixture.forwards == reboundBeforeFocus + 1 &&
+            reboundFixture.lastNativeWParam == 0x1234 &&
+            reboundFixture.lastNativeLParam == 0x5678 &&
+            reboundFixture.focus.Ready() && !reboundFixture.focused,
+            "focus_loss_on_rebound_hwnd_revokes_overlay_capture_after_native_dispatch");
+        pass &= Check(reboundSend(WM_SETCURSOR) == 0x621 &&
+            !reboundFixture.cursor.Pending(),
+            "focus_loss_on_rebound_hwnd_preserves_native_cursor_handling");
+        const auto reboundBeforeGain = reboundFixture.forwards;
+        pass &= Check(reboundSend(WM_SETFOCUS, 0x3456, 0x789A) == 0x621 &&
+            reboundFixture.forwards == reboundBeforeGain + 1 &&
+            reboundFixture.lastNativeWParam == 0x3456 &&
+            reboundFixture.lastNativeLParam == 0x789A && reboundFixture.focus.Ready() &&
+            reboundFixture.focused,
+            "focus_gain_reestablishes_current_binding_only_after_native_dispatch");
+
+        fixture.menu = false;
+        pass &= Check(send(WM_INPUT) == 0x621 && send(WM_SETCURSOR) == 0x621 &&
+            !fixture.cursor.Pending(),
+            "rebound_closed_overlay_remains_native_input_transparent");
+        reboundFixture.menu = true;
+        const auto forwards = fixture.forwards;
+        pass &= Check(reboundSend(WM_SETCURSOR) == TRUE &&
+            reboundSend(WM_XBUTTONDOWN) == TRUE && reboundSend(WM_XBUTTONUP) == TRUE &&
+            reboundSend(WM_XBUTTONDBLCLK) == TRUE && fixture.forwards == forwards &&
+            reboundFixture.hides == 1 && reboundFixture.cursor.Pending(),
+            "admitted_native_cursor_and_xbuttons_return_true");
+        reboundFixture.terminal = true;
+        pass &= Check(reboundSend(WM_SETCURSOR) == 0x621 &&
+            reboundSend(WM_SETCURSOR) == 0x621 && reboundFixture.releases == 1 &&
+            !reboundFixture.cursor.Pending(),
+            "terminal_hands_only_actual_cursor_change_back_once");
+        if (installed)
+            pass &= overlay::RemoveGameThreadSubclass(window, FixtureBindingProperty,
+                &fixture, &InputRoutingSubclassProc, predecessor.load());
+        if (reboundInstalled)
+            pass &= overlay::RemoveGameThreadSubclass(reboundWindow,
+                FixtureBindingProperty, &reboundFixture, &InputRoutingSubclassProc,
+                reboundPredecessor.load());
+        if (window) DestroyWindow(window);
+        if (reboundWindow) DestroyWindow(reboundWindow);
+        }
+        diagnostics::SetEnabled(false);
+        UnregisterClassW(FixtureClassName, wc.hInstance);
+        g_inputRoutingFixture = nullptr;
+        g_currentInputRoutingFixture = nullptr;
         return pass;
     }
 
@@ -362,11 +649,6 @@ int main()
         const auto* presentation = overlay::FindHotkeyPresentation(binding.id);
         const int key = VK_F1 + static_cast<int>(index);
         config::SetHotkeyBindingValue(configuredBindings, binding.id, key);
-        if (binding.id == config::HotkeyBindingId::CinematicFov) {
-            pass &= Check(presentation == nullptr,
-                "deprecated_cinematic_fov_cycle_has_no_ui_entry");
-            continue;
-        }
         pass &= Check(presentation && !presentation->label.path.empty(),
             "every_active_config_binding_has_a_ui_label");
         if (!presentation) continue;
@@ -390,10 +672,10 @@ int main()
                     config::HotkeyBindingRegistry[other].id != binding.id,
                 "binding_identities_are_unique");
     }
-    pass &= Check(overlay::HotkeyBindingPresentations.size() + 1 ==
+    pass &= Check(overlay::HotkeyBindingPresentations.size() ==
             config::HotkeyBindingRegistry.size() &&
-        overlay::FindHotkeyPresentation(config::HotkeyBindingId::CinematicFov) == nullptr,
-        "deprecated_cinematic_fov_cycle_is_not_presented_in_ui");
+        overlay::FindHotkeyPresentation(config::HotkeyBindingId::CinematicFov) != nullptr,
+        "all_configured_hotkeys_including_cinematic_fov_are_presented_in_ui");
     pass &= Check(!input.visible() && !input.ShouldCapture(WM_MOUSEMOVE),
         "hidden_by_default");
     overlay::InputEventBridge bridge;
@@ -470,6 +752,31 @@ int main()
         !admission.Close(),
         "last_in_flight_callback_observes_terminal_drain");
     pass &= RunPredecessorPublicationFixture();
+    pass &= RunNativeInputRoutingFixture();
+    {
+        using overlay::InputSubclassInstall;
+        using overlay::InputSubclassInstallState;
+        InputSubclassInstall oldWindow;
+        InputSubclassInstall replacementWindow;
+        pass &= Check(oldWindow.TryCancel() && !oldWindow.TryBegin() &&
+            oldWindow.State() == InputSubclassInstallState::Cancelled &&
+            replacementWindow.TryBegin(),
+            "startup_host_replacement_cancels_queued_install_and_accepts_successor");
+        pass &= Check(!replacementWindow.TryCancel() &&
+            replacementWindow.State() == InputSubclassInstallState::Installing,
+            "startup_host_replacement_waits_for_inflight_install");
+        replacementWindow.Complete(true);
+        pass &= Check(replacementWindow.State() == InputSubclassInstallState::Installed &&
+            !replacementWindow.TryCancel() && !replacementWindow.TryBegin(),
+            "startup_host_replacement_observes_committed_predecessor_before_rebind");
+        InputSubclassInstall failedWindow;
+        const bool claimed = failedWindow.TryBegin();
+        failedWindow.Complete(false);
+        pass &= Check(claimed && failedWindow.State() == InputSubclassInstallState::Failed &&
+            !failedWindow.TryBegin(),
+            "startup_input_install_failure_is_terminal_for_that_request");
+        std::cout << "startup_input_binding_lifecycle_checked\n";
+    }
     pass &= RunWin32SubclassLifecycleFixture();
 
     WNDCLASSW finalizerWindowClass{};

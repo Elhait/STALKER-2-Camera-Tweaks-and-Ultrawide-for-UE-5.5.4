@@ -1,0 +1,11 @@
+<svg xml:lang="$language" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="$width" height="$height" viewBox="$viewBox" role="img" aria-labelledby="title desc">
+<title id="title">$title</title>
+<desc id="desc">$description</desc>
+$definitions
+<g font-family="$font">
+<rect x="0" y="0" width="$canvas_width" height="$canvas_height" fill="$background" stroke="none"/>
+$header
+$body
+$footer
+</g>
+</svg>

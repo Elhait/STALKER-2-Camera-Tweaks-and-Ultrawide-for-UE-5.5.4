@@ -8,6 +8,7 @@
 #include "lifecycle_authority_gameplay_effects.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <cmath>
@@ -253,10 +254,17 @@ namespace plugin::lifecycle_authority
         bool retired{};
     };
 
+    enum class WriterCandidateEnd
+    {
+        None, SourceReplaced, NativeGameplay, StationaryGameplay, TerminalEvidence, ProviderRetired,
+    };
+
     struct Decision
     {
         bool accepted{};
         std::uint64_t revision{};
+        WriterCandidateEnd candidateEnd{};
+        ScopeId retiredCandidateScope{};
         std::string reason{"guard-rejected"};
         BaselineAction baseline{BaselineAction::Retain};
         CorrectionOwner correction{CorrectionOwner::PassThrough};
@@ -295,7 +303,8 @@ namespace plugin::lifecycle_authority
         config::DialogueZoomPolicy dialoguePolicy{};
         bool gameplayEnabled{}, modePending{};
         bool cinematicCorrectionArmed{}, postCinematicExclusion{};
-        ScopeId cinematicReceiver{}, continuationSource{};
+        ScopeId cinematicReceiver{}, continuationSource{}, writerScope{};
+        std::uintptr_t writerReceiver{}, writerOutput{};
         float cinematicTarget{NAN}, continuationStart{NAN};
     };
 
@@ -310,13 +319,12 @@ namespace plugin::lifecycle_authority
         std::optional<GameplayBaseline> baseline;
         std::map<EventId, ArmingClaim> armings;
         std::map<EventId, EffectIntent> effects;
-        std::map<EventId, EffectIntent> observations;
         EventId nextAuthorityEventId{1};
         TransactionId nextWriterInvocationId{1};
         std::optional<ScopeState> pendingCinematic;
         ScopeId selectedCinematicScope{};
         ScopeId lastWriterScope{};
-        std::uintptr_t lastWriterReceiver{};
+        std::uintptr_t lastWriterReceiver{}, lastWriterOutput{};
         std::uint64_t firstPresentableWriterInvocation{1};
         std::uint64_t cinematicGeneration{};
         bool cinematicSelectionActive{};
@@ -382,6 +390,7 @@ namespace plugin::lifecycle_authority
         Decision decision;
         double outputFov{};
         bool prepareArgument{};
+        DialoguePhase phaseBefore{}, phaseAfter{};
         plugin::DialogueBoundaryResult observation;
     };
 
@@ -620,6 +629,9 @@ namespace plugin::lifecycle_authority
             result.dialoguePolicy = static_cast<config::DialogueZoomPolicy>(state_.settings.dialoguePolicy);
             result.gameplayEnabled = state_.settings.gameplayEnabled;
             result.modePending = state_.gameplayPhysical.modePending;
+            result.writerScope = state_.lastWriterScope;
+            result.writerReceiver = state_.lastWriterReceiver;
+            result.writerOutput = state_.lastWriterOutput;
             const auto* scope = state_.pendingCinematic ? &*state_.pendingCinematic :
                 selected == state_.scopes.end() ? nullptr : &selected->second;
             if (scope) {
@@ -792,6 +804,13 @@ namespace plugin::lifecycle_authority
 
         Decision Accept(const EventFacts& facts)
         {
+            if ((facts.kind == EventKind::EffectObserved || facts.kind == EventKind::EffectClosed) &&
+                (facts.effectId & OptionalObservationBit)) {
+                Decision result{};
+                result.revision = state_.revision;
+                result.accepted = ApplyOptionalObservation(facts);
+                return result;
+            }
             Projection working = state_;
             Decision decision{};
             decision.revision = state_.revision;
@@ -824,6 +843,7 @@ namespace plugin::lifecycle_authority
                 return commit();
 
             case EventKind::Shutdown:
+            {
                 if (working.stopping) return decision;
                 working.ready = false;
                 working.stopping = true;
@@ -832,16 +852,19 @@ namespace plugin::lifecycle_authority
                 working.cinematicCarry.reset();
                 working.selectedCinematicScope = 0;
                 working.cinematicSelectionActive = false;
-                working.observations.clear();
                 working.baseline.reset();
                 working.armings.clear();
                 working.gameplayPhysical = {};
                 working.lastWriterScope = 0;
                 working.lastWriterReceiver = 0;
+                working.lastWriterOutput = 0;
                 RevokeOutstandingEffects(working);
                 decision.baseline = BaselineAction::Invalidate;
                 decision.reason = "camera-permissions-revoked";
-                return commit();
+                auto result = commit();
+                observations_ = {};
+                return result;
+            }
 
             default:
                 break;
@@ -849,44 +872,6 @@ namespace plugin::lifecycle_authority
 
             if (!working.ready || working.stopping) return decision;
 
-
-            // Observation windows never grant execution/lifecycle permission.
-            if ((facts.kind == EventKind::EffectObserved || facts.kind == EventKind::EffectClosed) &&
-                working.observations.contains(facts.effectId)) {
-                auto& observation = working.observations.at(facts.effectId);
-                if (!facts.evidence.callbackBoundaryValidated ||
-                    facts.scope != observation.scope || facts.receiver != observation.receiver ||
-                    facts.transactionId != observation.transactionId ||
-                    facts.outputObject != observation.outputObject || facts.thread != observation.thread ||
-                    facts.generation != observation.generation ||
-                    facts.dependencyRevision != observation.dependencyRevision) return decision;
-                if (facts.kind == EventKind::EffectClosed) {
-                    working.observations.erase(facts.effectId);
-                    decision.reason = "optional-observation-window-closed";
-                    return commit();
-                }
-                if (!facts.evidence.effectBoundaryCorrelated || !facts.effectResult ||
-                    facts.fovProvenance != FovProvenance::EffectiveReadback ||
-                    !std::isfinite(facts.fov)) return decision;
-                if (facts.fovBoundary == FovBoundary::PostStore && !observation.postStoreResult) {
-                    observation.postStoreResult = facts.effectResult;
-                    observation.postStoreFov = facts.fov;
-                } else if (facts.fovBoundary == FovBoundary::PostHelper && !observation.postHelperResult) {
-                    observation.postHelperResult = facts.effectResult;
-                    observation.postHelperFov = facts.fov;
-                } else return decision;
-                // Delayed records remain historical. They cannot resurrect a
-                // retired scope or replace another invocation's current output.
-                if (scope && scope->receiver == facts.receiver && scope->plannedOutputFov &&
-                    scope->plannedOutputFov->transactionId == facts.transactionId &&
-                    observation.settingsEpoch == working.settings.globalEpoch) {
-                    if (facts.fovBoundary == FovBoundary::PostStore)
-                        scope->postStoreFov = MakeFovWitness(facts);
-                    else scope->postHelperFov = MakeFovWitness(facts);
-                }
-                decision.reason = "optional-named-readback-recorded";
-                return commit();
-            }
 
             switch (facts.kind)
             {
@@ -1462,6 +1447,7 @@ namespace plugin::lifecycle_authority
                 scope.providerNativeStart == raw.nativeStart && raw.nativeTargetReadable &&
                 scope.providerNativeTarget == raw.nativeTarget;
             if (raw.armingEventId && !causalProvider) return result;
+            result.phaseBefore = scope.dialogue;
             DialogueWorkingState local(scope, w.settings);
             if (w.cinematicSelectionActive)
                 local.coordinator.store(camera::CoordinatorState::CinematicActive);
@@ -1511,6 +1497,7 @@ namespace plugin::lifecycle_authority
                 scope.preparedDialogueFov.reset();
             result.outputFov = reduced.outputFov;
             result.prepareArgument = reduced.mutateXmm1;
+            result.phaseAfter = scope.dialogue;
             result.observation = reduced;
             result.decision.accepted = true;
             result.decision.revision = state_.revision + 1;
@@ -1552,6 +1539,12 @@ namespace plugin::lifecycle_authority
             facts.transactionId = working.state_.nextWriterInvocationId;
             BaselineAction baselineAction = BaselineAction::Retain;
             const auto fail = [&]() { return WriterInvocation{}; };
+            WriterCandidateEnd candidateEnd{};
+            ScopeId retiredCandidateScope{};
+            const auto recordCandidateEnd = [&](WriterCandidateEnd reason, ScopeId scope) {
+                candidateEnd = reason;
+                retiredCandidateScope = scope;
+            };
             auto previousScope = raw.previousScope;
             const auto selected = working.state_.scopes.find(working.state_.selectedCinematicScope);
             if (event.engine && selected != working.state_.scopes.end() &&
@@ -1575,6 +1568,7 @@ namespace plugin::lifecycle_authority
                     receipt.writerInvocationId = working.state_.nextWriterInvocationId++;
                     working.state_.lastWriterScope = raw.scope;
                     working.state_.lastWriterReceiver = raw.receiver;
+                    working.state_.lastWriterOutput = raw.outputObject;
                     receipt.decision.revision = ++working.state_.revision;
                     state_ = std::move(working.state_);
                     return receipt;
@@ -1584,6 +1578,9 @@ namespace plugin::lifecycle_authority
             if (previousScope && previousScope != raw.scope) {
                 facts.kind = EventKind::SourceReplaced;
                 facts.previousScope = previousScope;
+                const auto previous = working.state_.scopes.find(previousScope);
+                if (previous != working.state_.scopes.end() && previous->second.dialogue == DialoguePhase::Candidate)
+                    recordCandidateEnd(WriterCandidateEnd::SourceReplaced, previousScope);
                 const auto replaced = working.Accept(facts);
                 if (!replaced.accepted) return fail();
                 baselineAction = replaced.baseline;
@@ -1609,6 +1606,7 @@ namespace plugin::lifecycle_authority
                 terminal.kind = EventKind::DialogueTerminated;
                 terminal.evidence.dialogueTerminalProven = true;
                 if (!working.Accept(terminal).accepted) return fail();
+                recordCandidateEnd(WriterCandidateEnd::NativeGameplay, raw.scope);
                 current = working.state_.scopes.find(raw.scope);
             }
 
@@ -1627,12 +1625,17 @@ namespace plugin::lifecycle_authority
                 DialogueWorkingState local(current->second, working.state_.settings);
                 if (plugin::RetireStationaryDialogueCandidateOnGameplayWriter(local.View(), nativeReference,
                     raw.receiver, static_cast<float>(raw.fov), static_cast<float>(raw.aspect), raw.aspectValid,
-                    raw.generation, false, 0.02f)) local.Store(current->second);
+                    raw.generation, false, 0.02f)) {
+                    local.Store(current->second);
+                    recordCandidateEnd(WriterCandidateEnd::StationaryGameplay, raw.scope);
+                }
             }
 
             if (current != working.state_.scopes.end() &&
                 current->second.dialogue != DialoguePhase::None &&
                 raw.evidence.dialogueTerminalProven) {
+                if (current->second.dialogue == DialoguePhase::Candidate)
+                    recordCandidateEnd(WriterCandidateEnd::TerminalEvidence, raw.scope);
                 facts.kind = EventKind::DialogueTerminated;
                 if (!working.Accept(facts).accepted) return fail();
             }
@@ -1717,8 +1720,11 @@ namespace plugin::lifecycle_authority
                         }
                     }
                 }
-                if (wasActive && !tracker.Active() && !tracker.RecoveryCompleted())
+                if (wasActive && !tracker.Active() && !tracker.RecoveryCompleted()) {
+                    if (scope.dialogue == DialoguePhase::Candidate)
+                        recordCandidateEnd(WriterCandidateEnd::ProviderRetired, raw.scope);
                     RetireNativeProvider(working.state_, scope);
+                }
             }
             detail::RecoveryWriterEffect recoveryEffect;
             const bool physicalRecovery = boundRecovery && !nativeProviderOutput;
@@ -1761,8 +1767,11 @@ namespace plugin::lifecycle_authority
                 if (scope.exclusionDeparted && atTarget) {
                     scope.postCinematicExclusionActive = false;
                     exclusionReleased = true;
-                    if (scope.nativeProvider && !scope.providerAdmissionConsumed)
+                    if (scope.nativeProvider && !scope.providerAdmissionConsumed) {
+                        if (scope.dialogue == DialoguePhase::Candidate)
+                            recordCandidateEnd(WriterCandidateEnd::ProviderRetired, raw.scope);
                         RetireNativeProvider(working.state_, scope);
+                    }
                 } else {
                     if (!atTarget) scope.exclusionDeparted = true;
                     exclusionSuppressed = true;
@@ -1884,6 +1893,8 @@ namespace plugin::lifecycle_authority
                 owner == CorrectionOwner::Cinematic ? current->second.cinematicPolicySnapshot :
                 owner == CorrectionOwner::Dialogue ? current->second.dialoguePolicySnapshot : 0;
             final.reason = "composite-writer-committed";
+            final.candidateEnd = candidateEnd;
+            final.retiredCandidateScope = retiredCandidateScope;
             const auto invocation = w.nextWriterInvocationId++;
             if (current != w.scopes.end()) {
                 auto captured = raw;
@@ -2014,28 +2025,6 @@ namespace plugin::lifecycle_authority
                     ? FovProvenance::ModCorrectedOutput : raw.fovProvenance;
                 witness.fovBoundary = FovBoundary::WriterDecision;
                 current->second.plannedOutputFov = MakeFovWitness(witness);
-                if (event.observeOutput) {
-                    for (auto it = w.observations.begin(); it != w.observations.end(); )
-                        if (it->second.postStoreResult && it->second.postHelperResult)
-                            it = w.observations.erase(it); else ++it;
-                    if (w.observations.size() < MaxEffects) {
-                        const auto id = w.nextAuthorityEventId++;
-                        EffectIntent observation;
-                        observation.id = id;
-                        observation.scope = raw.scope;
-                        observation.receiver = raw.receiver;
-                        observation.generation = raw.generation;
-                        observation.transactionId = invocation;
-                        observation.outputObject = raw.outputObject;
-                        observation.thread = raw.thread;
-                        observation.settingsEpoch = w.settings.globalEpoch;
-                        observation.dependencyRevision = final.revision;
-                        observation.plannedOutputFov = proposal->outputFov;
-                        w.observations[id] = observation;
-                        receipt.observationId = id;
-                        receipt.observation_ = id;
-                    } else receipt.observationUnavailable = true;
-                }
             }
             // Exactly one externally visible lifecycle commit. Internal step
             // revisions are not exported as dependencies or current snapshots.
@@ -2070,8 +2059,11 @@ namespace plugin::lifecycle_authority
             w.revision = final.revision;
             w.lastWriterScope = raw.scope;
             w.lastWriterReceiver = raw.receiver;
+            w.lastWriterOutput = raw.outputObject;
             state_ = std::move(w);
             receipt.decision = std::move(final);
+            if (proposal && event.observeOutput)
+                ReserveOptionalObservation(raw, receipt);
             return receipt;
         }
 
@@ -2097,6 +2089,14 @@ namespace plugin::lifecycle_authority
         }
 
         Projection Read() const { return state_; }
+
+        std::map<EventId, EffectIntent> ReadObservations() const
+        {
+            std::map<EventId, EffectIntent> result;
+            for (const auto& entry : observations_)
+                if (entry.id) result.emplace(entry.id, entry);
+            return result;
+        }
 
     private:
         friend class WriterAdapterPort;
@@ -2170,10 +2170,85 @@ namespace plugin::lifecycle_authority
         NativeCinematicResult Accept(const NativeCinematicExit&);
         static ScopeState* BindNativeCinematic(Projection&, ScopeId);
         friend class WriterInvocation;
+        static constexpr EventId OptionalObservationBit = EventId{1} << 63;
+
+        EffectIntent* FindOptionalObservation(EventId id) noexcept
+        {
+            if (!(id & OptionalObservationBit)) return nullptr;
+            auto& entry = observations_[id % MaxEffects];
+            return entry.id == id ? &entry : nullptr;
+        }
+
+        void ReserveOptionalObservation(const EventFacts& raw, WriterInvocation& receipt) noexcept
+        {
+            // Reuse only closed or fully sampled records. Losing tracking cannot
+            // revoke a committed Writer decision or its PRE argument permission.
+            for (std::size_t i = 0; i < observations_.size(); ++i) {
+                const auto slot = (nextObservationId_ + i) % MaxEffects;
+                auto& entry = observations_[slot];
+                if (entry.id && !(entry.postStoreResult && entry.postHelperResult)) continue;
+
+                const auto id = OptionalObservationBit | (nextObservationId_ + i);
+                nextObservationId_ = (id + 1) & ~OptionalObservationBit;
+                entry = {};
+                entry.id = id;
+                entry.scope = raw.scope;
+                entry.receiver = raw.receiver;
+                entry.generation = raw.generation;
+                entry.transactionId = receipt.writerInvocationId;
+                entry.outputObject = raw.outputObject;
+                entry.thread = raw.thread;
+                entry.settingsEpoch = state_.settings.globalEpoch;
+                entry.dependencyRevision = receipt.decision.revision;
+                entry.plannedOutputFov = receipt.output_;
+                receipt.observationId = receipt.observation_ = id;
+                return;
+            }
+            receipt.observationUnavailable = true;
+        }
+
+        bool ApplyOptionalObservation(const EventFacts& facts) noexcept
+        {
+            auto* observation = FindOptionalObservation(facts.effectId);
+            if (!observation || !facts.evidence.callbackBoundaryValidated ||
+                facts.scope != observation->scope || facts.receiver != observation->receiver ||
+                facts.transactionId != observation->transactionId ||
+                facts.outputObject != observation->outputObject || facts.thread != observation->thread ||
+                facts.generation != observation->generation ||
+                facts.dependencyRevision != observation->dependencyRevision) return false;
+
+            if (facts.kind == EventKind::EffectClosed) {
+                *observation = {};
+                return true;
+            }
+            if (!facts.evidence.effectBoundaryCorrelated || !facts.effectResult ||
+                facts.fovProvenance != FovProvenance::EffectiveReadback || !std::isfinite(facts.fov)) return false;
+
+            const bool postStore = facts.fovBoundary == FovBoundary::PostStore;
+            if (postStore && !observation->postStoreResult) {
+                observation->postStoreResult = facts.effectResult;
+                observation->postStoreFov = facts.fov;
+            } else if (facts.fovBoundary == FovBoundary::PostHelper && !observation->postHelperResult) {
+                observation->postHelperResult = facts.effectResult;
+                observation->postHelperFov = facts.fov;
+            } else return false;
+
+            // Only the current invocation can contribute read-only telemetry.
+            const auto current = state_.scopes.find(facts.scope);
+            if (current != state_.scopes.end() && current->second.receiver == facts.receiver &&
+                current->second.plannedOutputFov &&
+                current->second.plannedOutputFov->transactionId == facts.transactionId &&
+                observation->settingsEpoch == state_.settings.globalEpoch) {
+                auto& scope = current->second;
+                (postStore ? scope.postStoreFov : scope.postHelperFov) = MakeFovWitness(facts);
+            }
+            return true;
+        }
+
         void AbandonUnpreparedObservation(const WriterInvocation& invocation) noexcept
         {
-            if (invocation.owner_ == this && !invocation.argumentFinalized_ && invocation.observation_)
-                state_.observations.erase(invocation.observation_);
+            if (invocation.owner_ == this && !invocation.argumentFinalized_)
+                if (auto* entry = FindOptionalObservation(invocation.observation_)) *entry = {};
         }
 
         static bool MakeScopeRoom(Projection& state)
@@ -2187,9 +2262,6 @@ namespace plugin::lifecycle_authority
                     scope.postCinematicExclusionActive || scope.dialogue != DialoguePhase::None ||
                     scope.activeArmingId)
                     return false;
-                if (std::ranges::any_of(state.observations, [id](const auto& observation) {
-                    return observation.second.scope == id;
-                })) return false;
                 return std::ranges::none_of(state.effects, [id](const auto& effect) {
                     return effect.second.scope == id && !effect.second.revoked && !effect.second.closed;
                 });
@@ -2202,7 +2274,7 @@ namespace plugin::lifecycle_authority
 
         static void PruneHistory(Projection& state)
         {
-            // Pending observations are never evicted. Closed history is dispensable;
+            // Closed functional effect history is dispensable;
             // recent revoked records are retained for inspection up to the hard cap.
             for (auto it = state.armings.begin(); it != state.armings.end(); )
                 if (it->second.retired) it = state.armings.erase(it); else ++it;
@@ -2456,6 +2528,8 @@ namespace plugin::lifecycle_authority
         }
 
         Projection state_{};
+        std::array<EffectIntent, MaxEffects> observations_{};
+        EventId nextObservationId_{};
     };
 
     // Authority outlives its invocation receipts; adapters keep these local to

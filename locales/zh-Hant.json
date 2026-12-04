@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "遊戲中設定", "camera_transition": "鏡頭轉場",
     "gameplay": "遊戲", "cinematics": "過場動畫", "dialogue": "對話",
-    "overlay": "覆蓋介面", "hotkeys": "快速鍵", "runtime": "執行狀態",
+    "overlay": "覆蓋介面", "hotkeys": "快速鍵", "diagnostics": "診斷", "runtime": "執行狀態",
     "camera_integration": "鏡頭整合", "camera_state": "鏡頭狀態",
     "presentation": "顯示", "zoom": "縮放", "fov": "FOV",
     "sources": "來源", "generation": "世代"
@@ -20,7 +20,8 @@
     "gameplay_mode": "遊戲模式", "cinematic_aspect": "過場動畫畫面比例",
     "cinematic_fov": "過場動畫 FOV", "dialogue_zoom": "對話縮放",
     "overlay_toggle": "切換覆蓋介面", "language": "語言", "font_size": "文字大小", "mode": "模式",
-    "cinematic_framing": "取景", "fov_mode": "FOV 模式", "zoom": "縮放"
+    "cinematic_framing": "取景", "fov_mode": "FOV 模式", "zoom": "縮放",
+    "diagnostics": "診斷"
   },
   "notice": { "mouse_capture": "此視窗開啟時會攔截滑鼠輸入。按下 {key} 可將滑鼠控制權交還給遊戲，或按 Esc 關閉視窗。" },
   "rebind": { "press_key": "請按一個按鍵" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "遊戲修正已停用。",
     "gameplay_context_unavailable": "遊戲鏡頭資訊無法使用。",
     "horplus_waiting": "正在等待遊戲鏡頭資料，以便啟用 HorPlus。",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus 會即時調整遊戲 FOV。",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "遊戲原生鏡頭調整已啟用。",
     "cinematic_incomplete": "過場動畫狀態目前尚無法使用。",
     "cinematic_unavailable": "過場動畫鏡頭整合無法使用。", "cinematic_disabled": "過場動畫調整已停用；使用遊戲原生鏡頭設定。",
@@ -68,9 +71,15 @@
     "dialogue_ending": "對話鏡頭正在返回遊戲。",
     "dialogue_recovery_waiting": "鏡頭復原後即可再次使用對話處理功能。",
     "dialogue_state_unknown": "對話鏡頭狀態未知。",
-    "runtime_unavailable": "執行狀態無法使用。"
+    "runtime_unavailable": "執行狀態無法使用。",
+    "diagnostics_disabled": "診斷已關閉。",
+    "diagnostics_active": "此遊戲工作階段中的詳細診斷已啟用。",
+    "diagnostics_enable_after_restart": "重新啟動遊戲後將啟用診斷。",
+    "diagnostics_disable_after_restart": "重新啟動遊戲後將停用診斷。",
+    "diagnostics_runtime_unavailable": "已要求啟用診斷，但初始化不完整或無法使用。請檢查記錄。"
   } },
   "tooltip": {
+    "diagnostics": {"description": "啟用詳細診斷記錄，以分析問題並提供技術支援。變更會在重新啟動遊戲後生效。"},
     "gameplay": {
       "enabled": "啟用選取的遊戲修正。",
       "disabled": "停止後續遊戲修正。原生鏡頭重新計算的結果可能會持續到重新啟動遊戲或重新載入存檔為止。",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} 已指派給 {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "按 {key} 開啟覆蓋介面",
-    "persistence_failed": "變更已生效，未保存。重啟遊戲後恢復原值。"
+    "persistence_failed": "變更已生效，未保存。重啟遊戲後恢復原值。",
+    "diagnostics_persistence_failed": "無法儲存 Diagnostics.Enabled。目前工作階段不會變更；請重試，或在重新啟動前編輯 INI。"
   }
 }

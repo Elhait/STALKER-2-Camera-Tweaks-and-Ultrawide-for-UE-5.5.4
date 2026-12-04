@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Ajustes durante el juego", "camera_transition": "Transición de cámara",
     "gameplay": "Juego", "cinematics": "Cinemáticas", "dialogue": "Diálogos",
-    "overlay": "Interfaz", "hotkeys": "Teclas de acceso rápido", "runtime": "Estado en tiempo real",
+    "overlay": "Interfaz", "hotkeys": "Teclas de acceso rápido", "diagnostics": "Diagnóstico", "runtime": "Estado en tiempo real",
     "camera_integration": "Integración de cámara", "camera_state": "Estado de la cámara",
     "presentation": "Presentación", "zoom": "Zoom", "fov": "FOV",
     "sources": "Fuentes", "generation": "Generación"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Modo de juego", "cinematic_aspect": "Formato de cinemáticas",
     "cinematic_fov": "FOV de cinemáticas", "dialogue_zoom": "Zoom de diálogos",
     "overlay_toggle": "Alternar interfaz", "language": "Idioma", "font_size": "Tamaño del texto", "mode": "Modo",
-    "cinematic_framing": "Encuadre", "fov_mode": "Modo FOV", "zoom": "Zoom"
+    "cinematic_framing": "Encuadre", "fov_mode": "Modo FOV", "zoom": "Zoom",
+    "diagnostics": "Diagnóstico"
   },
   "notice": { "mouse_capture": "El mouse queda capturado mientras esta ventana esté abierta. Presiona {key} para devolver el control del mouse al juego, o Esc para cerrar la superposición." },
   "rebind": { "press_key": "Presiona una tecla" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "La corrección del juego está desactivada.",
     "gameplay_context_unavailable": "La información de la cámara del juego no está disponible.",
     "horplus_waiting": "Esperando los datos de cámara del juego para que HorPlus pueda activarse.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus ajusta el FOV del juego en tiempo real.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "El ajuste nativo de la cámara del juego está activado.",
     "cinematic_incomplete": "El estado de las cinemáticas todavía no está disponible.",
     "cinematic_unavailable": "La integración de la cámara de cinemáticas no está disponible.", "cinematic_disabled": "Las correcciones de cinemáticas están desactivadas; se usa la salida nativa de la cámara del juego.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "La cámara del diálogo está regresando al juego.",
     "dialogue_recovery_waiting": "La gestión de diálogos volverá a estar disponible después de que se recupere la cámara.",
     "dialogue_state_unknown": "El estado de la cámara de diálogo es desconocido.",
-    "runtime_unavailable": "El estado en tiempo real no está disponible."
+    "runtime_unavailable": "El estado en tiempo real no está disponible.",
+    "diagnostics_disabled": "El diagnóstico está desactivado.",
+    "diagnostics_active": "El diagnóstico detallado está activo en esta sesión.",
+    "diagnostics_enable_after_restart": "El diagnóstico se activará al reiniciar el juego.",
+    "diagnostics_disable_after_restart": "El diagnóstico se desactivará al reiniciar el juego.",
+    "diagnostics_runtime_unavailable": "Se solicitó el diagnóstico, pero su inicialización está incompleta o no está disponible. Revisa el registro."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Activa el registro de diagnóstico detallado para analizar problemas y brindar soporte técnico. Los cambios se aplican al reiniciar el juego."},
     "gameplay": {
       "enabled": "Activa la corrección seleccionada para el juego.",
       "disabled": "Detiene cualquier corrección posterior del juego. El resultado de un recálculo nativo de la cámara puede permanecer hasta reiniciar el juego o volver a cargar la partida.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} ya está asignada a {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Presiona {key} para abrir la superposición",
-    "persistence_failed": "El cambio está activo, pero no se guardó. El valor anterior volverá al reiniciar el juego."
+    "persistence_failed": "El cambio está activo, pero no se guardó. El valor anterior volverá al reiniciar el juego.",
+    "diagnostics_persistence_failed": "No se pudo guardar Diagnostics.Enabled. La sesión actual no cambia; vuelve a intentarlo o edita el INI antes de reiniciar."
   }
 }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="477" data-footer-id="label-014" data-art-height="548">
+<g>
+<rect x="48" y="190" width="536" height="221" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" data-card="card-0" />
+<text id="label-004" x="70" y="232" fill="@success" font-weight="700" text-anchor="start" data-card="card-0" data-width="502.0" data-style="section" />
+<text id="label-005" x="70" y="272" fill="@body" font-weight="400" text-anchor="start" data-card="card-0" data-width="502.0" data-style="copy" data-lines="4" />
+<rect x="616" y="190" width="536" height="221" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" data-card="card-6" />
+<text id="label-009" x="638" y="232" fill="@warning" font-weight="700" text-anchor="start" data-card="card-6" data-width="502.0" data-style="section" />
+<text id="label-010" x="638" y="272" fill="@body" font-weight="400" text-anchor="start" data-card="card-6" data-width="502.0" data-style="copy" data-lines="4" />
+</g>
+</svg>

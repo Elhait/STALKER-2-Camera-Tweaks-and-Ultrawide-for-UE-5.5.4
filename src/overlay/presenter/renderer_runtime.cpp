@@ -769,6 +769,8 @@ namespace overlay
                     action = plugin::OverlayNotificationAction::DialogueZoom; break;
                 case plugin::RuntimeSettingKind::OverlayToggleKey:
                     action = plugin::OverlayNotificationAction::OverlayToggle; break;
+                case plugin::RuntimeSettingKind::DiagnosticsEnabled:
+                    action = plugin::OverlayNotificationAction::Diagnostics; break;
                 default: break;
                 }
                 plugin::PublishOverlayNotification(
@@ -786,6 +788,7 @@ namespace overlay
             case plugin::OverlayNotificationAction::CinematicFov: return loc::setting::CinematicFov;
             case plugin::OverlayNotificationAction::DialogueZoom: return loc::setting::DialogueZoom;
             case plugin::OverlayNotificationAction::OverlayToggle: return loc::setting::OverlayToggle;
+            case plugin::OverlayNotificationAction::Diagnostics: return loc::setting::Diagnostics;
             case plugin::OverlayNotificationAction::AnotherSetting: return loc::setting::Mode;
             }
             return loc::setting::Mode;
@@ -1835,6 +1838,7 @@ namespace overlay
 
     void Renderer::LogCompositionAttachment() const noexcept
     {
+        if (!diagnostics::Enabled()) return;
         try {
             Log(visualAttached_ ? "OVERLAY_DCOMP_ROOT_ATTACHMENT attached=1"
                 : "OVERLAY_DCOMP_ROOT_ATTACHMENT attached=0");
@@ -1965,7 +1969,10 @@ namespace overlay
                     {{"key", std::string(kInlineHotkeyToken)}});
             } else if (notification.kind == plugin::OverlayNotificationKind::PersistenceFailed) {
                 localizedTitle = Tr(localization_, NotificationActionLabel(notification.action));
-                localizedValue = Tr(localization_, loc::notification::PersistenceFailed);
+                localizedValue = Tr(localization_,
+                    notification.action == plugin::OverlayNotificationAction::Diagnostics
+                        ? loc::notification::DiagnosticsPersistenceFailed
+                        : loc::notification::PersistenceFailed);
             } else if (notification.kind == plugin::OverlayNotificationKind::HotkeyConflict) {
                 const auto actionLabel = Tr(localization_, NotificationActionLabel(notification.action));
                 localizedTitle = Tr(localization_, loc::notification::HotkeyConflict);
@@ -2568,6 +2575,24 @@ namespace overlay
                 DrawHotkeyBinding(localization_, binding.label, binding.id,
                     frameSettings.*(binding.settingKey));
             }
+
+            const auto diagnosticsHeader = Tr(localization_, loc::section::Diagnostics);
+            ImGui::SeparatorText(diagnosticsHeader.c_str());
+            ImGui::BeginGroup();
+            bool diagnosticsEnabled = frameSettings.diagnosticsEnabled;
+            if (ImGui::Checkbox("##diagnostics_enabled", &diagnosticsEnabled) &&
+                ApplySetting(plugin::RuntimeSettingMutation::DiagnosticsEnabled(
+                    diagnosticsEnabled), logger_))
+                frameSettings.diagnosticsEnabled = diagnosticsEnabled;
+            ImGui::SameLine();
+            DrawParameterLabel(localization_, loc::common::Enabled);
+            ImGui::EndGroup();
+            ShowDirectTooltip(localization_, loc::tooltip::diagnostics::Description);
+            const auto diagnosticsStatus = ProjectDiagnosticsPresentation(
+                frameSettings.diagnosticsEnabled,
+                frameSettings.diagnosticsRuntimeEnabled,
+                frameSettings.diagnosticsRuntimeAvailable);
+            DrawFeatureStatus(localization_, diagnosticsStatus);
 
             ImGui::TableNextColumn();
             ImGui::SeparatorText("Current State");

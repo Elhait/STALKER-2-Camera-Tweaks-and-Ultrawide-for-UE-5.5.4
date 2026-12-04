@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "ゲーム中の設定", "camera_transition": "カメラ遷移",
     "gameplay": "ゲームプレイ", "cinematics": "カットシーン", "dialogue": "会話",
-    "overlay": "オーバーレイ", "hotkeys": "ホットキー", "runtime": "実行状態",
+    "overlay": "オーバーレイ", "hotkeys": "ホットキー", "diagnostics": "診断", "runtime": "実行状態",
     "camera_integration": "カメラ統合", "camera_state": "カメラ状態",
     "presentation": "表示", "zoom": "ズーム", "fov": "FOV",
     "sources": "ソース", "generation": "世代"
@@ -20,7 +20,8 @@
     "gameplay_mode": "ゲームプレイモード", "cinematic_aspect": "カットシーンのアスペクト比",
     "cinematic_fov": "カットシーンのFOV", "dialogue_zoom": "会話ズーム",
     "overlay_toggle": "オーバーレイ切り替え", "language": "言語", "font_size": "文字サイズ", "mode": "モード",
-    "cinematic_framing": "画角", "fov_mode": "FOVモード", "zoom": "ズーム"
+    "cinematic_framing": "画角", "fov_mode": "FOVモード", "zoom": "ズーム",
+    "diagnostics": "診断"
   },
   "notice": { "mouse_capture": "このウィンドウを開いている間、マウス入力はキャプチャされます。{key} を押すとマウス操作をゲームに戻し、Esc で終了します。" },
   "rebind": { "press_key": "キーを押してください" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "ゲームプレイ補正は無効です。",
     "gameplay_context_unavailable": "ゲームプレイカメラの情報は利用できません。",
     "horplus_waiting": "HorPlusを有効にするため、ゲームプレイカメラのデータを待っています。",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlusはゲームプレイのFOVをリアルタイムで調整します。",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "ゲーム本来のカメラ調整は有効です。",
     "cinematic_incomplete": "カットシーンの状態はまだ利用できません。",
     "cinematic_unavailable": "カットシーンカメラとの統合は利用できません。", "cinematic_disabled": "カットシーン補正は無効です。ゲーム本来のカメラ設定を使用します。",
@@ -68,9 +71,15 @@
     "dialogue_ending": "会話カメラからゲームプレイに戻っています。",
     "dialogue_recovery_waiting": "カメラの復旧後、会話処理を再び利用できます。",
     "dialogue_state_unknown": "会話カメラの状態は不明です。",
-    "runtime_unavailable": "実行状態は利用できません。"
+    "runtime_unavailable": "実行状態は利用できません。",
+    "diagnostics_disabled": "診断はオフです。",
+    "diagnostics_active": "このゲームセッションでは詳細診断が有効です。",
+    "diagnostics_enable_after_restart": "ゲームの再起動後に診断が有効になります。",
+    "diagnostics_disable_after_restart": "ゲームの再起動後に診断が無効になります。",
+    "diagnostics_runtime_unavailable": "診断が要求されましたが、初期化が不完全または利用できません。ログを確認してください。"
   } },
   "tooltip": {
+    "diagnostics": {"description": "問題の分析と技術サポートのため、詳細な診断ログを有効にします。変更はゲームの再起動後に適用されます。"},
     "gameplay": {
       "enabled": "選択したゲームプレイ補正を有効にします。",
       "disabled": "以降のゲームプレイ補正を停止します。ネイティブカメラ再計算の結果は、ゲームの再起動またはセーブデータの再読み込みまで残る場合があります。",
@@ -190,6 +199,7 @@
     "conflict_value": "{key} はすでに {setting} に割り当てられています",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "{key} を押してオーバーレイを開く",
-    "persistence_failed": "変更は適用されていますが保存されていません。ゲームを再起動すると以前の値に戻ります。"
+    "persistence_failed": "変更は適用されていますが保存されていません。ゲームを再起動すると以前の値に戻ります。",
+    "diagnostics_persistence_failed": "Diagnostics.Enabled を保存できませんでした。現在のセッションには影響しません。再試行するか、再起動前に INI を編集してください。"
   }
 }

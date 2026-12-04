@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-footer-y="1074" data-footer-id="label-019" data-art-height="1145" data-scene="zone">
+<g>
+<rect x="48" y="177" width="536" height="197" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" data-card="card-0" />
+<text id="label-004" x="70" y="219" fill="@info" font-weight="700" text-anchor="start" data-card="card-0" data-width="502.0" data-style="section" />
+<text id="label-005" x="70" y="259" fill="@body" font-weight="400" text-anchor="start" data-card="card-0" data-width="502.0" data-style="copy" data-lines="3" />
+<rect x="616" y="177" width="536" height="197" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" data-card="card-5" />
+<text id="label-008" x="638" y="219" fill="@success" font-weight="700" text-anchor="start" data-card="card-5" data-width="502.0" data-style="section" />
+<text id="label-009" x="638" y="259" fill="@body" font-weight="400" text-anchor="start" data-card="card-5" data-width="502.0" data-style="copy" data-lines="3" />
+<text id="label-012" x="48" y="426" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<rect x="48" y="446" width="354" height="190" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-013" x="68" y="483" fill="@info" font-weight="700" text-anchor="start" data-width="322.0" data-style="section" />
+<rect x="68" y="504" width="314" height="88.3125" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="68.0" y="504" width="314.0" height="88.3125" viewBox="-160.0 -45 320.0 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-014" x="68" y="620" fill="@body" font-weight="400" text-anchor="start" data-width="322.0" data-style="caption" />
+<rect x="422" y="446" width="354" height="190" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-015" x="442" y="483" fill="@body" font-weight="700" text-anchor="start" data-width="322.0" data-style="section" />
+<rect x="442" y="504" width="314" height="88.3125" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="520.5" y="504" width="157.0" height="88.3125" viewBox="-80.0 -45 160.0 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-016" x="442" y="620" fill="@body" font-weight="400" text-anchor="start" data-width="322.0" data-style="caption" />
+<rect x="796" y="446" width="354" height="190" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-017" x="816" y="483" fill="@warning" font-weight="700" text-anchor="start" data-width="322.0" data-style="section" />
+<rect x="816" y="504" width="314" height="88.3125" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="869.96875" y="504" width="206.0625" height="88.3125" viewBox="-105.0 -45 210.0 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-018" x="816" y="620" fill="@body" font-weight="400" text-anchor="start" data-width="322.0" data-style="caption" />
+<text id="label-020" x="48" y="686" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<rect x="48" y="706" width="536" height="305" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-021" x="108" y="741" fill="@warning" font-weight="700" text-anchor="start" data-width="464.0" data-style="section" />
+<rect x="108" y="758" width="416" height="234" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="108" y="785.85714286" width="416" height="178.28571429" viewBox="-105 -45 210 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<rect x="108" y="758" width="416" height="234" rx="0" fill="none" stroke="@border" stroke-width="@line" />
+<rect x="616" y="706" width="536" height="305" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-022" x="676" y="741" fill="@warning" font-weight="700" text-anchor="start" data-width="464.0" data-style="section" />
+<rect x="676" y="758" width="416" height="234" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="676" y="816.50000000" width="416" height="117.00000000" viewBox="-160 -45 320 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<rect x="676" y="758" width="416" height="234" rx="0" fill="none" stroke="@border" stroke-width="@line" />
+<text id="label-023" x="48" y="1045" fill="@body" font-weight="400" text-anchor="start" data-width="1104.0" data-style="copy" />
+</g>
+</svg>

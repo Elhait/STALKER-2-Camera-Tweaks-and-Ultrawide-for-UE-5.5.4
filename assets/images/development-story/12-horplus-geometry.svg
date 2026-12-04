@@ -1,0 +1,63 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="585" viewBox="27 19 1146 585" role="img" aria-labelledby="title desc">
+<title id="title">Більше огляду по горизонталі</title>
+<desc id="desc">ГЕОМЕТРІЯ HORPLUS. Базовий горизонтальний FOV — 90° на 16:9. Камера й вертикальний кут ті самі. Пунктир у ширших форматах показує межі огляду 16:9 і 21:9.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="656" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ГЕОМЕТРІЯ HORPLUS</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Більше огляду по горизонталі</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Базовий горизонтальний FOV — 90° на 16:9. Камера й вертикальний кут ті самі.</text>
+<rect x="48" y="185" width="354" height="280" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="225" y="225" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="24">16:9</text>
+
+<polygon points="152.00,328 225,401 298.00,328" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<circle cx="225" cy="401" r="6" fill="#8BE5B0" />
+
+<text id="label-005" x="225" y="273" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="30">90,00°</text>
+
+<text id="label-006" x="225" y="445" fill="#B5C7D3" font-weight="400" text-anchor="middle" font-size="20">вигляд зверху</text>
+
+<rect x="422" y="185" width="354" height="280" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-007" x="599" y="225" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="24">21:9</text>
+
+<polygon points="500.91,328 599,401 697.09,328" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<polyline points="526.00,328 599,401 672.00,328" fill="none" stroke="#8496A3" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+
+<circle cx="599" cy="401" r="6" fill="#8BE5B0" />
+
+<text id="label-008" x="599" y="273" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="30">106,69°</text>
+
+<path d="M555 439h28" fill="none" stroke="#8496A3" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-009" x="591" y="445" fill="#B5C7D3" font-size="20">16:9</text>
+
+<rect x="796" y="185" width="354" height="280" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-010" x="973" y="225" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="24">32:9</text>
+
+<polygon points="827.00,328 973,401 1119.00,328" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<polyline points="900.00,328 973,401 1046.00,328" fill="none" stroke="#8496A3" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="874.91,328 973,401 1071.09,328" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-dasharray="10 5" stroke-linecap="round" stroke-linejoin="round" />
+
+<circle cx="973" cy="401" r="6" fill="#8BE5B0" />
+
+<text id="label-011" x="973" y="273" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="30">126,87°</text>
+
+<path d="M872 439h28" fill="none" stroke="#8496A3" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-012" x="908" y="445" fill="#B5C7D3" font-size="20">16:9</text>
+
+<path d="M983 439h28" fill="none" stroke="#B9A3E8" stroke-width="2" stroke-dasharray="10 5" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-014" x="1019" y="445" fill="#B9A3E8" font-size="20">21:9</text>
+
+<polyline points="48,529 1152,529" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-013" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="556" font-size="20" aria-label="Розрахунок: 2 × atan(tan(90° / 2) × поточний aspect / (16/9)). Розрахунок для 16:9 — 2560 × 1440, 21:9 — 3440 × 1440 і 32:9 — 5120 × 1440."><tspan x="48" y="556">Розрахунок: 2 × atan(tan(90° / 2) × поточний aspect / (16/9)). Розрахунок для 16:9 — 2560 × 1440, 21:9 — 3440 × 1440</tspan> <tspan x="48" y="584">і 32:9 — 5120 × 1440.</tspan></text>
+</g>
+</svg>

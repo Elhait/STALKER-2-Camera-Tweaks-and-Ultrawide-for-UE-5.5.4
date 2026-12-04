@@ -1,0 +1,71 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="678" viewBox="27 19 1146 678" role="img" aria-labelledby="title desc">
+<title id="title">Чи здатен тест помітити відомий баг?</title>
+<desc id="desc">MUTATION TESTING. На обох реалізаціях перевіряються однакові траєкторії подій.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="716" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">MUTATION TESTING</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Чи здатен тест помітити відомий баг?</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">На обох реалізаціях перевіряються однакові траєкторії подій.</text>
+<text id="label-004" x="48" y="199" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Контрольний запуск</text>
+
+<rect x="48.0" y="217" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="259.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Реальна реалізація</text>
+
+<polyline points="404.3333333333333,252.0 420.3333333333333,252.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,247.0 420.3333333333333,252.0 412.3333333333333,257.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="217" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-006" x="600.0" y="259.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Генератор подій</text>
+
+<polyline points="779.6666666666666,252.0 795.6666666666666,252.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,247.0 795.6666666666666,252.0 787.6666666666666,257.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="217" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-007" x="975.3333333333333" y="259.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Інваріанти виконано</text>
+
+<text id="label-008" x="48" y="333" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Контроль із навмисним дефектом</text>
+
+<rect x="48.0" y="351" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-009" x="224.66666666666666" y="379.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Дозволено повторний</text>
+
+<text id="label-010" x="224.66666666666666" y="406.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Dialogue Reduced</text>
+
+<polyline points="404.3333333333333,386.0 420.3333333333333,386.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,381.0 420.3333333333333,386.0 412.3333333333333,391.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="351" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-011" x="600.0" y="393.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Той самий генератор</text>
+
+<polyline points="779.6666666666666,386.0 795.6666666666666,386.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,381.0 795.6666666666666,386.0 787.6666666666666,391.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="351" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-012" x="975.3333333333333" y="393.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Перевірка інваріантів</text>
+
+<rect x="48" y="465" width="536" height="126" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-013" x="70" y="507" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Помилку виявлено</text>
+
+<text id="label-014" x="70" y="547" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Тест знайшов контрприклад.</text>
+
+<rect x="616" y="465" width="536" height="126" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-015" x="638" y="507" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">Помилку пропущено</text>
+
+<text id="label-016" x="638" y="547" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Доповнити тести й повторити запуск.</text>
+
+<polyline points="48,645 1152,645" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-017" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="672" font-size="20">Мутація перевіряє, чи тести справді виявляють цей клас дефекту.</text>
+</g>
+</svg>

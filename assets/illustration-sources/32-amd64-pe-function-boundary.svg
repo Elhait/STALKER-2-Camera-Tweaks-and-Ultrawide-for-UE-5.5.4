@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="533" data-footer-id="label-016" data-art-height="632">
+<g>
+<rect x="48" y="175" width="1104" height="336" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-004" x="75" y="212" fill="@info" font-weight="700" text-anchor="start" data-width="1065.0" data-style="subheading" />
+<text id="label-005" x="235" y="212" fill="@info" font-weight="700" text-anchor="start" data-width="905.0" data-style="subheading" />
+<text id="label-006" x="544" y="212" fill="@info" font-weight="700" text-anchor="start" data-width="596.0" data-style="subheading" />
+<text id="label-007" x="932" y="212" fill="@info" font-weight="700" text-anchor="start" data-width="208.0" data-style="subheading" />
+<polyline points="75,235 1125,235" fill="none" stroke="@border" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-008" x="74" y="289" fill="@heading" font-weight="700" text-anchor="start" data-width="1066.0" data-style="section" />
+<polyline points="300,305 1000,305" fill="none" stroke="@muted" stroke-width="@plot-line" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="300" cy="305" r="6" fill="@info" />
+<circle cx="1000" cy="305" r="6" fill="@info" />
+<circle cx="510" cy="305" r="8" fill="@success" />
+<text id="label-009" x="300" y="341" fill="@info" font-weight="600" text-anchor="middle" data-width="480.0" data-style="copy" />
+<text id="label-010" x="510" y="288" fill="@success" font-weight="700" text-anchor="middle" data-width="900.0" data-style="subheading" />
+<text id="label-011" x="1000" y="341" fill="@info" font-weight="600" text-anchor="middle" data-width="280.0" data-style="copy" />
+<polyline points="75,359 1125,359" fill="none" stroke="@border" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-012" x="74" y="413" fill="@heading" font-weight="700" text-anchor="start" data-width="1066.0" data-style="section" />
+<polyline points="300,429 1000,429" fill="none" stroke="@muted" stroke-width="@plot-line" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="300" cy="429" r="6" fill="@info" />
+<circle cx="1000" cy="429" r="6" fill="@info" />
+<circle cx="703" cy="429" r="8" fill="@success" />
+<text id="label-013" x="300" y="465" fill="@info" font-weight="600" text-anchor="middle" data-width="480.0" data-style="copy" />
+<text id="label-014" x="703" y="412" fill="@success" font-weight="700" text-anchor="middle" data-width="874.0" data-style="subheading" />
+<text id="label-015" x="1000" y="465" fill="@info" font-weight="600" text-anchor="middle" data-width="280.0" data-style="copy" />
+</g>
+</svg>

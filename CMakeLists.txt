@@ -5,7 +5,7 @@ if(POLICY CMP0091)
 endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
-project(STALKER2CameraTweaks VERSION 4.0.1 LANGUAGES C CXX)
+project(STALKER2CameraTweaks VERSION 4.1.0 LANGUAGES C CXX)
 
 # CMake's MSVC defaults inject WIN32/_WINDOWS. The legacy cl invocation did
 # not; keep only the explicitly reviewed project flags and definitions.
@@ -393,6 +393,8 @@ add_library(runtime_adapter_test_dependencies OBJECT EXCLUDE_FROM_ALL
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin/runtime_owner_binding_probe.cpp")
 target_sources(runtime_adapter_test_dependencies PRIVATE "${generated_ini_header}")
 configure_actual_adapter_target(runtime_adapter_test_dependencies)
+target_compile_definitions(runtime_adapter_test_dependencies PRIVATE
+    OVERLAY_WNDPROC_TEST_SEAM)
 target_include_directories(runtime_adapter_test_dependencies PRIVATE "${generated_directory}")
 
 set(CAMERA_TWEAKS_TEST_TARGETS)
@@ -447,6 +449,30 @@ foreach(mode IN ITEMS off on)
             -ArgumentsJson "[\"${mode}\"]")
     set_tests_properties("runtime_authority_cutover_${mode}" PROPERTIES
         RUN_SERIAL TRUE TIMEOUT 60 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endforeach()
+foreach(fault IN ITEMS fault-log-open fault-worker-format fault-optional-writer-hook)
+    add_test(NAME "runtime_authority_${fault}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
+            -ArgumentsJson "[\"${fault}\"]" -IsolatedStartupFault -TimeoutMilliseconds 8000)
+    set_tests_properties("runtime_authority_${fault}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+endforeach()
+foreach(policy IN ITEMS adaptive reduced disabled module-off)
+    add_test(NAME "runtime_authority_dialogue_${policy}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
+            -ArgumentsJson "[\"${policy}\"]" -CompareDiagnostics -TimeoutMilliseconds 8000)
+    set_tests_properties("runtime_authority_dialogue_${policy}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+endforeach()
+foreach(policy IN ITEMS gameplay-horplus gameplay-combine gameplay-aspect native-cinematic)
+    add_test(NAME "runtime_authority_${policy}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
+            -ArgumentsJson "[\"${policy}\"]" -CompareDiagnostics -TimeoutMilliseconds 8000)
+    set_tests_properties("runtime_authority_${policy}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
 endforeach()
 add_test(NAME lifecycle_authority_m1
     COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File

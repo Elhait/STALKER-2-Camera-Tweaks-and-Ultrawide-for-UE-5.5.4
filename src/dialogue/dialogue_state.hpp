@@ -28,6 +28,11 @@ namespace dialogue
         Cancel,
     };
 
+    enum class CandidateCancellation
+    {
+        None, InvalidSample, SourceChanged, TargetChanged, Reversed, StableSampleLimit,
+    };
+
     class CandidateTracker
     {
     public:
@@ -36,11 +41,13 @@ namespace dialogue
         void Begin(float initialSample, std::uintptr_t source,
             float nativeTarget) noexcept;
         CandidateDecision Observe(float sample, float reversalEpsilon,
-            float stabilityEpsilon, std::uint32_t stableSampleLimit = 3) noexcept;
+            float stabilityEpsilon, std::uint32_t stableSampleLimit = 3,
+            CandidateCancellation* cancellation = nullptr) noexcept;
         CandidateDecision Observe(float sample, std::uintptr_t source,
             float nativeTarget,
             float reversalEpsilon, float stabilityEpsilon,
-            std::uint32_t stableSampleLimit = 3) noexcept;
+            std::uint32_t stableSampleLimit = 3,
+            CandidateCancellation* cancellation = nullptr) noexcept;
         bool IsPending() const noexcept;
         float Baseline() const noexcept;
         float NativeTarget() const noexcept { return nativeTarget_; }

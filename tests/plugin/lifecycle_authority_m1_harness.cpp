@@ -983,9 +983,57 @@ namespace
         return event;
     }
 
-    bool ExerciseCompositeWriter()
+    bool ExerciseObservationIsolation()
     {
         bool pass = true;
+        for (const bool observe : {false, true}) {
+            Authority authority;
+            bool setup = Initialize(authority);
+            auto input = CompositeInput();
+            input.observeOutput = observe;
+            auto first = authority.Accept(input);
+            double argument = input.input.fov;
+            setup &= authority.PrepareWriterArgument(first, argument);
+            input.observeOutput = false;
+            input.input = OriginalGameplay(130.311, 2, 102);
+            auto current = authority.Accept(input);
+            setup &= current.decision.accepted && authority.PrepareWriterArgument(current, argument);
+            for (ScopeId id = 3; id <= Authority::MaxScopes; ++id) {
+                auto enter = Basic(EventKind::CinematicEnter, id);
+                enter.receiver = 100 + id;
+                enter.generation = id;
+                setup &= authority.Accept(enter).accepted;
+            }
+            const auto full = authority.Read();
+            pass &= Check(setup && full.scopes.size() == Authority::MaxScopes &&
+                full.lastWriterScope == 2 && full.baseline && full.baseline->source == 2 &&
+                full.scopes.at(1).dialogue == DialoguePhase::None &&
+                (!observe || first.observationId), "scope_pressure_has_one_reclaimable_scope");
+
+            SetterEvent fresh;
+            fresh.input = Basic(EventKind::ProviderSetterObserved, Authority::MaxScopes + 1);
+            fresh.input.receiver = 200;
+            fresh.input.fov = 80.0;
+            pass &= Check(authority.Accept(fresh).decision.accepted && !authority.Read().scopes.contains(1),
+                "optional_tracking_does_not_block_new_setter_scope");
+
+            if (observe) {
+                const auto revision = authority.Read().revision;
+                auto close = Basic(EventKind::EffectClosed);
+                close.effectId = first.observationId;
+                close.transactionId = first.writerInvocationId;
+                close.dependencyRevision = first.decision.revision;
+                pass &= Check(authority.Accept(close).accepted && authority.Read().revision == revision &&
+                    !authority.Read().scopes.contains(1),
+                    "closing_retired_scope_observation_does_not_commit_lifecycle");
+            }
+        }
+        return pass;
+    }
+
+    bool ExerciseCompositeWriter()
+    {
+        bool pass = ExerciseObservationIsolation();
         for (bool observe : {false, true}) {
             Authority authority;
             Initialize(authority);
@@ -1004,7 +1052,7 @@ namespace
                 "composite_invocation_identity_and_output_ignore_diagnostics");
             pass &= Check(!authority.PrepareWriterArgument(first, argument),
                 "execution_permission_is_single_use");
-            pass &= Check(!observe || !authority.Read().observations.at(first.observationId).HasObservation(),
+            pass &= Check(!observe || !authority.ReadObservations().at(first.observationId).HasObservation(),
                 "preparation_does_not_claim_native_applied");
             unsigned prepared = 1;
             unsigned untracked{};
@@ -1014,7 +1062,7 @@ namespace
                     std::fabs(argument - 153.931) < 0.002) ++prepared;
                 if (next.observationUnavailable) ++untracked;
             }
-            pass &= Check(prepared == 600 && authority.Read().observations.size() ==
+            pass &= Check(prepared == 600 && authority.ReadObservations().size() ==
                     (observe ? Authority::MaxEffects : 0) &&
                 (!observe || untracked == 600 - Authority::MaxEffects),
                 "observation_capacity_never_refuses_correction");
@@ -1049,7 +1097,7 @@ namespace
             pass &= Check(invocation.observationId != 0 && !invocation.ArgumentPrepared(),
                 "aborted_pre_had_only_an_unconsumed_local_permission");
         }
-        pass &= Check(aborted.Read().observations.empty(),
+        pass &= Check(aborted.ReadObservations().empty(),
             "aborted_pre_releases_optional_tracking_without_applied");
         auto stale = aborted.Accept(event);
         auto setting = Basic(EventKind::SettingsChanged);
@@ -1060,7 +1108,7 @@ namespace
         // Mutating public receipt metadata must not revive the private capability.
         stale.decision.revision = aborted.Read().revision;
         pass &= Check(!aborted.PrepareWriterArgument(stale, output) && output == -1 &&
-            aborted.Read().observations.empty(), "settings_supersession_revokes_execution");
+            aborted.ReadObservations().empty(), "settings_supersession_revokes_execution");
 
         Authority recovery;
         Initialize(recovery);
@@ -1193,12 +1241,14 @@ namespace
         correlated.fovProvenance = FovProvenance::EffectiveReadback;
         correlated.effectResult = EffectResult::Applied;
         correlated.evidence.effectBoundaryCorrelated = true;
+        const auto revisionBeforeReadback = isolated.Read().revision;
         pass &= Check(isolated.Accept(correlated).accepted &&
+            isolated.Read().revision == revisionBeforeReadback &&
             isolated.Read().scopes.at(1).postStoreFov->transactionId == observedWriter.writerInvocationId,
             "current_invocation_publishes_only_correlated_named_readback");
         auto successor = isolated.Accept(isolatedEvent);
         pass &= Check(!isolated.Read().scopes.at(1).postStoreFov &&
-            isolated.Read().observations.at(observedWriter.observationId).postStoreFov.has_value(),
+            isolated.ReadObservations().at(observedWriter.observationId).postStoreFov.has_value(),
             "successor_resets_current_readback_but_retains_pending_observation_history");
         auto invalidGeneration = cine;
         invalidGeneration.input.generation = 1000;
@@ -1230,7 +1280,7 @@ namespace
         };
         auto rejectedReentry = reentrant.Accept(reentrantEvent);
         pass &= Check(!rejectedReentry.decision.accepted &&
-            !reentrant.Read().settings.globalEnabled && reentrant.Read().observations.empty(),
+            !reentrant.Read().settings.globalEnabled && reentrant.ReadObservations().empty(),
             "unexpected_policy_reentry_cannot_overwrite_newer_committed_state");
 
         Authority enableGate;

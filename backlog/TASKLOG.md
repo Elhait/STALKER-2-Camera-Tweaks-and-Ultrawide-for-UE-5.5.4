@@ -11,6 +11,14 @@ approved cleanup batches are recorded here from 2026-09-22 onward.
 > diary; where the source records only offline validation or a specific older
 > artifact, that boundary is retained.
 
+## 2026-12-04 — Overlay Native Input Lifecycle gameplay acceptance
+
+- The user confirmed that mouse camera control resumes after loading a save
+  without an extra click. The taskbar behavior first appeared during this
+  series of Overlay changes and did not recur in the final build.
+- The startup click and the separate Nexus controller scenario are outside this
+  acceptance. [Plan](../research/plans/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md#user-gameplay-acceptance) · [User acceptance record](../research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md#ігрове-приймання-користувачем)
+
 ## 2026-11-24 — Camera Lifecycle runtime acceptance
 
 - Closed the Camera Lifecycle task after user acceptance. Gameplay HorPlus now recovers on the same receiver after changes to the game's FOV between dialogues. PID 25940 confirmed the OFF → FOV change → ON sequence and recovery after the next dialogue with 3,899 correlated readbacks and zero mismatches.
@@ -48,7 +56,7 @@ approved cleanup batches are recorded here from 2026-09-22 onward.
   after receiver replacement and the paired comparison of transition hitches
   remain pending. The observed hitches have no established cause.
 - **Change record.** The file inventory, technical reports and evidence are
-  linked in [Changes since v3.2.2](../CHANGES_SINCE_3.2.2_to_4.md).
+  linked in [Changes since v3.2.2](../research/reports/CHANGES_SINCE_3.2.2_to_4.md).
   Updated [Project Summary](../SUMMARY.md), [README](../README.md) and
   [Testing and Research](../TESTING_AND_RESEARCH.md) to reflect the diff.
 

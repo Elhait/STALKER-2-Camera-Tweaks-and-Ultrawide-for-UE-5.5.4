@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="724" data-footer-id="label-021" data-art-height="823">
+<g>
+<rect x="48" y="178" width="536" height="520" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-004" x="73" y="224" fill="@warning" font-weight="700" text-anchor="start" data-width="499.0" data-style="section" />
+<rect x="616" y="178" width="536" height="520" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<text id="label-005" x="641" y="224" fill="@success" font-weight="700" text-anchor="start" data-width="499.0" data-style="section" />
+<rect x="73" y="257" width="374" height="70" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-006" x="260.0" y="285.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="350.0" data-style="copy" />
+<text id="label-007" x="260.0" y="311.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="350.0" data-style="copy" />
+<polyline points="454,292 539,292 539,441 316,441 316,454" fill="none" stroke="@error" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="321,447 316,454 311,447" fill="none" stroke="@error" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="73" y="351" width="374" height="70" rx="@chip-radius" fill="@panel" stroke="@warning" stroke-width="@line" />
+<text id="label-008" x="260.0" y="379.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="350.0" data-style="copy" />
+<text id="label-009" x="260.0" y="405.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="350.0" data-style="copy" />
+<polyline points="454,386 539,386" fill="none" stroke="@error" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="74" y="462" width="484" height="86" rx="@chip-radius" fill="@panel" stroke="@error" stroke-width="@line" />
+<text id="label-010" x="316.0" y="498.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="460.0" data-style="copy" />
+<text id="label-011" x="316.0" y="524.8" fill="@heading" font-weight="600" text-anchor="middle" data-width="460.0" data-style="copy" />
+<text id="label-012" x="75" y="605" fill="@body" font-weight="400" text-anchor="start" data-width="497" data-style="copy" data-lines="2" data-step="28" />
+<rect x="642" y="252" width="484" height="64" rx="@chip-radius" fill="@inset" stroke="@muted" stroke-width="@line" />
+<text id="label-014" x="884.0" y="291.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="460.0" data-style="copy" />
+<polyline points="884,321 884,355" fill="none" stroke="@info" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="889.0,347.0 884,355 879.0,347.0" fill="none" stroke="@info" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="642" y="362" width="484" height="93" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-015" x="884.0" y="402.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="460.0" data-style="copy" />
+<text id="label-016" x="884.0" y="429.14" fill="@heading" font-weight="600" text-anchor="middle" data-width="460.0" data-style="copy" />
+<polyline points="884,461 884,499 759,499 759,529" fill="none" stroke="@success" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="764,522 759,529 754,522" fill="none" stroke="@success" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="884,499 1009.5,499 1009.5,529" fill="none" stroke="@success" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<polyline points="1014.5,522 1009.5,529 1004.5,522" fill="none" stroke="@success" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="642" y="537" width="234" height="91" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-017" x="759.0" y="576.46" fill="@heading" font-weight="600" text-anchor="middle" data-width="210.0" data-style="copy" />
+<text id="label-018" x="759.0" y="601.46" fill="@heading" font-weight="600" text-anchor="middle" data-width="210.0" data-style="copy" />
+<rect x="893" y="537" width="233" height="91" rx="@chip-radius" fill="@panel" stroke="@success" stroke-width="@line" />
+<text id="label-019" x="1009.5" y="576.46" fill="@heading" font-weight="600" text-anchor="middle" data-width="209.0" data-style="copy" />
+<text id="label-020" x="1009.5" y="601.46" fill="@heading" font-weight="600" text-anchor="middle" data-width="209.0" data-style="copy" />
+</g>
+</svg>

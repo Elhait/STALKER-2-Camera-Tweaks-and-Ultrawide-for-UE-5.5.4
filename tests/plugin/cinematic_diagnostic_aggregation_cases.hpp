@@ -120,7 +120,9 @@ void DiagnosticAggregation()
         "Controlled runtime cleanup failed to publish tail");
     else Check(count("CAMERA_WRITER_SUMMARY") == 0, "OFF aggregation emitted summaries");
 
-    g_logger->sinks().pop_back(); fileSink.reset();
+    g_logger->sinks().pop_back();
+    Check(fileSink->StopForTesting(3000), "Diagnostic file worker did not stop");
+    fileSink.reset();
     std::ifstream recorded(path, std::ios::binary);
     std::size_t lines = 0; std::string line;
     while (std::getline(recorded, line)) ++lines;
@@ -129,4 +131,48 @@ void DiagnosticAggregation()
     std::cout << "diagnostic_aggregation callbacks=10000 file_lines=" << lines
         << " bytes=" << std::filesystem::file_size(path) << '\n';
     std::filesystem::remove(path);
+    if (diagnosticMode) {
+        const auto begin = observedLogs.size();
+        Check(CreateWorkerStopEvent(), "camera log worker stop event");
+        for (std::uint64_t i = 1; i <= 100; ++i) {
+            diagnostics::CameraStateWriterEvent event{};
+            event.kind = static_cast<std::uint8_t>(
+                diagnostics::CameraStateWriterEventKind::PostProcess);
+            event.writerTransactionId = i;
+            event.observationUnixMilliseconds = 1000 + i;
+            event.receiver = 0x1000;
+            event.inputFov = 90.0f;
+            Check(g_runtime.cameraStateWriterLog.TryPush(event),
+                "camera log aggregation fixture queue");
+        }
+        g_workers.SignalStop();
+        Check(CameraStateWriterLogLoop(nullptr) == 0,
+            "camera log aggregation worker");
+        Check(g_workers.StopAndJoin(), "camera log aggregation cleanup");
+        const auto countFrom = [&](std::string_view marker) {
+            return std::count_if(observedLogs.begin() + begin, observedLogs.end(),
+                [&](const auto& line) { return line.find(marker) != std::string::npos; });
+        };
+        Check(countFrom("CAMERA_STATE_DIAGNOSTIC event=POST_PROCESS") == 1,
+            "identical samples repeated the full camera payload");
+        Check(countFrom("CAMERA_STATE_DIAGNOSTIC_REPEAT") == 1 &&
+            std::any_of(observedLogs.begin() + begin, observedLogs.end(), [](const auto& line) {
+                return line.find("count=100 new_repeats=99") != std::string::npos &&
+                    line.find("firstWriterTransactionId=1") != std::string::npos &&
+                    line.find("lastWriterTransactionId=100") != std::string::npos &&
+                    line.find("firstUtc=1970-01-01T00:00:01.001Z") != std::string::npos &&
+                    line.find("lastUtc=1970-01-01T00:00:01.100Z") != std::string::npos;
+            }), "camera repeat lost its count or transaction range");
+        const auto anomalyStart = observedLogs.size();
+        Check(CreateWorkerStopEvent(), "camera anomaly worker stop event");
+        g_runtime.cameraStateWriterReadbackMismatches.fetch_add(1);
+        Check(g_workers.Start(CameraStateWriterLogLoop), "camera anomaly worker start");
+        Sleep(200);
+        Check(g_workers.StopAndJoin(), "camera anomaly worker cleanup");
+        Check(std::any_of(observedLogs.begin() + anomalyStart, observedLogs.end(),
+            [](const auto& line) {
+                return line.find("CAMERA_STATE_DIAGNOSTIC_ANOMALY readbackMismatches=") !=
+                    std::string::npos;
+            }), "camera anomaly was not reported before the ten-second summary");
+    }
 }

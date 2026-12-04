@@ -91,6 +91,11 @@ namespace plugin::detail
             return value && config::PersistConfigValue(configPath, "Hotkeys", "Enabled",
                 *value ? "true" : "false", log);
         }
+        case RuntimeSettingKind::DiagnosticsEnabled: {
+            const auto* value = std::get_if<bool>(&mutation.value);
+            return value && config::PersistConfigValue(configPath, "Diagnostics", "Enabled",
+                *value ? "true" : "false", log);
+        }
         case RuntimeSettingKind::GameplayCycleKey:
         case RuntimeSettingKind::CinematicCycleKey:
         case RuntimeSettingKind::CinematicFovCycleKey:

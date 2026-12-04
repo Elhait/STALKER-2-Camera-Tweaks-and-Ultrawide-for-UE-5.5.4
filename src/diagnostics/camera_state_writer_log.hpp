@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <mutex>
+#include <type_traits>
 
 namespace diagnostics
 {
@@ -39,6 +40,7 @@ namespace diagnostics
     {
         std::uint64_t eventSequence{};
         std::uint64_t writerTransactionId{};
+        std::uint64_t observationUnixMilliseconds{};
         std::uint64_t lifecycleGeneration{};
         std::uint64_t gameplaySettingsEpoch{};
         std::uint64_t cinematicSettingsEpoch{};
@@ -101,6 +103,9 @@ namespace diagnostics
         const auto sameFloat = [](float a, float b) noexcept {
             return std::memcmp(&a, &b, sizeof(float)) == 0;
         };
+        const auto sameText = [](const char* a, const char* b) noexcept {
+            return a == b || (a && b && std::strcmp(a, b) == 0);
+        };
         return left.lifecycleGeneration == right.lifecycleGeneration &&
             left.gameplaySettingsEpoch == right.gameplaySettingsEpoch &&
             left.cinematicSettingsEpoch == right.cinematicSettingsEpoch &&
@@ -130,8 +135,8 @@ namespace diagnostics
             left.postStoreStatus == right.postStoreStatus &&
             left.postProcessBranch == right.postProcessBranch &&
             left.postProcessWriterBranchFlags == right.postProcessWriterBranchFlags &&
-            left.decisionReason == right.decisionReason &&
-            left.postProcessCorrelation == right.postProcessCorrelation &&
+            sameText(left.decisionReason, right.decisionReason) &&
+            sameText(left.postProcessCorrelation, right.postProcessCorrelation) &&
             left.decisionAvailable == right.decisionAvailable &&
             left.mutateFov == right.mutateFov &&
             left.previousFieldValid == right.previousFieldValid &&
@@ -155,6 +160,7 @@ namespace diagnostics
         CameraStateWriterEvent first{};
         CameraStateWriterEvent last{};
         std::uint64_t count{};
+        std::uint64_t reported{};
     };
 
     enum class CameraStateWriterRunUpdate : std::uint8_t
@@ -195,6 +201,15 @@ namespace diagnostics
             return true;
         }
 
+        // Publish a checkpoint without ending the logical run.
+        bool Publish(CameraStateWriterEventRun& completed) noexcept
+        {
+            if (!run_.count || run_.reported == run_.count) return false;
+            completed = run_;
+            run_.reported = run_.count;
+            return true;
+        }
+
     private:
         CameraStateWriterEventRun run_{};
     };
@@ -206,37 +221,59 @@ namespace diagnostics
         std::uint64_t droppedContended{};
     };
 
-    template<std::size_t Capacity>
+    // Multiple bounded producers; each queue has exactly one draining worker.
+    template<std::size_t Capacity, typename Event = CameraStateWriterEvent>
     class CameraStateWriterLogQueue
     {
-        static_assert(Capacity > 0);
+        static_assert(Capacity >= 2);
+        static_assert(std::atomic<std::size_t>::is_always_lock_free);
+        static_assert(std::is_nothrow_copy_assignable_v<Event>);
+        struct Cell {
+            std::atomic<std::size_t> sequence{};
+            Event event{};
+        };
     public:
-        bool TryPush(CameraStateWriterEvent event) noexcept
+        CameraStateWriterLogQueue() noexcept
         {
-            std::unique_lock lock(mutex_, std::try_to_lock);
-            if (!lock.owns_lock()) {
-                droppedContended_.fetch_add(1, std::memory_order_relaxed);
-                return false;
+            for (std::size_t i = 0; i < Capacity; ++i)
+                entries_[i].sequence.store(i, std::memory_order_relaxed);
+        }
+        bool TryPush(Event event) noexcept
+        {
+            auto position = writePosition_.load(std::memory_order_relaxed);
+            for (unsigned attempt = 0; attempt < 32; ++attempt) {
+                auto& cell = entries_[position % Capacity];
+                const auto sequence = cell.sequence.load(std::memory_order_acquire);
+                const auto difference = static_cast<std::intptr_t>(sequence) -
+                    static_cast<std::intptr_t>(position);
+                if (difference == 0) {
+                    if (writePosition_.compare_exchange_weak(position, position + 1,
+                        std::memory_order_relaxed)) {
+                        event.eventSequence = position + 1;
+                        cell.event = event;
+                        accepted_.fetch_add(1, std::memory_order_relaxed);
+                        cell.sequence.store(position + 1, std::memory_order_release);
+                        return true;
+                    }
+                } else if (difference < 0) {
+                    droppedFull_.fetch_add(1, std::memory_order_relaxed);
+                    return false;
+                } else {
+                    position = writePosition_.load(std::memory_order_relaxed);
+                }
             }
-            if (size_ == Capacity) {
-                droppedFull_.fetch_add(1, std::memory_order_relaxed);
-                return false;
-            }
-            event.eventSequence = ++nextEventSequence_;
-            entries_[writeIndex_] = event;
-            writeIndex_ = (writeIndex_ + 1) % Capacity;
-            ++size_;
-            accepted_.fetch_add(1, std::memory_order_relaxed);
-            return true;
+            droppedContended_.fetch_add(1, std::memory_order_relaxed);
+            return false;
         }
 
-        bool TryPop(CameraStateWriterEvent& event) noexcept
+        bool TryPop(Event& event) noexcept
         {
-            std::lock_guard lock(mutex_);
-            if (size_ == 0) return false;
-            event = entries_[readIndex_];
-            readIndex_ = (readIndex_ + 1) % Capacity;
-            --size_;
+            const auto position = readPosition_.load(std::memory_order_relaxed);
+            auto& cell = entries_[position % Capacity];
+            if (cell.sequence.load(std::memory_order_acquire) != position + 1) return false;
+            event = cell.event;
+            cell.sequence.store(position + Capacity, std::memory_order_release);
+            readPosition_.store(position + 1, std::memory_order_release);
             return true;
         }
 
@@ -249,17 +286,15 @@ namespace diagnostics
 
         std::size_t Pending() const noexcept
         {
-            std::lock_guard lock(mutex_);
-            return size_;
+            const auto read = readPosition_.load(std::memory_order_acquire);
+            const auto write = writePosition_.load(std::memory_order_acquire);
+            return write - read;
         }
 
     private:
-        mutable std::mutex mutex_;
-        std::array<CameraStateWriterEvent, Capacity> entries_{};
-        std::size_t readIndex_{};
-        std::size_t writeIndex_{};
-        std::size_t size_{};
-        std::uint64_t nextEventSequence_{};
+        std::array<Cell, Capacity> entries_{};
+        std::atomic<std::size_t> writePosition_{};
+        std::atomic<std::size_t> readPosition_{};
         std::atomic<std::uint64_t> accepted_{};
         std::atomic<std::uint64_t> droppedFull_{};
         std::atomic<std::uint64_t> droppedContended_{};

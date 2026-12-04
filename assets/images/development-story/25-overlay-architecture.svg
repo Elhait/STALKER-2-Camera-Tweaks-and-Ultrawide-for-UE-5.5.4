@@ -1,0 +1,81 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="844" viewBox="27 19 1146 844" role="img" aria-labelledby="title desc">
+<title id="title">Три етапи відокремлення від гри</title>
+<desc id="desc">ЕВОЛЮЦІЯ OVERLAY. Рамки показують, кому належать графічні ресурси й вікно, у якому видно меню.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="910" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ЕВОЛЮЦІЯ OVERLAY</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Три етапи відокремлення від гри</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Рамки показують, кому належать графічні ресурси й вікно, у якому видно меню.</text>
+<rect x="48" y="174" width="354" height="555" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="225" y="216" fill="#FFD080" font-weight="700" text-anchor="middle" font-size="22">2.0.0 · інтеграція з грою</text>
+
+<rect x="65" y="246" width="320" height="230" rx="10" fill="#192026" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-005" x="82" y="276" fill="#FFD080" font-weight="700" text-anchor="start" font-size="22">Гра</text>
+
+<text id="label-006" x="82" y="309" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">D3D12 і буфери гри Вікно гри</text>
+
+<rect x="77" y="363" width="296" height="96" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-008" x="93" y="393" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="18">Overlay у ланцюжку гри</text>
+
+<text id="label-009" x="93" y="427" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">Present / ResizeBuffers</text>
+
+<text id="label-010" x="75" y="546" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Меню використовує графічний ланцюжок і вікно гри."><tspan x="75" y="546">Меню використовує графічний</tspan> <tspan x="75" y="574">ланцюжок і вікно гри.</tspan></text>
+
+<rect x="422" y="174" width="354" height="555" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-013" x="599" y="216" fill="#79C7FF" font-weight="700" text-anchor="middle" font-size="22">2.1.0 · власний рендеринг</text>
+
+<rect x="439" y="246" width="320" height="122" rx="10" fill="#192026" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-014" x="456" y="276" fill="#FFD080" font-weight="700" text-anchor="start" font-size="22">Гра</text>
+
+<text id="label-015" x="456" y="309" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">D3D12 і буфери гри Вікно гри</text>
+
+<rect x="439" y="429" width="320" height="148" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-017" x="457" y="462" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">Overlay</text>
+
+<text id="label-018" x="457" y="495" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Власні ресурси D3D11 і DirectComposition"><tspan x="457" y="495">Власні ресурси D3D11 і</tspan> <tspan x="457" y="517">DirectComposition</tspan></text>
+
+<polyline points="599,422 599,375" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="594.0,383.0 599,375 604.0,383.0" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-020" x="615" y="404" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">Вивід меню</text>
+
+<text id="label-021" x="449" y="629" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Меню все ще показується у вікні гри."><tspan x="449" y="629">Меню все ще показується у вікні</tspan> <tspan x="449" y="657">гри.</tspan></text>
+
+<rect x="796" y="174" width="354" height="555" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-023" x="973" y="216" fill="#8BE5B0" font-weight="700" text-anchor="middle" font-size="22">3.2.0 · власне вікно</text>
+
+<rect x="813" y="246" width="320" height="122" rx="10" fill="#192026" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-024" x="830" y="276" fill="#FFD080" font-weight="700" text-anchor="start" font-size="22">Гра</text>
+
+<text id="label-025" x="830" y="309" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">D3D12 і буфери гри Вікно гри</text>
+
+<rect x="813" y="429" width="320" height="191" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-027" x="831" y="462" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">Overlay</text>
+
+<text id="label-028" x="831" y="495" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Власні ресурси D3D11 і DirectComposition"><tspan x="831" y="495">Власні ресурси D3D11 і</tspan> <tspan x="831" y="517">DirectComposition</tspan></text>
+
+<polyline points="973,375 973,422" fill="none" stroke="#B5C7D3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<text id="label-030" x="987" y="405" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">Позиція й розмір</text>
+
+<rect x="826" y="542" width="294" height="60" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-031" x="973" y="578" fill="#8BE5B0" font-weight="700" text-anchor="middle" font-size="18">Прозоре вікно Overlay</text>
+
+<text id="label-032" x="823" y="665" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Меню має окреме вікно.</text>
+
+<polyline points="48,783 1152,783" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-033" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="810" font-size="20" aria-label="Окремий рендеринг прибрав перехоплення графічного виводу гри. Власне вікно відокремило і місце, де відображається меню."><tspan x="48" y="810">Окремий рендеринг прибрав перехоплення графічного виводу гри. Власне вікно відокремило і місце, де</tspan> <tspan x="48" y="838">відображається меню.</tspan></text>
+</g>
+</svg>

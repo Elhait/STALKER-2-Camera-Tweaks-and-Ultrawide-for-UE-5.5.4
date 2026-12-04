@@ -8,8 +8,11 @@
 #include "../../src/platform/win32/sha256.hpp"
 #include "../../src/overlay/presenter/renderer_runtime.hpp"
 #include "../../src/overlay/presentation/camera_integration.hpp"
+#include "../../src/overlay/localization/game_language_reader.hpp"
+#include "../overlay/production_wndproc_test_seam.hpp"
 #include <atomic>
 #include <barrier>
+#include <cstdlib>
 #include <limits>
 #include <new>
 #include "../../external/safetyhook/safetyhook.hpp"
@@ -72,7 +75,10 @@ namespace {
     bool RuntimeAdapterFixtureZoomSafeRead(std::uintptr_t address, T& value);
     DWORD RuntimeAdapterFixtureInitializeThreadCall(void* parameter);
     void RuntimeAdapterFixtureInitializationFailureCleanup();
+    unsigned startupOverlayStops{};
+    bool startupTryUnpinned{};
 }
+extern "C" void RuntimeAdapterOverlayCoreFailed() noexcept { ++startupOverlayStops; }
 void RuntimeAdapterFixtureSha256AllocationCheckpoint(unsigned checkpoint) {
     if (sha256AllocationFaultPoint == checkpoint) throw std::bad_alloc{};
 }
@@ -84,7 +90,18 @@ namespace platform::win32 {
 namespace gameplay {
     bool RuntimeAdapterFixtureWriteAspectOnly(std::uintptr_t, std::uintptr_t,
         float, WritablePredicate);
+#ifdef RUNTIME_AUTHORITY_CUTOVER_FIXTURE
+    CameraWriterResolution RuntimeAdapterFixtureResolveCameraWriter(void*, bool);
+#endif
 }
+#ifdef RUNTIME_AUTHORITY_CUTOVER_FIXTURE
+namespace {
+    std::expected<safetyhook::MidHook, safetyhook::MidHook::Error>
+        CreateFixtureWriterPostStoreHook(void*, safetyhook::MidHookFn, safetyhook::MidHook::Flags);
+}
+#define ResolveCameraWriter RuntimeAdapterFixtureResolveCameraWriter
+#define RUNTIME_ADAPTER_CREATE_WRITER_POST_STORE_HOOK CreateFixtureWriterPostStoreHook
+#endif
 #define ReadCurrentProcessClientViewportAspect RuntimeAdapterFixtureViewport
 #define ReadClientViewportAspect RuntimeAdapterFixtureAutoViewport
 #define NotifyOverlayCameraStatePublished RuntimeAdapterFixtureWake
@@ -93,6 +110,7 @@ namespace gameplay {
 #define RUNTIME_ADAPTER_ZOOM_SAFE_READ(address, value) RuntimeAdapterFixtureZoomSafeRead((address), (value))
 #define RUNTIME_ADAPTER_INITIALIZE_THREAD_CALL(parameter) RuntimeAdapterFixtureInitializeThreadCall((parameter))
 #define RUNTIME_ADAPTER_INITIALIZATION_FAILURE_CLEANUP() RuntimeAdapterFixtureInitializationFailureCleanup()
+#define NotifyOverlayCameraCoreFailed RuntimeAdapterOverlayCoreFailed
 #define WriteAspectOnly RuntimeAdapterFixtureWriteAspectOnly
 #define POST_EXIT_BLEND_OBSERVATION
 #define DIALOGUE_BOUNDARY_PROVENANCE_DIAGNOSTIC
@@ -100,12 +118,15 @@ namespace gameplay {
 #define RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION
 #endif
 #include "../../src/plugin/runtime.cpp"
+#undef ResolveCameraWriter
+#undef RUNTIME_ADAPTER_CREATE_WRITER_POST_STORE_HOOK
 #undef RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION
 #undef WriteAspectOnly
 #undef RUNTIME_ADAPTER_ZOOM_ENABLE
 #undef RUNTIME_ADAPTER_ZOOM_SAFE_READ
 #undef RUNTIME_ADAPTER_INITIALIZE_THREAD_CALL
 #undef RUNTIME_ADAPTER_INITIALIZATION_FAILURE_CLEANUP
+#undef NotifyOverlayCameraCoreFailed
 #undef ReadMemory
 #undef NotifyOverlayCameraStatePublished
 #undef ReadClientViewportAspect
@@ -244,6 +265,329 @@ namespace {
         if (!condition) throw std::runtime_error(message);
     }
 
+    constexpr wchar_t ProductionInputFixtureClass[] =
+        L"CameraTweaks.ProductionOverlayWindowProcFixture";
+    constexpr wchar_t ProductionInputFixtureProperty[] =
+        L"CameraTweaks.ProductionOverlayWindowProcFixture.Probe";
+    constexpr LRESULT ProductionNativeResult = 0x6A1;
+    struct ProductionInputWndProcProbe {
+        unsigned calls{};
+        UINT lastMessage{};
+        WPARAM lastWParam{};
+        LPARAM lastLParam{};
+        bool nestedFocus{};
+        bool nested{};
+        bool closeMenuOnNestedFocus{};
+        bool reconcileDuringCancel{};
+        bool readmittedDuringCancel{};
+        bool readmittedDuringNestedCapture{};
+        bool readmittedDuringGeometry{};
+        HWND moveCursorOnHitTest{};
+        overlay::test::NativeInputFixture* fixture{};
+        unsigned cursorReturns{};
+    };
+
+    LRESULT CALLBACK ProductionInputNativeWndProc(HWND window, UINT message,
+        WPARAM wParam, LPARAM lParam)
+    {
+        auto* probe = static_cast<ProductionInputWndProcProbe*>(
+            GetPropW(window, ProductionInputFixtureProperty));
+        if (!probe) return DefWindowProcW(window, message, wParam, lParam);
+        ++probe->calls;
+        if (message == WM_CANCELMODE && probe->reconcileDuringCancel) {
+            SendMessageW(window, WM_CAPTURECHANGED, 0, 0);
+            overlay::test::ProcessProductionInputCommands();
+            probe->readmittedDuringCancel = overlay::test::ReconcileProductionInput();
+        }
+        if (message == WM_CAPTURECHANGED && probe->reconcileDuringCancel)
+            probe->readmittedDuringNestedCapture = overlay::test::ReconcileProductionInput();
+        if (message == WM_WINDOWPOSCHANGED && probe->fixture)
+            probe->readmittedDuringGeometry = overlay::test::ReconcileProductionInput();
+        if (message == WM_NCHITTEST && probe->fixture) {
+            if (probe->moveCursorOnHitTest)
+                probe->fixture->cursorWindow = probe->moveCursorOnHitTest;
+            return HTCLIENT;
+        }
+        if (message == WM_SETCURSOR && probe->fixture) {
+            ++probe->cursorReturns;
+            probe->fixture->cursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+            return TRUE;
+        }
+        if (message == WM_SETFOCUS || message == WM_KILLFOCUS ||
+            message == WM_ACTIVATEAPP || message == WM_ACTIVATE) {
+            const auto receivedMessage = message;
+            const auto receivedWParam = wParam;
+            const auto receivedLParam = lParam;
+            if (message == WM_SETFOCUS && probe->nestedFocus && !probe->nested) {
+                probe->nested = true;
+                SendMessageW(window, WM_KILLFOCUS, 0xABCD, 0x1234);
+                probe->nested = false;
+                if (probe->closeMenuOnNestedFocus)
+                    overlay::test::SetProductionOverlayMenuState(false, false);
+            }
+            probe->lastMessage = receivedMessage;
+            probe->lastWParam = receivedWParam;
+            probe->lastLParam = receivedLParam;
+        } else {
+            probe->lastMessage = message;
+            probe->lastWParam = wParam;
+            probe->lastLParam = lParam;
+        }
+        return ProductionNativeResult;
+    }
+
+    void ProductionOverlayWindowProcInput()
+    {
+        Check(diagnostics::Enabled() == diagnosticMode,
+            "OverlayWindowProc fixture Diagnostics state mismatch");
+        WNDCLASSW windowClass{};
+        windowClass.lpfnWndProc = &ProductionInputNativeWndProc;
+        windowClass.hInstance = GetModuleHandleW(nullptr);
+        windowClass.lpszClassName = ProductionInputFixtureClass;
+        Check(RegisterClassW(&windowClass) != FALSE,
+            "Could not register production WndProc fixture class");
+        HWND firstWindow{};
+        HWND reboundWindow{};
+        struct Cleanup {
+            HWND& first;
+            HWND& rebound;
+            HINSTANCE instance;
+            ~Cleanup() {
+                overlay::test::SetNativeInputFixture(nullptr);
+                overlay::test::SelectProductionInputBinding(nullptr);
+                overlay::test::SetProductionOverlayMenuState(false, false);
+                overlay::test::ResetProductionInputFixture();
+                if (first) DestroyWindow(first);
+                if (rebound) DestroyWindow(rebound);
+                UnregisterClassW(ProductionInputFixtureClass, instance);
+            }
+        } cleanup{firstWindow, reboundWindow, windowClass.hInstance};
+        ProductionInputWndProcProbe firstProbe{};
+        ProductionInputWndProcProbe reboundProbe{};
+        firstWindow = CreateWindowExW(0, ProductionInputFixtureClass, L"",
+            WS_POPUP, 0, 0, 32, 32, nullptr, nullptr,
+            windowClass.hInstance, nullptr);
+        reboundWindow = CreateWindowExW(0, ProductionInputFixtureClass, L"",
+            WS_POPUP, 0, 0, 32, 32, nullptr, nullptr,
+            windowClass.hInstance, nullptr);
+        Check(firstWindow && reboundWindow,
+            "Could not create production WndProc fixture HWNDs");
+        Check(SetPropW(firstWindow, ProductionInputFixtureProperty, &firstProbe) &&
+            SetPropW(reboundWindow, ProductionInputFixtureProperty, &reboundProbe),
+            "Could not publish native WndProc probes");
+        Check(overlay::test::InstallProductionInputBinding(firstWindow,
+                &ProductionInputNativeWndProc, true) &&
+            overlay::test::InstallProductionInputBinding(reboundWindow,
+                &ProductionInputNativeWndProc, false),
+            "Could not install actual OverlayWindowProc on fixture HWNDs");
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        const HWND foregroundBefore = GetForegroundWindow();
+        const HWND focusBefore = GetFocus();
+        const HWND captureBefore = GetCapture();
+        const HCURSOR cursorBefore = GetCursor();
+        RECT clipBefore{};
+        Check(GetClipCursor(&clipBefore) != FALSE,
+            "Could not snapshot native cursor clipping state");
+
+        const auto sendFirst = [firstWindow](UINT message, WPARAM wp = 0, LPARAM lp = 0) {
+            return SendMessageW(firstWindow, message, wp, lp);
+        };
+        const auto sendRebound = [reboundWindow](UINT message, WPARAM wp = 0, LPARAM lp = 0) {
+            return SendMessageW(reboundWindow, message, wp, lp);
+        };
+        const auto expectForwarded = [&](HWND window, ProductionInputWndProcProbe& probe,
+            UINT message, WPARAM wp, LPARAM lp, const char* reason) {
+            const auto before = probe.calls;
+            const auto result = SendMessageW(window, message, wp, lp);
+            Check(result == ProductionNativeResult && probe.calls == before + 1 &&
+                probe.lastMessage == message && probe.lastWParam == wp &&
+                probe.lastLParam == lp, reason);
+        };
+
+        expectForwarded(firstWindow, firstProbe, WM_INPUT, 0x11, 0x2222,
+            "Closed Overlay did not transparently forward WM_INPUT");
+        expectForwarded(firstWindow, firstProbe, WM_KEYUP, VK_F11, 0x3333,
+            "Closed Overlay changed native keyboard dispatch");
+        expectForwarded(firstWindow, firstProbe, WM_SETCURSOR,
+            reinterpret_cast<WPARAM>(firstWindow), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE),
+            "Closed Overlay did not forward WM_SETCURSOR");
+        Check(!overlay::test::ProductionInputCaptureReady() &&
+            !overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Closed Overlay changed production readiness or cursor ownership");
+
+        const auto beforeStartupProbe = firstProbe.calls;
+        Check(sendFirst(overlay::StartupGameDataProbeMessage, 0x44, 0x5555) == 0 &&
+            firstProbe.calls == beforeStartupProbe,
+            "Startup probe did not follow its production private-message route");
+        Check(!overlay::test::ProductionInputCaptureReady() &&
+            !overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Startup notification activated native input ownership");
+
+        overlay::test::NativeInputFixture fixture{firstWindow, firstWindow};
+        firstProbe.fixture = &fixture;
+        overlay::test::SetNativeInputFixture(&fixture);
+        std::vector<const char*> failures;
+        const auto verify = [&](bool result, const char* description) {
+            if (!result) failures.push_back(description);
+        };
+        Check(sendFirst(WM_LBUTTONDOWN) == ProductionNativeResult,
+            "Native press was not delivered before opening");
+        constexpr LPARAM escapeScan = 1L << 16;
+        Check(sendFirst(WM_KEYDOWN, VK_ESCAPE, escapeScan) == ProductionNativeResult,
+            "Native Escape press was not delivered before opening");
+        fixture.presentationReady = true;
+        overlay::test::SetProductionOverlayMenuState(true, true);
+        Check(overlay::test::ReconcileProductionInput(), "Capture-ready fixture admission failed");
+        verify(sendFirst(WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(5, 5)) == ProductionNativeResult,
+            "Native drag lost motion on opening");
+        verify(sendFirst(WM_LBUTTONUP) == ProductionNativeResult,
+            "Native release swallowed on opening");
+        verify(sendFirst(WM_KEYUP, VK_ESCAPE, escapeScan) == ProductionNativeResult,
+            "Native Escape release swallowed on opening");
+        verify(sendFirst(WM_KEYDOWN, VK_ESCAPE, escapeScan) == 0 &&
+            sendFirst(WM_CHAR, VK_ESCAPE, escapeScan) == 0,
+            "Overlay Escape press leaked to the game or produced a native character");
+        Check(sendFirst(WM_RBUTTONDOWN) == 0, "Overlay press was not captured");
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        overlay::test::ReconcileProductionInput();
+        verify(sendFirst(WM_RBUTTONUP) == 0, "Overlay release escaped on closing");
+        verify(sendFirst(WM_KEYUP, VK_ESCAPE, escapeScan) == 0,
+            "Overlay Escape release escaped on closing");
+
+        overlay::test::SetProductionOverlayMenuState(true, true);
+        Check(overlay::test::ReconcileProductionInput(), "Could not reopen capture-ready fixture");
+        RAWINPUT mixed{};
+        mixed.header.dwType = RIM_TYPEMOUSE;
+        mixed.data.mouse.lLastX = 6;
+        mixed.data.mouse.usButtonFlags = RI_MOUSE_LEFT_BUTTON_UP | RI_MOUSE_WHEEL;
+        mixed.data.mouse.usButtonData = WHEEL_DELTA;
+        fixture.rawInput = &mixed;
+        verify(sendFirst(WM_INPUT, RIM_INPUTSINK, reinterpret_cast<LPARAM>(&mixed)) ==
+            ProductionNativeResult, "Mixed raw mouse packet was swallowed");
+        fixture.rawInput = nullptr;
+
+        fixture.cursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+        const auto cursorWParam = reinterpret_cast<WPARAM>(firstWindow);
+        const auto cursorLParam = MAKELPARAM(HTCLIENT, WM_MOUSEMOVE);
+        Check(sendFirst(WM_SETCURSOR, cursorWParam, cursorLParam) == TRUE &&
+            !fixture.cursor && overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Admitted WndProc did not record its cursor change");
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        overlay::test::ReconcileProductionInput();
+        fixture.cursorWindow = reboundWindow;
+        overlay::test::DispatchProductionCursorReturn(firstWindow);
+        verify(overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Cursor return obligation lost while pointer was temporarily outside");
+        fixture.cursorWindow = firstWindow;
+        firstProbe.moveCursorOnHitTest = reboundWindow;
+        overlay::test::DispatchProductionCursorReturn(firstWindow);
+        verify(overlay::test::ProductionCursorOwnershipPending(firstWindow) &&
+            !fixture.cursor && !firstProbe.cursorReturns,
+            "Cursor return ignored a changed hit target during native hit testing");
+        firstProbe.moveCursorOnHitTest = nullptr;
+        fixture.cursorWindow = firstWindow;
+        fixture.captureWindow = firstWindow;
+        overlay::test::DispatchProductionCursorReturn(firstWindow);
+        verify(overlay::test::ProductionCursorOwnershipPending(firstWindow) &&
+            !fixture.cursor && !firstProbe.cursorReturns,
+            "Cursor return interfered with native mouse capture");
+        fixture.captureWindow = nullptr;
+        overlay::test::DispatchProductionCursorReturn(firstWindow);
+        verify(fixture.cursor && firstProbe.cursorReturns == 1 &&
+            !overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Cursor return did not retry exactly once");
+
+        overlay::test::SetProductionOverlayMenuState(true, true);
+        Check(overlay::test::ReconcileProductionInput(), "Could not admit before native cancellation");
+        firstProbe.reconcileDuringCancel = true;
+        Check(sendFirst(WM_CANCELMODE) == ProductionNativeResult, "Cancellation was not forwarded");
+        verify(!firstProbe.readmittedDuringCancel && !firstProbe.readmittedDuringNestedCapture,
+            "Overlay readmitted inside native cancellation or nested capture change");
+        firstProbe.reconcileDuringCancel = false;
+        overlay::test::ProcessProductionInputCommands();
+        verify(overlay::test::ProductionInputCaptureReady(), "Overlay did not readmit after cancellation completed");
+        Check(sendFirst(WM_WINDOWPOSCHANGED) == ProductionNativeResult, "Geometry was not forwarded");
+        verify(!firstProbe.readmittedDuringGeometry &&
+            !overlay::test::ReconcileProductionInput(),
+            "Overlay readmitted before native geometry and presentation refresh completed");
+        firstProbe.fixture = nullptr;
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        overlay::test::ReconcileProductionInput();
+        overlay::test::SetNativeInputFixture(nullptr);
+        for (const auto* failure : failures) std::cerr << failure << '\n';
+        Check(failures.empty(), "Capture-ready native input regressions");
+
+        overlay::test::SetProductionOverlayMenuState(true, false);
+        expectForwarded(firstWindow, firstProbe, WM_INPUT, 0x22, 0x6666,
+            "Menu requested before input readiness captured native input");
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        expectForwarded(firstWindow, firstProbe, WM_SETCURSOR, 0, 0,
+            "Closing before input readiness changed native cursor state");
+
+        firstProbe.nestedFocus = true;
+        for (unsigned repeat = 0; repeat < 8; ++repeat) {
+            const UINT messages[] = {WM_ACTIVATEAPP, WM_ACTIVATE, WM_KILLFOCUS,
+                WM_SETFOCUS, WM_ACTIVATE, WM_ACTIVATEAPP};
+            const WPARAM values[] = {FALSE, WA_INACTIVE, 0, 0, WA_ACTIVE, TRUE};
+            for (unsigned index = 0; index < std::size(messages); ++index) {
+                const auto before = firstProbe.calls;
+                const LPARAM lp = static_cast<LPARAM>(0x1000 + repeat * 16 + index);
+                const auto result = sendFirst(messages[index], values[index], lp);
+                const auto expectedCalls = before +
+                    ((messages[index] == WM_SETFOCUS) ? 2u : 1u);
+                Check(result == ProductionNativeResult &&
+                    firstProbe.calls == expectedCalls &&
+                    firstProbe.lastMessage == messages[index] &&
+                    firstProbe.lastWParam == values[index] &&
+                    firstProbe.lastLParam == lp,
+                    "Production focus/activation transition changed native dispatch");
+            }
+        }
+        Check(!overlay::test::ProductionInputCaptureReady() &&
+            !overlay::test::ProductionCursorOwnershipPending(firstWindow),
+            "Repeated or nested focus transitions created native ownership");
+
+        overlay::test::SetProductionOverlayMenuState(true, true);
+        firstProbe.closeMenuOnNestedFocus = true;
+        const auto beforeNestedClose = firstProbe.calls;
+        Check(sendFirst(WM_SETFOCUS, 0x77, 0x8888) == ProductionNativeResult &&
+            firstProbe.calls == beforeNestedClose + 2 &&
+            firstProbe.lastMessage == WM_SETFOCUS && firstProbe.lastWParam == 0x77 &&
+            firstProbe.lastLParam == 0x8888,
+            "Opening/closing the menu during nested focus altered native dispatch");
+        firstProbe.closeMenuOnNestedFocus = false;
+        overlay::test::SetProductionOverlayMenuState(false, false);
+
+        Check(overlay::test::SelectProductionInputBinding(reboundWindow),
+            "Could not switch the current production input binding to the new HWND");
+        expectForwarded(firstWindow, firstProbe, WM_INPUT, 0x33, 0x9999,
+            "Stale HWND binding intercepted native input after rebind");
+        expectForwarded(reboundWindow, reboundProbe, WM_INPUT, 0x44, 0xAAAA,
+            "New HWND binding changed native input while Overlay was closed");
+        overlay::test::SetProductionOverlayMenuState(true, true);
+        expectForwarded(reboundWindow, reboundProbe, WM_SETCURSOR, 0, 0,
+            "New HWND binding changed cursor without completed presentation readiness");
+        Check(!overlay::test::ProductionInputCaptureReady() &&
+            !overlay::test::ProductionCursorOwnershipPending(reboundWindow),
+            "Rebind or menu transition established capture without production readiness");
+        RECT clipAfter{};
+        Check(GetClipCursor(&clipAfter) != FALSE &&
+            GetForegroundWindow() == foregroundBefore && GetFocus() == focusBefore &&
+            GetCapture() == captureBefore && GetCursor() == cursorBefore &&
+            std::memcmp(&clipAfter, &clipBefore, sizeof(RECT)) == 0,
+            "Production OverlayWindowProc altered native focus, capture, cursor, or clipping");
+
+        Check(overlay::test::SelectProductionInputBinding(nullptr),
+            "Could not revoke current production input binding");
+        expectForwarded(reboundWindow, reboundProbe, WM_INPUT, 0x55, 0xBBBB,
+            "Partial initialization with no current binding did not fail open");
+        overlay::test::SetProductionOverlayMenuState(false, false);
+        Check(overlay::test::ResetProductionInputFixture(),
+            "Production WndProc fixture did not restore native window procedures");
+        std::cout << "production_overlay_wndproc diagnostic="
+            << (diagnosticMode ? "on" : "off") << ": PASS\n";
+    }
+
     void PartialImGuiCleanup() {
         Microsoft::WRL::ComPtr<ID3D11Device> device;
         constexpr D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_9_1;
@@ -346,6 +690,7 @@ namespace {
         return platform::win32::ReadMemory(address, &value, sizeof(value));
     }
     DWORD RuntimeAdapterFixtureInitializeThreadCall(void*) {
+        if (startupTryUnpinned) return Initialize(nullptr);
         if (startupFault == StartupFault::Partial) {
             g_runtimeInitializationComplete.store(true, std::memory_order_release);
             g_cameraWriterHookGate.store(true, std::memory_order_release);
@@ -368,10 +713,23 @@ namespace {
         return 0;
     }
     void StartupFailure(const std::string& scenario) {
+        if (scenario == "startup-fatal-early") {
+#if defined(OVERLAY_STARTUP_JOURNAL)
+            const auto before = diagnostics::startup_journal::next.load();
+            startupTryUnpinned = true;
+            Check(!g_module && plugin::InitializeThread(nullptr) == ERROR_FUNCTION_FAILED &&
+                diagnostics::startup_journal::next.load() == before &&
+                !diagnostics::startup_journal::logger,
+                "Unpinned initialization started the asynchronous startup journal");
+            startupTryUnpinned = false;
+            std::puts("startup_journal_requires_residency=PASS");
+#endif
+        }
         startupFault = scenario == "startup-fatal-early"
             ? StartupFault::Early : StartupFault::Partial;
         startupCleanupThrows = scenario == "startup-fatal-cleanup-throws";
         startupCleanupCalls = 0;
+        startupOverlayStops = 0;
         startupWorkerEntryReturned.store(false, std::memory_order_release);
         g_runtimeInitializationComplete.store(false, std::memory_order_release);
         g_stopping.store(false, std::memory_order_release);
@@ -391,7 +749,7 @@ namespace {
                 g_workers.WorkerCount() == 1 && g_stopping &&
                 !g_runtimeInitializationComplete && !g_cameraWriterHookGate &&
                 !g_cinematicHookGate && !g_runtime.overlayStartupSucceeded &&
-                startupCleanupCalls == 1,
+                startupCleanupCalls == 1 && startupOverlayStops == 1,
                 "Failed self-join lost worker ownership or repeated cleanup");
             ResetAllRuntimeResources();
             Check(g_workers.WorkerCount() == 0, "Retained startup worker was not joined");
@@ -406,6 +764,8 @@ namespace {
             g_stopping && !g_runtimeInitializationComplete && !g_cameraWriterHookGate &&
             !g_cinematicHookGate && !g_runtime.overlayStartupSucceeded,
             "Fatal thread exception escaped containment or left readiness open");
+        Check(startupOverlayStops == (startupFault == StartupFault::Partial ? 1u : 0u),
+            "Fatal core startup must stop its Overlay owner exactly once");
         if (scenario == "startup-fatal-cleanup-throws")
             Check(g_runtimeInitializationComplete == false,
                 "Secondary cleanup exception reopened initialization readiness");
@@ -1644,6 +2004,109 @@ namespace {
             << "\n";
     }
 
+    void CinematicContinuationTraceLogSizing() {
+        Memory source;
+        Setup(source);
+        observedLogs.clear();
+
+        diagnostics::ContinuationTraceSnapshot trace{};
+        trace.active = true;
+        trace.generation = 42;
+        trace.expectedSource = (std::numeric_limits<std::uintptr_t>::max)();
+        trace.continuationStartFov = (std::numeric_limits<float>::max)();
+        trace.cinematicTargetFov = -(std::numeric_limits<float>::max)();
+        trace.storedSamples = diagnostics::kContinuationTraceCapacity;
+        trace.totalSamples = trace.storedSamples;
+        trace.overflow = true;
+        std::memcpy(trace.clearReason.data(), "oversized-regression", sizeof("oversized-regression"));
+        for (std::size_t i = 0; i < trace.storedSamples; ++i) {
+            auto& sample = trace.samples[i];
+            sample.sequence = i + 1;
+            sample.generation = trace.generation;
+            sample.source = (std::numeric_limits<std::uintptr_t>::max)() - i;
+            sample.expectedSource = trace.expectedSource;
+            sample.rawInputFov = (i & 1) ? -(std::numeric_limits<float>::max)() :
+                (std::numeric_limits<float>::max)();
+            sample.outputFov = (std::numeric_limits<float>::max)();
+            sample.continuationStartFov = trace.continuationStartFov;
+            sample.cinematicTargetFov = trace.cinematicTargetFov;
+            sample.distanceToTarget = (std::numeric_limits<float>::max)();
+            sample.productionAction = static_cast<std::uint8_t>(
+                cinematics::CinematicWriterAction::RetainContinuationTarget);
+            sample.direction = diagnostics::ContinuationTraceDirection::Down;
+            sample.sourceMatch = (i & 1) == 0;
+            sample.inProductionRange = true;
+            sample.inSemanticTargetRegion = (i & 1) != 0;
+            sample.events = static_cast<diagnostics::ContinuationTraceEvent>(0x3f);
+        }
+
+        LogCompletedCinematicContinuationTrace(trace);
+        constexpr std::size_t MaximumTraceRecordBytes = 8 * 1024;
+        Check(observedLogs.size() > 2,
+            "Full continuation trace was not divided into bounded records");
+        for (const auto& record : observedLogs)
+            Check(record.size() <= MaximumTraceRecordBytes,
+                "Continuation trace formatter emitted an oversized log record");
+        Check(observedLogs.front().starts_with("CINEMATIC_CONTINUATION_TRACE_BEGIN generation=42") &&
+            observedLogs.back().starts_with("CINEMATIC_CONTINUATION_TRACE_END generation=42"),
+            "Continuation trace boundaries were not preserved in order");
+
+        std::uint64_t expectedSequence = 1;
+        std::size_t sampleCount{};
+        std::size_t samplePayloadBytes{};
+        std::size_t maximumRecordBytes{};
+        std::size_t chunkRecordCount{};
+        for (const auto& record : observedLogs) {
+            maximumRecordBytes = (std::max)(maximumRecordBytes, record.size());
+            if (!record.starts_with("CINEMATIC_CONTINUATION_TRACE_CHUNK ")) continue;
+            ++chunkRecordCount;
+            const auto headerEnd = record.find('\n');
+            Check(headerEnd != std::string::npos,
+                "Continuation trace chunk omitted its sample boundary");
+            samplePayloadBytes += record.size() - headerEnd - 1;
+            unsigned long long generation{}, firstSequence{}, lastSequence{}, declaredCount{};
+            const auto header = record.substr(0, headerEnd);
+            Check(sscanf_s(header.c_str(),
+                "CINEMATIC_CONTINUATION_TRACE_CHUNK generation=%llu first_sequence=%llu last_sequence=%llu count=%llu",
+                &generation, &firstSequence, &lastSequence, &declaredCount) == 4 &&
+                generation == trace.generation,
+                "Continuation trace chunk correlation header is invalid");
+            std::size_t chunkCount{};
+            std::uint64_t chunkFirst{}, chunkLast{};
+            std::istringstream samples(record.substr(headerEnd + 1));
+            std::string line;
+            while (std::getline(samples, line)) {
+                if (!line.starts_with("CINEMATIC_CONTINUATION_TRACE_SAMPLE generation=42 sequence="))
+                    continue;
+                const auto field = line.find(" sequence=");
+                Check(field != std::string::npos, "Trace sample sequence field is missing");
+                const auto valueStart = field + sizeof(" sequence=") - 1;
+                const auto valueEnd = line.find(' ', valueStart);
+                const auto sequence = std::stoull(line.substr(valueStart, valueEnd - valueStart));
+                Check(sequence == expectedSequence++, "Trace samples were lost or reordered");
+                if (chunkCount == 0) chunkFirst = sequence;
+                chunkLast = sequence;
+                ++chunkCount;
+                ++sampleCount;
+            }
+            Check(chunkCount == declaredCount && chunkFirst == firstSequence &&
+                chunkLast == lastSequence,
+                "Continuation trace chunk sample range does not match its header");
+        }
+        Check(sampleCount == trace.storedSamples,
+            "Trace serialization did not preserve every stored sample");
+        const auto originalCombinedPayloadBytes = observedLogs.front().size() +
+            samplePayloadBytes + chunkRecordCount + 1 + observedLogs.back().size();
+        Check(originalCombinedPayloadBytes > 16384,
+            "Regression fixture no longer demonstrates the original sink-limit violation");
+        std::cout << "trace_log_serialization samples=" << sampleCount
+            << " records=" << observedLogs.size()
+            << " max_record_bytes=" << maximumRecordBytes
+            << " original_combined_bytes=" << originalCombinedPayloadBytes << '\n';
+        observedLogs.clear();
+        ResetAllRuntimeResources();
+    }
+
     void Sha256AllocationOwnership() {
         wchar_t tempDirectory[MAX_PATH]{};
         wchar_t tempPath[MAX_PATH]{};
@@ -1927,10 +2390,358 @@ extern "C" void RuntimeAdapterFixtureWake() noexcept {
     nativeEvents.push_back({NativeEffect::Wake, 0, true});
 }
 #ifdef RUNTIME_AUTHORITY_CUTOVER_FIXTURE
+namespace {
+    thread_local bool failDiagnosticAllocation{};
+    std::uint8_t* startupWriterCode{};
+    bool failStartupPostStore{};
+    bool startupPostStoreReached{};
+}
+
+namespace gameplay {
+    CameraWriterResolution RuntimeAdapterFixtureResolveCameraWriter(void* image, bool observe)
+    {
+        if (!startupWriterCode) return ResolveCameraWriter(image, observe);
+        return {startupWriterCode + 11, 1, true,
+            observe ? startupWriterCode + 16 : nullptr};
+    }
+}
+
+void* operator new(std::size_t size)
+{
+    if (!failDiagnosticAllocation)
+        if (auto* memory = std::malloc(size == 0 ? 1 : size)) return memory;
+    throw std::bad_alloc{};
+}
+
+void operator delete(void* memory) noexcept { std::free(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
+
+namespace {
+    std::expected<safetyhook::MidHook, safetyhook::MidHook::Error>
+        CreateFixtureWriterPostStoreHook(void* target, safetyhook::MidHookFn callback,
+            safetyhook::MidHook::Flags flags)
+    {
+        startupPostStoreReached = true;
+        if (failStartupPostStore) throw std::bad_alloc{};
+        return safetyhook::MidHook::create(target, callback, flags);
+    }
+
+    void CheckWorkerWithFormattingFailure();
+
+    int CheckStartupFault(bool logBlocked, bool workerFault = false)
+    {
+        g_module = GetModuleHandleW(nullptr);
+        wchar_t executablePath[MAX_PATH]{};
+        const auto size = GetModuleFileNameW(g_module, executablePath, MAX_PATH);
+        Check(size != 0 && size < MAX_PATH, "isolated fixture module path");
+        const auto directory = std::filesystem::path(executablePath).parent_path();
+        Check(std::filesystem::is_directory(directory / "STALKER2CameraTweaks.log") == logBlocked &&
+            std::filesystem::is_regular_file(directory / "STALKER2CameraTweaks.ini"),
+            "requires an isolated fixture with the expected log path and an INI");
+        Memory executable, receiver, output;
+        constexpr std::uint8_t writer[] = {
+            0x56, 0x53, 0x48, 0x8B, 0xF1, 0x48, 0x8B, 0xDA, 0x0F, 0x28, 0xC2,
+            0xF3, 0x0F, 0x11, 0x43, 0x30, 0x90, 0x90, 0x90, 0x90, 0x90,
+            0x5B, 0x5E, 0xC3
+        };
+        std::memcpy(executable.bytes, writer, sizeof(writer));
+        executable.Protect(PAGE_EXECUTE_READ);
+        Check(FlushInstructionCache(GetCurrentProcess(), executable.bytes, sizeof(writer)),
+            "startup Writer fixture instructions");
+        startupWriterCode = executable.bytes;
+        failStartupPostStore = !logBlocked && !workerFault;
+        fixtureViewport = 32.0f / 9.0f;
+        receiver.Put(kAspectOffset, fixtureViewport);
+        receiver.Put(kFlagsOffset, std::uint8_t{4});
+        receiver.Put(kCameraWorldFovOffset, 90.0f);
+        const auto result = Initialize(nullptr);
+        const bool initialized = g_runtimeInitializationComplete.load();
+        if (workerFault && initialized) CheckWorkerWithFormattingFailure();
+        const bool writerReady = g_cameraWriterHookGate && g_gameplayRecoveryObservationAvailable;
+        if (initialized && writerReady) {
+            using NativeWriter = void (*)(void*, void*, float);
+            reinterpret_cast<NativeWriter>(executable.bytes)(receiver.bytes, output.bytes, 90.0f);
+        }
+        const auto fov = output.Get<float>(0x30);
+        ResetAllRuntimeResources();
+        if (result == ERROR_OPEN_FAILED) {
+            std::cerr << "blocked main log aborted production initialization (ERROR_OPEN_FAILED)\n";
+            return 85;
+        }
+        Check(result == ERROR_SUCCESS && initialized, "production initialization must complete");
+        Check(startupPostStoreReached, "Writer post-store hook installation must be attempted with Diagnostics OFF and ON");
+        if (!writerReady && failStartupPostStore) {
+            std::cerr << "optional post-store installation exception withdrew required Writer and recovery\n";
+            return 87;
+        }
+        Check(writerReady, "required Writer and Gameplay recovery capability must survive");
+        Near(fov, 126.8699f, "required Writer must store corrected FOV");
+        return 0;
+    }
+
+    void CheckWorkerWithFormattingFailure()
+    {
+        diagnostics::SetEnabled(true);
+        Check(CreateWorkerStopEvent(), "diagnostic worker stop event");
+        g_runtime.cameraStateWriterLogWorkerAvailable = true;
+        diagnostics::CameraStateWriterEvent event{};
+        event.kind = static_cast<std::uint8_t>(
+            diagnostics::CameraStateWriterEventKind::PostStoreUnavailable);
+        Check(g_runtime.cameraStateWriterLog.TryPush(event), "queue record for formatting");
+        g_workers.SignalStop();
+        std::set_terminate([] { std::_Exit(86); });
+        failDiagnosticAllocation = true;
+        const auto result = CameraStateWriterLogLoop(nullptr);
+        failDiagnosticAllocation = false;
+        Check(result == ERROR_UNHANDLED_EXCEPTION, "expected a local formatting failure");
+        Check(!g_runtime.cameraStateWriterLogWorkerAvailable.load(),
+            "failed diagnostic worker must withdraw observation capability");
+        Check(g_workers.StopAndJoin(), "release diagnostic worker stop event");
+    }
+
+    int CheckDialoguePolicy(bool enabled, config::DialogueZoomPolicy policy)
+    {
+        diagnostics::SetEnabled(diagnosticMode);
+        Memory receiver, output, component, vtable, code;
+        receiver.Put(kAspectOffset, 32.0f / 9.0f);
+        receiver.Put(kFlagsOffset, std::uint8_t{4});
+        receiver.Put(kCameraWorldFovOffset, 110.0f);
+        receiver.Put(0, vtable.Address());
+        // Win64 wrapper for the production setter CALL and following UCOMISS.
+        // The simulated engine setter writes the received argument to its
+        // receiver, so a correct XMM1 in the callback alone cannot pass.
+        constexpr std::uint8_t wrapper[]{
+            0x56,                               // push rsi
+            0x48, 0x83, 0xEC, 0x30,             // sub rsp, 30h
+            0xF3, 0x0F, 0x7F, 0x74, 0x24, 0x20, // movdqu [rsp+20h], xmm6
+            0x48, 0x8B, 0xF2,                   // mov rsi, rdx
+            0x48, 0x8B, 0x01,                   // mov rax, [rcx]
+            0x0F, 0x28, 0xF2,                   // movaps xmm6, xmm2
+            0x0F, 0x28, 0xCA,                   // movaps xmm1, xmm2
+            0xFF, 0x90, 0x08, 0x06, 0x00, 0x00, // call [rax+608h]
+            0x0F, 0x2E, 0x76, 0x2C,             // ucomiss xmm6, [rsi+2Ch]
+            0x75, 0x02, 0x7B, 0x1A,             // jne fallthrough; jnp equal
+            0x31, 0xC0, 0xEB, 0x1B,             // fallthrough: xor eax,eax; jmp epilogue
+            0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
+            0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,
+            0x90, 0x90, 0x90, 0x90, 0x90, 0x90, // padding to the native branch target
+            0xB8, 0x01, 0x00, 0x00, 0x00,       // equal: mov eax, 1
+            0xF3, 0x0F, 0x6F, 0x74, 0x24, 0x20, // movdqu xmm6, [rsp+20h]
+            0x48, 0x83, 0xC4, 0x30,             // add rsp, 30h
+            0x5E, 0xC3                          // pop rsi; ret
+        };
+        constexpr std::uint8_t setter[]{0xF3, 0x0F, 0x11, 0x89, 0x30, 0x02, 0x00, 0x00, 0xC3};
+        constexpr std::size_t callOffset = 23, returnOffset = callOffset + 6, setterOffset = 128;
+        std::memcpy(code.bytes, wrapper, sizeof(wrapper));
+        std::memcpy(code.bytes + setterOffset, setter, sizeof(setter));
+        vtable.Put(0x608, code.Address() + setterOffset);
+        code.Protect(PAGE_EXECUTE_READ);
+        Check(FlushInstructionCache(GetCurrentProcess(), code.bytes, 4096), "flush Dialogue code fixture");
+        const auto returnSite = hooks::ResolvePostExitBlendPostSetter({code.bytes, 4096});
+        Check(returnSite && returnSite.hook == code.bytes + returnOffset,
+            "production resolver must validate the Dialogue return instruction pair");
+        component.Put(0x54, 70.0f);
+        component.Put(0x58, 110.0f);
+        fixtureViewport = 32.0f / 9.0f;
+        g_logger = std::make_shared<spdlog::logger>("operation-fixture", std::make_shared<ObservingSink>());
+        Check(g_nativeCallbackAdmission.Open(), "Dialogue fixture admission");
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            config::FeatureConfig settings;
+            settings.dialogueZoomPolicy = config::DialogueZoomPolicy::Disabled;
+            Check(g_cameraLifecycle.Initialize(g_cameraCorrectionGate, settings), "Dialogue fixture initialization");
+        }
+        g_runtimeInitializationComplete = g_cameraWriterHookGate = true;
+        g_gameplayRecoveryObservationAvailable = g_dialogueNonNativeCapabilityAvailable = true;
+        if (!diagnosticMode) {
+            SafetyHookContext invalid{};
+            SafeMidHookEntry<&TraceDialogueBoundary>(invalid);
+            SafeMidHookEntry<&TraceDialogueBoundary>(invalid);
+            DrainCameraOperationLog();
+            Check(std::count_if(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+                return line.find("reason=authority-rejected") != std::string::npos;
+            }) == 1, "ordinary log must report a rejection without repeating it");
+            observedLogs.clear();
+        }
+        auto primary = safetyhook::MidHook::create(code.bytes + callOffset,
+            SafeMidHookEntry<&TraceDialogueBoundary>, safetyhook::MidHook::StartDisabled);
+        Check(primary && primary->original_bytes().size() == 6 && bool(primary->enable()),
+            "install actual Dialogue setter CALL trampoline");
+        safetyhook::MidHook post;
+        {
+            auto observer = safetyhook::MidHook::create(returnSite.hook,
+                SafeMidHookEntry<&TracePostExitBlendSetterReturn>, safetyhook::MidHook::StartDisabled);
+            Check(observer && bool(observer->enable()), "install Diagnostics ON setter return trampoline");
+            post = std::move(*observer);
+            g_runtime.postExitBlendSetterReturnAvailable = true;
+        }
+        const auto selected = ApplyRuntimeSetting(plugin::RuntimeSettingMutation::Dialogue(policy), nullptr);
+        Check(selected.accepted, "Dialogue policy setting was rejected");
+        if (!enabled)
+            Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::DialogueEnabled(false), nullptr).accepted,
+                "Dialogue disable was rejected");
+        plugin::RuntimeSettingsSnapshot settings;
+        Check(ReadRuntimeSettings(settings, nullptr) && settings.dialogueZoomPolicy == policy &&
+            settings.dialogueEnabled == enabled, "setting must be committed before the new Dialogue");
+
+        auto initialWriter = Context(receiver, output, 110.0f);
+        Writer(initialWriter);
+        float endpoint{};
+        using NativeDialogue = unsigned (*)(void*, void*, float);
+        const auto call = reinterpret_cast<NativeDialogue>(code.bytes);
+        call(receiver.bytes, component.bytes + 0x28, 110.0f);
+        component.Put(0x54, 75.0f);
+        call(receiver.bytes, component.bytes + 0x28, 110.0f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Inactive,
+            "setter with a changed native target must cancel the same scope's Candidate");
+
+        component.Put(0x54, 110.0f);
+        call(receiver.bytes, component.bytes + 0x28, 110.0f);
+        auto stationaryWriter = Context(receiver, output, 110.0f);
+        Writer(stationaryWriter);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Inactive,
+            "current stationary Gameplay Writer must retire the Candidate");
+
+        DrainCameraOperationLog();
+        const auto logged = [](const char* reason) {
+            return std::any_of(observedLogs.begin(), observedLogs.end(), [=](const auto& line) {
+                return line.find("DIALOGUE_LIFECYCLE") != std::string::npos &&
+                    line.find(reason) != std::string::npos &&
+                    line.find("phase=1->0") != std::string::npos;
+            });
+        };
+        Check(logged("event=setter reason=native-target-changed") == diagnosticMode,
+            "candidate target details must be limited to Diagnostics ON");
+        Check(logged("event=writer reason=stationary-gameplay-writer") == diagnosticMode,
+            "stationary candidate retirement must be limited to Diagnostics ON");
+        observedLogs.clear();
+        component.Put(0x54, 70.0f);
+        for (const float sample : {110.0f, 108.0f, 100.0f, 85.0f, 70.0f}) {
+            Check(call(receiver.bytes, component.bytes + 0x28, sample) == unsigned(sample == 70.0f),
+                "relocated continuation must preserve the native FOV comparison");
+            endpoint = receiver.Get<float>(kCameraWorldFovOffset);
+            auto interleavedWriter = Context(receiver, output, endpoint);
+            Writer(interleavedWriter);
+        }
+        const float expected = !enabled ? 70.0f :
+            policy == config::DialogueZoomPolicy::Adaptive ? 90.0f :
+            policy == config::DialogueZoomPolicy::Reduced ? 100.15589f : 110.0f;
+        Near(endpoint, expected, "ordinary Dialogue setter must prepare the independent policy endpoint");
+        const auto facts = ReadFacts();
+        Check(facts.dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
+            "ordinary Dialogue must commit Active");
+        if (enabled)
+            Check(facts.activeDialogueZoomPolicy.valid && facts.activeDialogueZoomPolicy.value == policy,
+                "committed Dialogue must report the selected policy");
+        for (unsigned i = 0; i < 100; ++i) {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            PublishAuthorityCameraState();
+        }
+        DrainCameraOperationLog();
+        const auto records = std::count_if(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+            return line.find("CAMERA_STATE_COMMITTED") != std::string::npos;
+        });
+        Check(records <= 5, "ordinary operational log must suppress repeated state");
+        Check(std::any_of(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+            return line.find("reason=native-fov-descent phase=1->2") != std::string::npos;
+        }), "ordinary log must identify native descent promoting Candidate to Active");
+        if (!diagnosticMode) {
+            Check(std::none_of(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+                return line.find("setter-sample") != std::string::npos ||
+                    line.find("candidate-captured") != std::string::npos ||
+                    line.find("stationary-gameplay-writer") != std::string::npos ||
+                    line.find("writer_scope=0x") != std::string::npos;
+            }), "ordinary operational log must omit diagnostic samples and candidate churn");
+        } else {
+            Check(std::any_of(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+                return line.find("setter-sample") != std::string::npos;
+            }), "Diagnostics ON must retain detailed setter samples");
+        }
+        for (unsigned i = 0; i < 64; ++i)
+            Check(g_runtime.cameraOperationLog.TryPush({}), "fill bounded operational log");
+        const auto dropped = g_runtime.cameraOperationLog.Counters().droppedFull;
+        const auto mode = ApplyRuntimeSetting(
+            plugin::RuntimeSettingMutation::Gameplay(config::GameplayMode::HorPlus), nullptr);
+        Check(mode.accepted && mode.changed && ReadRuntimeSettings(settings, nullptr) &&
+            settings.gameplayMode == config::GameplayMode::HorPlus &&
+            g_runtime.cameraOperationLog.Counters().droppedFull > dropped,
+            "a full operational log must not block a committed camera setting");
+        DrainCameraOperationLog();
+        Check(std::any_of(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
+            return line.find("CAMERA_OPERATION_LOG_DROPPED full=") != std::string::npos;
+        }), "the operational log must report lost records regardless of Diagnostics");
+        std::cout << "dialogue endpoint=" << endpoint << " phase=active policy="
+            << static_cast<unsigned>(policy) << " enabled=" << enabled << '\n';
+        post.reset();
+        primary->reset();
+        ResetAllRuntimeResources();
+        return 0;
+    }
+
+    int CheckCameraPolicy(config::GameplayMode mode, bool nativeCinematic)
+    {
+        using Mode = config::GameplayMode;
+        diagnostics::SetEnabled(diagnosticMode);
+        Memory receiver, output;
+        fixtureSource = receiver.Address();
+        fixtureViewport = 32.0f / 9.0f;
+        receiver.Put(kAspectOffset, mode == Mode::RuntimeCombine ? 16.0f / 9.0f : fixtureViewport);
+        receiver.Put(kFlagsOffset, std::uint8_t{4});
+        receiver.Put(kCameraWorldFovOffset, 110.0f);
+        Check(g_nativeCallbackAdmission.Open(), "camera policy fixture admission");
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            config::FeatureConfig settings;
+            settings.gameplayMode = mode;
+            settings.cinematicFovMode = config::CinematicFovMode::NativeHorPlus;
+            Check(g_cameraLifecycle.Initialize(g_cameraCorrectionGate, settings), "camera policy initialization");
+        }
+        g_runtimeInitializationComplete = g_cameraWriterHookGate = g_cinematicHookGate = true;
+        auto context = Context(receiver, output, 110.0f);
+        Writer(context);
+        Near(context.xmm0.f32[0], mode == Mode::AspectRecalculation ? 110.0f : 141.40931f,
+            "independent Gameplay writer argument");
+        if (mode == Mode::RuntimeCombine)
+            Near(receiver.Get<float>(kAspectOffset), fixtureViewport, "RuntimeCombine physically synchronized aspect");
+        const float writerArgument = context.xmm0.f32[0];
+        if (nativeCinematic) {
+            context = Context(receiver, output, 90.0f);
+            SafeMidHookEntry<&TraceCinematicEnter>(context);
+            Near(context.xmm0.f32[0], 126.86990f, "NativeHorPlus must correct the authored ENTER argument");
+            Check(ReadFacts().coordinator.value == plugin::OverlayCoordinatorState::CinematicActive,
+                "Cinematic ENTER must publish active ownership");
+        }
+        std::cout << "camera policy=" << static_cast<unsigned>(mode) << " writer=" << writerArgument
+            << " aspect=" << receiver.Get<float>(kAspectOffset)
+            << " flags=" << static_cast<unsigned>(receiver.Get<std::uint8_t>(kFlagsOffset))
+            << " cinematic=" << (nativeCinematic ? context.xmm0.f32[0] : 0.0f) << '\n';
+        ResetAllRuntimeResources();
+        return 0;
+    }
+}
+
 int main(int argc, char** argv)
 {
     try {
-        Check(argc == 2, "expected Diagnostics off/on");
+        Check(argc == 2 || argc == 3, "expected a scenario and optional Diagnostics mode");
+        const std::string_view scenario = argv[1];
+        if (scenario == "fault-log-open") return CheckStartupFault(true);
+        if (scenario == "fault-optional-writer-hook") return CheckStartupFault(false);
+        if (scenario == "fault-worker-format") return CheckStartupFault(false, true);
+        if (argc == 3) {
+            diagnosticMode = std::string_view(argv[2]) == "on";
+            using Policy = config::DialogueZoomPolicy;
+            if (scenario == "adaptive") return CheckDialoguePolicy(true, Policy::Adaptive);
+            if (scenario == "reduced") return CheckDialoguePolicy(true, Policy::Reduced);
+            if (scenario == "disabled") return CheckDialoguePolicy(true, Policy::Disabled);
+            if (scenario == "module-off") return CheckDialoguePolicy(false, Policy::Adaptive);
+            using Mode = config::GameplayMode;
+            if (scenario == "gameplay-horplus") return CheckCameraPolicy(Mode::HorPlus, false);
+            if (scenario == "gameplay-combine") return CheckCameraPolicy(Mode::RuntimeCombine, false);
+            if (scenario == "gameplay-aspect") return CheckCameraPolicy(Mode::AspectRecalculation, false);
+            if (scenario == "native-cinematic") return CheckCameraPolicy(Mode::HorPlus, true);
+        }
+        Check(scenario == "off" || scenario == "on", "unknown cutover fixture scenario");
         diagnosticMode = std::string_view(argv[1]) == "on";
         diagnostics::SetEnabled(diagnosticMode);
         fixtureViewport = 32.0f / 9.0f;
@@ -2116,7 +2927,7 @@ int main(int argc, char** argv)
 int main(int argc, char** argv) {
     if (argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--non-graphics")) {
         const bool nonGraphics = argc == 2;
-        const char* cases[] = {"u2-shadow", "writer-wide", "writer-native", "writer-combine", "writer-combine-readonly",
+        const char* cases[] = {"overlay-wndproc-input", "u2-shadow", "writer-wide", "writer-native", "writer-combine", "writer-combine-readonly",
             "writer-combine-invalid-viewport", "writer-aspect", "writer-off", "writer-gate-off", "writer-stopping",
             "writer-unreadable", "aspect-wide", "aspect-off", "aspect-readonly", "aspect-unreadable",
             "lifecycle", "lifecycle-off", "lifecycle-gate-off", "lifecycle-chain", "dialogue-active", "dialogue-off",
@@ -2140,6 +2951,7 @@ int main(int argc, char** argv) {
             "cinematic-continuation-outside-low", "cinematic-continuation-outside-high",
             "cinematic-continuation-correction-off", "cinematic-continuation-exit-departure",
             "cinematic-continuation-no-validated-exit", "cinematic-continuation-policy-change",
+            "cinematic-trace-log-sizing",
             "evidence-dialogue-identities", "evidence-dialogue-invalid-fov",
             "evidence-dialogue-invalid-target", "evidence-dialogue-source-change",
             "evidence-dialogue-reset", "evidence-dialogue-policy-snapshot",
@@ -2221,10 +3033,13 @@ int main(int argc, char** argv) {
     try {
         const std::string scenario = argv[1];
         diagnosticMode = argc > 2 && std::string(argv[2]) == "on";
-        if (scenario == "consumer-resolver-image") CinematicConsumerImageCase();
+        diagnostics::SetEnabled(diagnosticMode);
+        if (scenario == "overlay-wndproc-input") ProductionOverlayWindowProcInput();
+        else if (scenario == "consumer-resolver-image") CinematicConsumerImageCase();
         else if (scenario == "u2-shadow") U2ShadowCases();
         else if (scenario == "diagnostic-work") DiagnosticWork();
         else if (scenario == "diagnostic-aggregation") DiagnosticAggregation();
+        else if (scenario == "cinematic-trace-log-sizing") CinematicContinuationTraceLogSizing();
         else if (scenario == "evidence-sha256-allocation-ownership") Sha256AllocationOwnership();
         else if (scenario == "evidence-partial-imgui-cleanup") PartialImGuiCleanup();
         else if (scenario == "evidence-native-callback-reset-drain") NativeCallbackResetDrain();

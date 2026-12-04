@@ -91,6 +91,8 @@ namespace plugin
     struct DialogueBoundaryResult
     {
         DialogueBoundaryAction action{DialogueBoundaryAction::Processed};
+        dialogue::CandidateCancellation candidateCancellation{};
+        float previousCandidateTarget{std::numeric_limits<float>::quiet_NaN()};
         dialogue::Phase phaseBefore{dialogue::Phase::Inactive};
         dialogue::Phase phaseAtCallback{};
         dialogue::Phase phaseAfter{dialogue::Phase::Inactive};
@@ -248,6 +250,8 @@ namespace plugin
     {
         DialogueBoundaryResult result{};
         result.phaseBefore = state.phase;
+        if (state.phase == dialogue::Phase::Candidate)
+            result.previousCandidateTarget = state.candidate.NativeTarget();
         result.phaseAtCallback = state.phase;
         result.phaseAfter = state.phase;
         result.baseline = state.baseline;
@@ -443,7 +447,7 @@ namespace plugin
             }
             const auto decision = state.candidate.Observe(input.incomingFov,
                 input.callbackSource, input.nativeTarget, input.transformEpsilon,
-                input.transformEpsilon, input.candidateStableSamples);
+                input.transformEpsilon, input.candidateStableSamples, &result.candidateCancellation);
             if (decision == dialogue::CandidateDecision::Activate) {
                 state.baseline = state.candidate.Baseline();
                 state.phase = dialogue::Phase::Active;

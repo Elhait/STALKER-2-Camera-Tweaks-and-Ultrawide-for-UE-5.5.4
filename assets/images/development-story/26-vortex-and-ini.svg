@@ -1,0 +1,69 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="635" viewBox="27 19 1146 635" role="img" aria-labelledby="title desc">
+<title id="title">Два життєві цикли одного INI</title>
+<desc id="desc">VORTEX І НАЛАШТУВАННЯ. Архів оновлює мод. Користувацькі налаштування мають переживати оновлення.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="673" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">VORTEX І НАЛАШТУВАННЯ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Два життєві цикли одного INI</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Архів оновлює мод. Користувацькі налаштування мають переживати оновлення.</text>
+<text id="label-004" x="48" y="202" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Раніше · два власники одного файла</text>
+
+<rect x="48.0" y="220" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="248.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Vortex</text>
+
+<text id="label-006" x="224.66666666666666" y="275.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">встановлює INI</text>
+
+<polyline points="404.3333333333333,255.0 420.3333333333333,255.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,250.0 420.3333333333333,255.0 412.3333333333333,260.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="220" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-007" x="600.0" y="248.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Один файл</text>
+
+<text id="label-008" x="600.0" y="275.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">змінюється з двох боків</text>
+
+<polyline points="779.6666666666666,255.0 795.6666666666666,255.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,250.0 795.6666666666666,255.0 787.6666666666666,260.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="220" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-009" x="975.3333333333333" y="248.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Camera Tweaks</text>
+
+<text id="label-010" x="975.3333333333333" y="275.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">записує вибір</text>
+
+<text id="label-011" x="48" y="371" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Після розв’язання · окремі ресурси</text>
+
+<rect x="48.0" y="389" width="353.3333333333333" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-012" x="224.66666666666666" y="417.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Архів мода</text>
+
+<text id="label-013" x="224.66666666666666" y="444.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">розгортання і оновлення</text>
+
+<polyline points="404.3333333333333,424.0 420.3333333333333,424.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,419.0 420.3333333333333,424.0 412.3333333333333,429.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="389" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-014" x="600.0" y="417.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Camera Tweaks</text>
+
+<text id="label-015" x="600.0" y="444.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">читає та зберігає вибір</text>
+
+<polyline points="779.6666666666666,424.0 795.6666666666666,424.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,419.0 795.6666666666666,424.0 787.6666666666666,429.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="389" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-016" x="975.3333333333333" y="417.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Користувацький INI</text>
+
+<text id="label-017" x="975.3333333333333" y="444.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">живе між оновленнями</text>
+
+<polyline points="48,602 1152,602" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-018" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="629" font-size="20">Наприклад, оновлення архіву залишає вже вибрані режими в наявному користувацькому INI.</text>
+</g>
+</svg>

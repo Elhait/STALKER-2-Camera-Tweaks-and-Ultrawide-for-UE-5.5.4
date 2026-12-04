@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Ustawienia w grze", "camera_transition": "Przejście kamery",
     "gameplay": "Rozgrywka", "cinematics": "Przerywniki filmowe", "dialogue": "Dialogi",
-    "overlay": "Nakładka", "hotkeys": "Skróty klawiszowe", "runtime": "Stan bieżący",
+    "overlay": "Nakładka", "hotkeys": "Skróty klawiszowe", "diagnostics": "Diagnostyka", "runtime": "Stan bieżący",
     "camera_integration": "Integracja kamery", "camera_state": "Stan kamery",
     "presentation": "Wyświetlanie", "zoom": "Zoom", "fov": "FOV",
     "sources": "Źródła", "generation": "Generacja"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Tryb rozgrywki", "cinematic_aspect": "Format przerywników",
     "cinematic_fov": "FOV przerywników", "dialogue_zoom": "Zoom dialogów",
     "overlay_toggle": "Przełącz nakładkę", "language": "Język", "font_size": "Rozmiar tekstu", "mode": "Tryb",
-    "cinematic_framing": "Kadrowanie", "fov_mode": "Tryb FOV", "zoom": "Zoom"
+    "cinematic_framing": "Kadrowanie", "fov_mode": "Tryb FOV", "zoom": "Zoom",
+    "diagnostics": "Diagnostyka"
   },
   "notice": { "mouse_capture": "Gdy to okno jest otwarte, przechwytuje wejście myszy. Naciśnij {key}, aby przywrócić sterowanie myszą w grze, lub Esc, aby zamknąć nakładkę." },
   "rebind": { "press_key": "Naciśnij klawisz" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "Korekta rozgrywki jest wyłączona.",
     "gameplay_context_unavailable": "Informacje o kamerze rozgrywki są niedostępne.",
     "horplus_waiting": "Oczekiwanie na dane kamery rozgrywki, aby aktywować HorPlus.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus dostosowuje FOV rozgrywki w czasie rzeczywistym.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "Natywne dostosowanie kamery gry jest włączone.",
     "cinematic_incomplete": "Stan przerywnika nie jest jeszcze dostępny.",
     "cinematic_unavailable": "Integracja kamery przerywników jest niedostępna.", "cinematic_disabled": "Korekty przerywników są wyłączone; używane jest natywne wyjście kamery gry.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "Kamera dialogu wraca do rozgrywki.",
     "dialogue_recovery_waiting": "Obsługa dialogów będzie ponownie dostępna po przywróceniu kamery.",
     "dialogue_state_unknown": "Stan kamery dialogu jest nieznany.",
-    "runtime_unavailable": "Stan bieżący jest niedostępny."
+    "runtime_unavailable": "Stan bieżący jest niedostępny.",
+    "diagnostics_disabled": "Diagnostyka jest wyłączona.",
+    "diagnostics_active": "Szczegółowa diagnostyka jest aktywna w tej sesji gry.",
+    "diagnostics_enable_after_restart": "Diagnostyka zostanie włączona po ponownym uruchomieniu gry.",
+    "diagnostics_disable_after_restart": "Diagnostyka zostanie wyłączona po ponownym uruchomieniu gry.",
+    "diagnostics_runtime_unavailable": "Zażądano diagnostyki, ale jej inicjalizacja jest niepełna lub niedostępna. Sprawdź dziennik."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Włącza szczegółowe logowanie diagnostyczne do analizy problemów i pomocy technicznej. Zmiany zaczną działać po ponownym uruchomieniu gry."},
     "gameplay": {
       "enabled": "Włącza wybraną korektę rozgrywki.",
       "disabled": "Zatrzymuje dalszą korektę rozgrywki. Wynik natywnego przeliczenia kamery może pozostać do czasu ponownego uruchomienia gry lub wczytania zapisu.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} jest już przypisany do {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Naciśnij {key}, aby otworzyć nakładkę",
-    "persistence_failed": "Zmiana jest aktywna, ale nie została zapisana. Po ponownym uruchomieniu gry wróci poprzednia wartość."
+    "persistence_failed": "Zmiana jest aktywna, ale nie została zapisana. Po ponownym uruchomieniu gry wróci poprzednia wartość.",
+    "diagnostics_persistence_failed": "Nie udało się zapisać Diagnostics.Enabled. Bieżąca sesja pozostaje bez zmian; spróbuj ponownie lub edytuj INI przed restartem."
   }
 }

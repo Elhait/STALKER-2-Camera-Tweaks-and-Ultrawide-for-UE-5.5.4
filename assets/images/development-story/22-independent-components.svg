@@ -1,0 +1,61 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="594" viewBox="27 19 1146 594" role="img" aria-labelledby="title desc">
+<title id="title">Від спільних налаштувань до окремих</title>
+<desc id="desc">КЕРУВАННЯ ФУНКЦІЯМИ. У новій схемі кожен компонент має власний перемикач.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="632" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">КЕРУВАННЯ ФУНКЦІЯМИ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Від спільних налаштувань до окремих</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">У новій схемі кожен компонент має власний перемикач.</text>
+<text id="label-004" x="48" y="200" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Раніше · менше незалежних комбінацій</text>
+
+<rect x="48.0" y="218" width="541.0" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-005" x="318.5" y="260.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Налаштування мода</text>
+
+<polyline points="592.0,253.0 608.0,253.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="600.0,248.0 608.0,253.0 600.0,258.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="611.0" y="218" width="541.0" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-006" x="881.5" y="246.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Режими й інтерфейс</text>
+
+<text id="label-007" x="881.5" y="273.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">мали спільні залежності</text>
+
+<text id="label-008" x="48" y="346" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Після розділення · приклад конфігурації</text>
+
+<rect x="48.0" y="364" width="259.5" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-009" x="177.75" y="392.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Gameplay</text>
+
+<text id="label-010" x="177.75" y="419.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">ON · HorPlus</text>
+
+
+
+<rect x="329.5" y="364" width="259.5" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-011" x="459.25" y="392.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Cinematics</text>
+
+<text id="label-012" x="459.25" y="419.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">OFF · нативна камера</text>
+
+
+
+<rect x="611.0" y="364" width="259.5" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-013" x="740.75" y="392.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Dialogue</text>
+
+<text id="label-014" x="740.75" y="419.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">ON · Reduced</text>
+
+
+
+<rect x="892.5" y="364" width="259.5" height="70" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-015" x="1022.25" y="392.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Overlay</text>
+
+<text id="label-016" x="1022.25" y="419.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">OFF · меню вимкнено</text>
+
+<polyline points="48,561 1152,561" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-017" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="588" font-size="20">У цій конфігурації мод коригує Gameplay і Dialogue, зберігаючи нативні катсцени.</text>
+</g>
+</svg>

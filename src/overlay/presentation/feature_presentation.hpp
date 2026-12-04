@@ -41,4 +41,6 @@ namespace overlay
         const plugin::OverlaySemanticSnapshot& snapshot) noexcept;
     FeaturePresentation ProjectDialoguePresentation(
         const plugin::OverlaySemanticSnapshot& snapshot) noexcept;
+    FeaturePresentation ProjectDiagnosticsPresentation(bool savedEnabled,
+        bool runtimeEnabled, bool runtimeAvailable) noexcept;
 }

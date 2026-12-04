@@ -1,0 +1,164 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="788" viewBox="27 19 1146 788" role="img" aria-labelledby="title desc">
+<title id="title">Чотири режими наближення</title>
+<desc id="desc">Кадр до діалогу та режим Disabled мають однакову проєкцію з ігровим FOV 110°. Інші режими наближають співрозмовника.</desc>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#414a49" /><stop offset=".35" stop-color="#676c60" /><stop offset="1" stop-color="#aea48e" /></linearGradient>
+<linearGradient id="verge" x2="0" y2="1"><stop stop-color="#77765b" /><stop offset="1" stop-color="#383f30" /></linearGradient>
+<linearGradient id="asphalt" x2="0" y2="1"><stop stop-color="#7f7d74" /><stop offset="1" stop-color="#414641" /></linearGradient>
+<linearGradient id="concrete" x2="1" y2=".9"><stop stop-color="#a29b85" /><stop offset=".52" stop-color="#828171" /><stop offset="1" stop-color="#575d50" /></linearGradient>
+<linearGradient id="coat" x2="1" y2=".75"><stop stop-color="#828267" /><stop offset=".42" stop-color="#63674e" /><stop offset="1" stop-color="#343e33" /></linearGradient>
+<linearGradient id="vest" x2="1" y2="1"><stop stop-color="#857c61" /><stop offset=".47" stop-color="#605a47" /><stop offset="1" stop-color="#373d31" /></linearGradient>
+<linearGradient id="pants" x2=".75" y2="1"><stop stop-color="#666851" /><stop offset=".58" stop-color="#4d5643" /><stop offset="1" stop-color="#30392f" /></linearGradient>
+<linearGradient id="rubber" x2=".7" y2="1"><stop stop-color="#d0bd92" /><stop offset=".56" stop-color="#ae9d71" /><stop offset="1" stop-color="#6a624e" /></linearGradient>
+<g id="bare-tree">
+ <path d="M-1.5 0C-.6-5-.8-13-1.2-22l.5-8 .6-5 .6 11 1.2 8L2 0Z" fill="currentColor" />
+ <path d="M-.2-12C-1.9-19-6.9-22-10.4-27m8.2 10.1-4.4-3.3-5.2-1.4m4.7-.5-1.6-7.2m9.5 17.1 4.7-7.2 4.3-4.4m-4.3 4.4.6-7.7m-1.5 9.1 7.3-4.4m-11.5 1.6 2.5-8.5 3.9-4.2m-4.8 8.3-2.1-8.9" fill="none" stroke="currentColor" stroke-width=".63" stroke-linecap="round" />
+ <path d="m-10.4-27-2.8-1.6m6.6 8.4-4.6-4.5m-.6 3.1-3.6-.5m6.7-7.2-1.4-2.3m19.9 7.9 3.1-1.8m-6.8-1.6 1.6-4.2m4.2 8.9 3.6-2m-10.2-9.1 2.1-1m-7.8.5-1.9-3.4" fill="none" stroke="currentColor" stroke-width=".33" />
+</g>
+<g id="pylon" fill="none" stroke="currentColor" stroke-linejoin="round">
+ <path d="M-3 0-.6-25.5H.6L3 0M-2.7-4l5.3-4-4.7-4 3.7-4-3-4 2-4M-3.8-24h7.6m-5.5-3.5h3.4" stroke-width=".6" />
+ <path d="M-3.7-24v1.6m7.4-1.6v1.6m-5.4-5.1v1m3.4-1v1" stroke-width=".4" />
+</g>
+<g id="tuft">
+ <path d="M0 0c-.5-2-1.3-3.8-2.4-4.6C-1-3.8-.4-2 .1-.5.7-3 1-4.5 2.1-5.7 1.6-4 .9-2 .7 0Z" fill="currentColor" />
+ <path d="M.1 0C.2-2.6-.2-4.2-.8-6M.4-.2c.7-2 1.7-2.6 2.8-3.5" fill="none" stroke="currentColor" stroke-width=".24" />
+</g>
+<g id="zone-scene">
+
+ <rect x="-81" y="-32" width="162" height="51" fill="url(#sky)" />
+ <path d="M-80-32H80v9l-15-1-11 4-25-2-16 3-19-6-20 2-12-4-24 2-18-1Z" fill="#353f3d" opacity=".48" />
+ <path d="m-80-20 16-2 11 2 16-2 23 6 14 1 15-2 10 2 15-2 18 1 14-3 8 1v5l-15 1-18 2-23-2-34 3-23-3-20 1-27-4Z" fill="#b3ad97" opacity=".28" />
+ <path d="m-70-27 19 1 13-2 17 4 21 1 12 2 15-2 12 .5m-7 5 17-2 16 1 15-4M-16-11l17 1 19-1 19 2" fill="none" stroke="#c2b8a1" stroke-width=".45" opacity=".43" />
+ <path d="m-80-1 9-5 2 1 5-2 5 3 4-2 8 5 11-2 4 1 10-3 7 2 5-1 6 2 7-2 9 3 5-4 7 3 5-2 7 3 6-4 9 2 4-3 5 4 4-2 10 4 6-3 5 1v13h-160Z" fill="#74786c" />
+ <path d="M20 5V.6h6l3-3h12l3 3h7V6Zm12 0V-6h2v11m9 0v-9h1.5v9" fill="#74766c" />
+ <path d="M22 2h27m-17-7.8h2m9 2.2h1.5" stroke="#a1a08e" stroke-width=".55" />
+ <g color="#676b5e" opacity=".89">
+  <use xlink:href="#pylon" transform="translate(29 10) scale(.27)" /><use xlink:href="#pylon" transform="translate(44 12) scale(.48)" /><use xlink:href="#pylon" transform="translate(61 16) scale(.9)" />
+  <path d="M28 3.5q9 1.7 14.3-3m3.5 0q8-.4 12-6.1m6.3-.1Q73-8 81-18" stroke="currentColor" stroke-width=".34" fill="none" />
+ </g>
+ <path d="M-80 .6c30 3 38 1.4 57-.5C-6-2.1 14 1.2 31 1s32-4.6 49-3.1V11c-24-3-40-.5-60-.5s-33 1.5-56-.7c-22-2-29-.8-44 2Z" fill="#d2c6a7" opacity=".42" />
+ <path d="m-80 10 13-4 12 2 10-1 13 1 10-3 9 1 4-1 6 1 15-1 12 1 13-2 12 2 9-1 22 4v50H-80Z" fill="url(#verge)" />
+
+ <path d="m-79-9 9-7 14 1 4-4 9 .8 1.4 1.7 5.3 1.3 2.9 4.1 6 2.5V14l-22.2 2.4L-79 12.7Z" fill="#4c5248" stroke="#454b41" stroke-width=".8" />
+ <path d="m-79-8.9 29.7-7.2 9.6 2.7 4 3 8.3 1.8v21.7l-22 3.3L-79 12.7Z" fill="url(#concrete)" />
+ <path d="m-49.3-16.1 2.5 1.1.3 30.9-2.9.5Z" fill="#bab097" opacity=".44" />
+ <path d="m-77-6.3 11.5-2.2v6.2L-77-.4Zm14.3-2.8 10.4-2.1v6.5l-10.4 2.1Zm16.2-.7 5.4 1.5v6.1l-5.4-.5Zm7.5 2 5.8 1.4v6.1l-5.8-1.2Zm7.8 2.1 2.5.6V.7l-2.5-.4ZM-75 3.1l9.1-1.2v5.5l-9.1.7Zm11.3-1.5 10.4-1.4v5.9l-10.4 1.1Zm17.6 0 6.2.7v7l-6.2.5Zm8.3 1 5.5.7v10.5l-5.5.9Z" fill="#333e38" />
+ <path d="M-71.1-7.5v6m-5.1-1 10.7-2m8.7-5.6v6.7m-5.9-2.6 10.4-1.9m8.6-.7.1 5.1M-39-5.1l5.5 1.3m-5.6 8.9 5.7.7m-37.6-3.2v5m-3.5-2.5 8.6-.9m9.1-3.5v5.8" stroke="#878977" stroke-width=".48" />
+ <path d="m-77-6.1 4.1-.8-.9 2-2.4-.8Zm15.1 2.7 2.3-1.5v1Zm21-1.8 1.5.4-.2 2-.7-.3Zm-30.4 10.6 1.5 1.2-4 .3Z" fill="#9ca086" opacity=".82" />
+ <path d="m-80-1.2 29.6-4 24 4.4m-52.1 10.5 29 3 21.7-2.7" fill="none" stroke="#c0b698" stroke-width=".6" opacity=".55" />
+ <path d="m-64-16 6 .4 2-2.5 5.4 1m7.6 1.7v-3.6m-6.2 2.3v-3.9M-58-10l1.7 2.9-.1 2 1.9 2.1m15.4 6.5-1.5 2-.3 3.3-2 1.5m-33 4.4 4.1-1.6 4.5.9" fill="none" stroke="#55594e" stroke-width=".65" />
+
+ <path d="M6.6 6.4c5.5 4.9 15.4 9.4 24.8 15.7C44.2 30.5 60 39.8 80 46.4V59H-68c16.2-10.7 26.5-20.5 40-29.7C-14.3 19.9-1 11.9 5 6.6Z" fill="#8c826b" />
+ <path d="M6.4 6.8c6.6 5.4 15 9.7 24.1 16.4C44.1 33 61.6 41.4 80 48.6V59H-64c15.3-10.6 24.7-20 37.8-29.2C-12.8 20.5-.4 12.3 5.4 6.8Z" fill="url(#asphalt)" />
+ <path d="M-63 59c19.6-13.5 23.3-20.7 39-30.9 14.4-9.4 23.5-15 28.7-20.1M7.5 8.2c5.7 5.4 16.4 10.6 23.6 15.8 15.3 10.9 33.9 19.8 48.9 25.8" stroke="#b7ad8b" opacity=".32" stroke-width=".6" fill="none" />
+ <path d="m-42 49 7.5-4 2.7-4.3 4 .4 3.8-4.7 5.7-1.7 3.6-4.2m-17.1 10.2-1.7-3 2.1-2.6m7.4 1.3 1.5 2.5 6.6.6 2.9 3.7m38.4-23.9-2.2 3.4 1.2 2.7-1.9 2.5 1.3 2.2 4.3 2.4.7 3.6 5.3 3.5 4 .2 3.3 3.7m-17.7-14 6.5.7 2.7 3.1 6.8 1.2m2.9 18.2 6.2-2.9 7.6 1.7 6.5-2.3" fill="none" stroke="#323933" stroke-width=".61" opacity=".9" stroke-linecap="round" />
+ <path d="m-37 48 5-2 3.5.5m-13 7.5 6.9-2.7 8.4-.6m45-24.3 3.4.1m-6.5 15.1 8.8.5 5.9 2.3M-15 28.4l3.3-1.4m-2.7 8.1 5.8-1.3m58.5 18.2 12 2.1" stroke="#9e9780" stroke-width=".46" fill="none" opacity=".55" />
+ <g color="#575f50"><use xlink:href="#bare-tree" transform="translate(-20 12) scale(.67)" /><use xlink:href="#bare-tree" transform="translate(19 10) scale(.53)" /><use xlink:href="#bare-tree" transform="translate(35 15) scale(.72)" />
+</g>
+ <g color="#3c473d"><use xlink:href="#bare-tree" transform="translate(-65 24) scale(1.42 1.55)" /><use xlink:href="#bare-tree" transform="translate(54 24) scale(1.14 1.38)" /><use xlink:href="#bare-tree" transform="translate(74 32) scale(1.75 1.7)" />
+</g>
+ <path d="M-80 21q8-7 15-4 6-3.4 10 1 6-2 7.5 2 4-1 8 3 5-.9 7 2.5l-15 6-33-.5Zm101-6c4-5 8-4 9-2 3-2 6-.5 8 1.5 7-3.5 9.8.5 14 1.4 9-4.6 14-2.3 17 .4 4-2.5 7.5-.9 11 1.9v18L59 31l-14-6-12.2-7Z" fill="#49543e" />
+ <path d="m-75 21 4-2 5 1 5-2 5 1 3 2 5-.9 4 2 3 1m65-8 4-2 4 2 7-1 3 1 5-.4 5 2 5-2 4 1 4-.6 5 2.8" fill="none" stroke="#828161" stroke-width="1.2" opacity=".6" />
+ <path d="M-80 42q18-10 37-7l-12 10-12 9-10 5h-3Zm114-13 17 7 29 11v12l-9-7-17-7-15-10Z" fill="#716947" opacity=".58" />
+ <g color="#a79b69">
+  <use xlink:href="#tuft" transform="translate(-75 57) scale(1.85)" /><use xlink:href="#tuft" transform="translate(-68 55) scale(1.4)" /><use xlink:href="#tuft" transform="translate(-61 51) scale(1.06)" />
+  <use xlink:href="#tuft" transform="translate(-65 44) scale(1.5)" /><use xlink:href="#tuft" transform="translate(-55 41) scale(.95)" /><use xlink:href="#tuft" transform="translate(-50 36) scale(1.1)" />
+  <use xlink:href="#tuft" transform="translate(-38 31) scale(.87)" /><use xlink:href="#tuft" transform="translate(-32 25) scale(.57)" /><use xlink:href="#tuft" transform="translate(-21 20) scale(.47)" />
+  <use xlink:href="#tuft" transform="translate(27 19) scale(.55)" /><use xlink:href="#tuft" transform="translate(37 24) scale(.9)" /><use xlink:href="#tuft" transform="translate(44 33) scale(.63)" />
+  <use xlink:href="#tuft" transform="translate(57 39) scale(1.28)" /><use xlink:href="#tuft" transform="translate(62 44) scale(.98)" /><use xlink:href="#tuft" transform="translate(74 48) scale(1.68)" /><use xlink:href="#tuft" transform="translate(79 58) scale(1.6)" />
+ </g>
+ <g color="#81734f"><use xlink:href="#tuft" transform="translate(-78 49) scale(1.6)" /><use xlink:href="#tuft" transform="translate(-59 46) scale(1.05)" /><use xlink:href="#tuft" transform="translate(-46 32) scale(.89)" /><use xlink:href="#tuft" transform="translate(39 28) scale(.65)" /><use xlink:href="#tuft" transform="translate(68 43) scale(1.13)" /><use xlink:href="#tuft" transform="translate(77 52) scale(1.41)" />
+</g>
+
+ <path d="m-8.8 31 17.4-.3 2.2 7.8-.6 7.3 1.5 11.5.7 3.7H3.3l-.8-7.3L0 43.1l-1.9 12.8-.6 5.1h-9.1l.9-8.4.5-10.8Z" fill="url(#pants)" stroke="#31392d" stroke-width=".65" stroke-linejoin="round" />
+ <path d="m-8.7 37.6 5.2 1.7 1 2.2-.7 6.2-5.9-1.1-.8-2.6Zm13.3.7 4.1-1.6 1.5 1.9-.2 7.8-4.8 1.2-1.3-3.3Zm-15.4 12.3 3.1-1.3 4.7.5-.6 5.1-6.9.6Zm13.8.9 3.2-2.6 4.1.9 1 5.5-7.1.1Z" fill="#5a6048" stroke="#3e4335" stroke-width=".5" />
+ <path d="m-9.4 42.3 4.5 1.1m.5 2.3-2.4.4m-2.9 6.1 4.6-.8m-4.8 6.2 5.5-1.4m8.8-13.3 3.3-1.1M5.1 54.3l4.9-.3m-6.2-6.2 3.1.4m-7.1-10.3.4 3.6" stroke="#8f8868" fill="none" stroke-width=".42" opacity=".72" />
+ <path d="m-5.8 8.6-5.3 2.6c-3.1 1.1-4.4 4.1-4.8 8.1l-1.1 9.3.4 8.3 4.6.8 1.7-7.8 1.2-5.4.4 8.7 5.1 3H4l5-3.4.7-8.2 1.3 5.1 1.9 7.7 4.4-1.4.4-8.6-1.8-10.4c-.5-2.6-2.1-5-4.9-6l-5.2-2.4Z" fill="url(#coat)" stroke="#303b32" stroke-width=".8" stroke-linejoin="round" />
+ <path d="m-16.5 34.4-.8 3.4.5 4 1.2 1.8 2.6-.4 1.1-2.4v-3.2l-.9-2.5Zm33.5 0 1 2.7-.3 4.3-1.5 2-2.1-.3-1.3-1.5-.4-3.8.9-2.8Z" fill="#45473a" stroke="#313831" stroke-width=".52" />
+ <path d="m-16.7 37.2 4.7.7m-4.8 1.8 1.5.2m.7.5 1.4.1m26.1-2.6 4.8-1m-3.8 3.9 1.1-.2m.9-.4 1-.1" stroke="#8b8266" fill="none" stroke-width=".38" />
+ <path d="M-11.5 12.5Q-13.3 16-13 20l-1.5 5.8-.9 7m4.8-12.2-3.1 2.4m2.3 2.8-3.1 2.7m-.4 3.4 2.1-1.1M12 12.9q2.3 3.2 2.6 7.3l1 6.3.8 5.4m-3.9-10.2 2.1 1.8m-2.5.9 1.3 2.4m-.2 3.8 2.2 2.2" fill="none" stroke="#a29a7a" stroke-width=".49" opacity=".64" />
+ <path d="m-15.3 17.2 3.3 1.8-.8 2.9-3.1-1.2ZM13.8 16.8l2.1 1.5.8 4-2.5-1.7Z" fill="#555945" stroke="#3f4738" stroke-width=".47" />
+ <path d="m-8.4 12.3 3.1-2.4 2.2 3.8 5 .6L6 9.9l3.1 2.4 1.2 12.3-1.4 9.1-3.5 2.6-11.7-.1-3.2-2.9-.9-9.8Z" fill="url(#vest)" stroke="#373c30" stroke-width=".7" stroke-linejoin="round" />
+ <path d="m-6.8 11.3-1.7 3.5.6 18.5 2.5.6 1.1-17.7-.1-2.6Zm13.5-.5 2.3 3.5-.6 18.8-2.7.7-.7-18.1.2-2.1Z" fill="#979075" stroke="#554f3e" stroke-width=".47" />
+ <path d="m-7.9 17.3.4 11.8m15.4-11.9-.6 11.7m-15.8-10.3 3.6.2m9.9 0 3.5-.3" stroke="#c3b28c" stroke-width=".38" fill="none" opacity=".72" />
+ <path d="M-.25 16.1H.85v19.1H-.25Z" fill="#333b30" />
+ <path d="m-4.5 17.6 3.2.1-.2 4-3.4.1Zm6.4-.2 3.7.4.2 4-3.9-.2Z" fill="#7b785e" stroke="#3c4334" stroke-width=".5" />
+ <path d="m-5 18.2 4-.2-.2 1.3-3.6.3Zm6.8-.2 3.9.2-.1 1.4-3.7-.2Z" fill="#a49b72" />
+ <path d="m-9.2 24.2 4.4-.7.7.8.1 6.8-.9 1-4.1-.2Zm5.1.4 3.7-.2.1 7.3-.8.5-3.2-.3ZM1 24.3l3.8.1.1 7.4-3.8.4Zm4.3-.5 4 .5.1 6.6-.9 1-3.2-.2Z" fill="#6b654e" stroke="#3b4033" stroke-width=".54" />
+ <path d="m-8.8 25.9 4.2-.3m1 .5 3.1-.1m1.7 0 3.5.1m.8-.5 3.5.3m-16.6 3.9 1.8-.2m10.9.1 2.5.2" stroke="#aa9c75" fill="none" stroke-width=".38" />
+ <path d="M-10 32.9q9.5 1.6 19.5 0l.2 1.9q-9.7 1.5-19.7 0Z" fill="#433e32" stroke="#36392e" stroke-width=".4" />
+ <rect x="-1.65" y="33.45" width="3.5" height="1.9" rx=".3" fill="#9c9178" stroke="#3f4336" stroke-width=".35" />
+ <path d="m7.9 15.5 2.8.6-.3 6.7-2.6-.1Z" fill="#414a3a" stroke="#334034" stroke-width=".46" />
+ <path d="m9.9 16.1.3-3.9m-1.5 6 1.5.2m-1.7 1 1.6.2" stroke="#aba789" stroke-width=".4" stroke-linecap="round" />
+ <path d="M-5.2 7.6c-1.2-2-.9-5.8-.3-8.1.8-3.3 2.7-4.7 5.6-4.9 3.1-.3 5.5 1.7 6.4 4.5.6 2 .7 6.5-.3 9.4L4 11.2l-7 .4Z" fill="url(#coat)" stroke="#364035" stroke-width=".64" />
+ <path d="M-4.35 5.5c-.6-1.6-.5-4.4.1-6 1-2.7 2.6-3.6 4.8-3.8 2.2.1 4 1.5 4.6 3.8.6 2 .6 4.6-.1 6.3L3.7 8.3l-6.1.4Z" fill="#343b31" />
+ <path d="M-3.9 2.25c0-2.7 1.4-4.7 4.2-4.8 2.8 0 4.1 1.7 4.4 4.4l.2 2.1-.9 2.5-2.1 1.5-2.9.2L-3.3 6l-.7-2Z" fill="url(#rubber)" stroke="#5e5c46" stroke-width=".35" />
+ <path d="M-3.4 1.9Q.3 1 4 1.65M-.6 5.05l.8-2.6 1.1 2.65" fill="none" stroke="#d3bf93" stroke-width=".39" />
+ <ellipse cx="-1.85" cy="3.05" rx="1.28" ry="1.16" fill="#292f2a" stroke="#d8c49a" stroke-width=".46" />
+ <ellipse cx="2.65" cy="2.95" rx="1.24" ry="1.14" fill="#282f29" stroke="#d8c49a" stroke-width=".46" />
+ <path d="m-2.4 2.78.52-.26m4 .14.48-.26" stroke="#919881" stroke-width=".25" stroke-linecap="round" />
+ <path d="M-.88 5.65Q.1 4.55 1.5 5.5L2 8.3q-.5 1.18-1.8 1.26-1.27-.1-1.65-.97Z" fill="#393e35" stroke="#8f8061" stroke-width=".44" />
+ <path d="M-.68 6.5h1.92m-1.97.55h2.06m-2.2.56h2.22" stroke="#908873" stroke-width=".25" stroke-linecap="round" />
+ <path d="m-5.4 7.7 1.8 2.1 1.3.6m8.4-2.2-1.5 1.9-1.5.6m-7.9-11 1.6-3m7.8 1.2.9 2.1" fill="none" stroke="#afaa87" stroke-width=".44" opacity=".68" />
+</g>
+</defs>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="854" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">DIALOGUE ZOOM · ПРИКЛАД ДЛЯ GAMEPLAY 110°</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Чотири режими наближення</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Один співрозмовник і та сама позиція камери. Кадри схематичні.</text>
+<rect x="471" y="171" width="258" height="216" rx="16" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-021" x="600" y="209" fill="#FFD080" font-weight="700" text-anchor="middle" font-size="24">До діалогу</text>
+
+<svg x="486" y="230" width="228" height="128.25" viewBox="-80.0000000000 -31.0000000000 160.0000000000 90.0000000000" overflow="hidden">
+<use xlink:href="#zone-scene" />
+</svg>
+
+<text id="label-022" x="600" y="378" fill="#B5C7D3" text-anchor="middle" font-size="20">Ігровий FOV 110°</text>
+
+<rect x="48" y="415" width="258" height="268" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="63" y="448" fill="#B5C7D3" font-weight="700" text-anchor="start" font-size="24">Native</text>
+
+<svg x="63" y="464" width="228" height="128.25" viewBox="-39.2232477253 -8.0630768455 78.4464954505 44.1261536909" overflow="hidden">
+<use xlink:href="#zone-scene" />
+</svg>
+
+<text id="label-005" x="63" y="620" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Наближення гри до 70° незалежно від ігрового FOV."><tspan x="63" y="620">Наближення гри до 70°</tspan> <tspan x="63" y="642">незалежно від ігрового</tspan> <tspan x="63" y="664">FOV.</tspan></text>
+
+<rect x="330" y="415" width="258" height="268" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-008" x="345" y="448" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="24">Adaptive</text>
+
+<svg x="345" y="464" width="228" height="128.25" viewBox="-56.0166030568 -17.5093392194 112.0332061136 63.0186784389" overflow="hidden">
+<use xlink:href="#zone-scene" />
+</svg>
+
+<text id="label-009" x="345" y="620" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Сила наближення гри з урахуванням FOV. Приблизно 90°."><tspan x="345" y="620">Сила наближення гри з</tspan> <tspan x="345" y="642">урахуванням FOV.</tspan> <tspan x="345" y="664">Приблизно 90°.</tspan></text>
+
+<rect x="612" y="415" width="258" height="268" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-012" x="627" y="448" fill="#B9A3E8" font-weight="700" text-anchor="start" font-size="24">Reduced</text>
+
+<svg x="627" y="464" width="228" height="128.25" viewBox="-66.9427236116 -23.6552820315 133.8854472232 75.3105640631" overflow="hidden">
+<use xlink:href="#zone-scene" />
+</svg>
+
+<text id="label-013" x="627" y="620" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Слабше наближення, ніж у режимі Adaptive. Приблизно 100°."><tspan x="627" y="620">Слабше наближення,</tspan> <tspan x="627" y="642">ніж у режимі Adaptive.</tspan> <tspan x="627" y="664">Приблизно 100°.</tspan></text>
+
+<rect x="894" y="415" width="258" height="268" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-016" x="909" y="448" fill="#FFD080" font-weight="700" text-anchor="start" font-size="24">Disabled</text>
+
+<svg x="909" y="464" width="228" height="128.25" viewBox="-80.0000000000 -31.0000000000 160.0000000000 90.0000000000" overflow="hidden">
+<use xlink:href="#zone-scene" />
+</svg>
+
+<text id="label-017" x="909" y="620" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Без наближення. Ігровий FOV 110°."><tspan x="909" y="620">Без наближення. Ігровий</tspan> <tspan x="909" y="642">FOV 110°.</tspan></text>
+
+<polyline points="48,727 1152,727" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-019" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="754" font-size="20" aria-label="Приклад: гра переходить із 90° до 70°, у налаштуваннях Gameplay FOV — 110°. Adaptive переносить оптичну силу цього наближення на вибраний Gameplay FOV."><tspan x="48" y="754">Приклад: гра переходить із 90° до 70°, у налаштуваннях Gameplay FOV — 110°. Adaptive переносить оптичну силу</tspan> <tspan x="48" y="782">цього наближення на вибраний Gameplay FOV.</tspan></text>
+</g>
+</svg>

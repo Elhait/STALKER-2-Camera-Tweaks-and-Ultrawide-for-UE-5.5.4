@@ -1,0 +1,25 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="510" viewBox="27 19 1146 510" role="img" aria-labelledby="title desc">
+<title id="title">Однакові 90° можуть мати різну цінність</title>
+<desc id="desc">BASELINE TRUST. Число саме по собі не доводить, що воно належить поточній камері.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="548" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ДЖЕРЕЛО КУТА ОГЛЯДУ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Однакові 90° можуть мати різну цінність</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Для корекції важливо, від якої камери отримано кут огляду.</text>
+<rect x="48" y="190" width="536" height="221" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="70" y="232" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">90° від поточної камери</text>
+
+<text id="label-005" x="70" y="272" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Гра щойно передала кут від активної ігрової камери. Його можна взяти за основу для широкого кадру."><tspan x="70" y="272">Гра щойно передала кут від активної ігрової камери.</tspan> <tspan x="70" y="300">Його можна взяти за основу для широкого кадру.</tspan></text>
+
+<rect x="616" y="190" width="536" height="221" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-009" x="638" y="232" fill="#FFD080" font-weight="700" text-anchor="start" font-size="24">90° від попередньої камери</text>
+
+<text id="label-010" x="638" y="272" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Кут записано до зміни камери або під час іншого переходу. Він лишається для довідки, доки його джерело не підтверджено."><tspan x="638" y="272">Кут записано до зміни камери або під час іншого</tspan> <tspan x="638" y="300">переходу. Він лишається для довідки, доки його</tspan> <tspan x="638" y="328">джерело не підтверджено.</tspan></text>
+
+<polyline points="48,477 1152,477" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-014" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="504" font-size="20">Наприклад, кут із катсцени не підміняє кут активної ігрової камери.</text>
+</g>
+</svg>

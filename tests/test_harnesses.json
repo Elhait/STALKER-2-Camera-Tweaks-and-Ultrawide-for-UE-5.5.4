@@ -99,6 +99,7 @@
         "OVERLAY_SETTINGS_FRONTEND",
         "OVERLAY_COMBINED",
         "OVERLAY_STARTUP_JOURNAL",
+        "OVERLAY_WNDPROC_TEST_SEAM",
         "SPDLOG_WCHAR_FILENAMES"
       ],
       "include_directories": [
@@ -132,6 +133,7 @@
         "../../src/diagnostics/post_exit_blend_activation_observation.hpp",
         "../../src/diagnostics/cinematic_consumer_observation.hpp",
         "../../src/diagnostics/post_exit_blend_setter_pairing.hpp",
+        "../overlay/production_wndproc_test_seam.hpp",
         "runtime_native_evidence_cases.hpp",
         "zoom_compatibility_cases.hpp",
         "cinematic_diagnostic_aggregation_cases.hpp",
@@ -213,7 +215,8 @@
         "OVERLAY_SETTINGS_FRONTEND",
         "OVERLAY_COMBINED",
         "OVERLAY_STARTUP_JOURNAL",
-        "SPDLOG_WCHAR_FILENAMES"
+        "SPDLOG_WCHAR_FILENAMES",
+        "OVERLAY_WNDPROC_TEST_SEAM"
       ],
       "include_directories": [
         "external/safetyhook",
@@ -1360,7 +1363,8 @@
       "entry_source": "tests/overlay/input_state_harness.cpp",
       "additional_sources": [
         "src/overlay/input/input_state.cpp",
-        "src/config/feature_config.cpp"
+        "src/config/feature_config.cpp",
+        "src/diagnostics/diagnostic_runtime.cpp"
       ],
       "compile_definitions": [],
       "include_directories": [
@@ -1565,7 +1569,9 @@
     },
     {
       "harness": "camera_writer_transaction_harness",
-      "arguments": ["--authority-parity"]
+      "arguments": [
+        "--authority-parity"
+      ]
     },
     {
       "harness": "cinematic_lifecycle_transaction_harness",
@@ -1811,6 +1817,7 @@
   "native_adapter_contract": {
     "harness": "runtime_native_adapter_harness",
     "scenario_names": [
+      "overlay-wndproc-input",
       "u2-shadow",
       "writer-wide",
       "writer-native",
@@ -1883,6 +1890,7 @@
       "cinematic-continuation-exit-departure",
       "cinematic-continuation-no-validated-exit",
       "cinematic-continuation-policy-change",
+      "cinematic-trace-log-sizing",
       "evidence-dialogue-identities",
       "evidence-dialogue-invalid-fov",
       "evidence-dialogue-invalid-target",
@@ -1933,7 +1941,7 @@
       "off",
       "on"
     ],
-    "child_process_count": 234
+    "child_process_count": 238
   },
   "n06_m01_contract": {
     "harness": "n06_m01_zoom_game_derived_harness",

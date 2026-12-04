@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-footer-y="556" data-footer-id="label-014" data-art-height="655">
+<g>
+<text id="label-004" x="58" y="196" fill="@error" font-weight="700" text-anchor="start" data-width="570.0" data-style="section" />
+<text id="label-005" x="628" y="196" fill="@success" font-weight="700" text-anchor="start" data-width="524.0" data-style="section" />
+<rect x="48" y="218" width="536" height="283" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<polyline points="133,268 133,441 541,441" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-006" x="67" y="276" fill="@body" font-weight="400" text-anchor="start" data-width="505.0" data-style="copy" />
+<text id="label-007" x="492" y="475" fill="@body" font-weight="400" text-anchor="start" data-width="80.0" data-style="copy" />
+<polyline points="296.20000000000005,268 296.20000000000005,441" fill="none" stroke="@warning" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="@dash" />
+<text id="label-008" x="303.20000000000005" y="474" fill="@warning" font-weight="400" text-anchor="start" data-width="268.8" data-style="copy" />
+<polyline points="133,333.74 214.6,319.9 296.2,312.98 381.88,382.18 422.68,344.12 471.64,318.17 541,304.33" fill="none" stroke="@error" stroke-width="@plot-line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-009" x="308" y="416" fill="@error" font-weight="600" text-anchor="start" data-width="264.0" data-style="copy" />
+<rect x="616" y="218" width="536" height="283" rx="@card-radius" fill="@panel" stroke="@border" stroke-width="@line" />
+<polyline points="701,268 701,441 1109,441" fill="none" stroke="@muted" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-010" x="635" y="276" fill="@body" font-weight="400" text-anchor="start" data-width="505.0" data-style="copy" />
+<text id="label-011" x="1060" y="475" fill="@body" font-weight="400" text-anchor="start" data-width="80.0" data-style="copy" />
+<polyline points="864.2,268 864.2,441" fill="none" stroke="@warning" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="@dash" />
+<text id="label-012" x="871.2" y="474" fill="@warning" font-weight="400" text-anchor="start" data-width="268.8" data-style="copy" />
+<polyline points="701,333.74 782.6,319.9 864.2,312.98 949.88,312.98 990.68,309.52 1039.64,306.06 1109,304.33" fill="none" stroke="@success" stroke-width="@plot-line" stroke-linecap="round" stroke-linejoin="round" />
+<text id="label-013" x="884" y="406.4" fill="@success" font-weight="600" text-anchor="start" data-width="256.0" data-style="copy" />
+<circle cx="133" cy="333.74" r="4" fill="@error" />
+<circle cx="214.60000000000002" cy="319.9" r="4" fill="@error" />
+<circle cx="296.20000000000005" cy="312.98" r="4" fill="@error" />
+<circle cx="381.88" cy="382.18" r="4" fill="@error" />
+<circle cx="422.68" cy="344.12" r="4" fill="@error" />
+<circle cx="471.64" cy="318.17" r="4" fill="@error" />
+<circle cx="541" cy="304.33" r="4" fill="@error" />
+<circle cx="701" cy="333.74" r="4" fill="@success" />
+<circle cx="782.6" cy="319.9" r="4" fill="@success" />
+<circle cx="864.2" cy="312.98" r="4" fill="@success" />
+<circle cx="949.88" cy="312.98" r="4" fill="@success" />
+<circle cx="990.6800000000001" cy="309.52" r="4" fill="@success" />
+<circle cx="1039.6399999999999" cy="306.06" r="4" fill="@success" />
+<circle cx="1109" cy="304.33" r="4" fill="@success" />
+</g>
+</svg>

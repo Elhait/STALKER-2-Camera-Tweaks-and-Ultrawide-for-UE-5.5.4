@@ -1,0 +1,77 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="617" viewBox="27 19 1146 617" role="img" aria-labelledby="title desc">
+<title id="title">Катсцена триває після вибору репліки</title>
+<desc id="desc">V4.0.1 · CINEMATIC CONTINUATION. Умовні зразки Writer. Пунктир показує межу діалогової вставки.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="683" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">V4.0.1 · ПРОДОВЖЕННЯ КАТСЦЕНИ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Катсцена триває після вибору репліки</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Умовні кути огляду. Пунктир позначає діалогову вставку.</text>
+<text id="label-004" x="58" y="196" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">До виправлення</text>
+
+<text id="label-005" x="628" y="196" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Після виправлення</text>
+
+<rect x="48" y="218" width="536" height="283" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<polyline points="133,268 133,441 541,441" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-006" x="67" y="276" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">FOV</text>
+
+<text id="label-007" x="492" y="475" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Час</text>
+
+<polyline points="296.20000000000005,268 296.20000000000005,441" fill="none" stroke="#FFD080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<text id="label-008" x="303.20000000000005" y="474" fill="#FFD080" font-weight="400" text-anchor="start" font-size="20">Вставка</text>
+
+<polyline points="133,333.74 214.6,319.9 296.2,312.98 381.88,382.18 422.68,344.12 471.64,318.17 541,304.33" fill="none" stroke="#F08080" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-009" x="308" y="416" fill="#F08080" font-weight="600" text-anchor="start" font-size="20">Огляд звузився</text>
+
+<rect x="616" y="218" width="536" height="283" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<polyline points="701,268 701,441 1109,441" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-010" x="635" y="276" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">FOV</text>
+
+<text id="label-011" x="1060" y="475" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Час</text>
+
+<polyline points="864.2,268 864.2,441" fill="none" stroke="#FFD080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<text id="label-012" x="871.2" y="474" fill="#FFD080" font-weight="400" text-anchor="start" font-size="20">Вставка</text>
+
+<polyline points="701,333.74 782.6,319.9 864.2,312.98 949.88,312.98 990.68,309.52 1039.64,306.06 1109,304.33" fill="none" stroke="#8BE5B0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-013" x="884" y="406.4" fill="#8BE5B0" font-weight="600" text-anchor="start" font-size="20">Огляд збережено</text>
+
+<circle cx="133" cy="333.74" r="4" fill="#F08080" />
+
+<circle cx="214.60000000000002" cy="319.9" r="4" fill="#F08080" />
+
+<circle cx="296.20000000000005" cy="312.98" r="4" fill="#F08080" />
+
+<circle cx="381.88" cy="382.18" r="4" fill="#F08080" />
+
+<circle cx="422.68" cy="344.12" r="4" fill="#F08080" />
+
+<circle cx="471.64" cy="318.17" r="4" fill="#F08080" />
+
+<circle cx="541" cy="304.33" r="4" fill="#F08080" />
+
+<circle cx="701" cy="333.74" r="4" fill="#8BE5B0" />
+
+<circle cx="782.6" cy="319.9" r="4" fill="#8BE5B0" />
+
+<circle cx="864.2" cy="312.98" r="4" fill="#8BE5B0" />
+
+<circle cx="949.88" cy="312.98" r="4" fill="#8BE5B0" />
+
+<circle cx="990.6800000000001" cy="309.52" r="4" fill="#8BE5B0" />
+
+<circle cx="1039.6399999999999" cy="306.06" r="4" fill="#8BE5B0" />
+
+<circle cx="1109" cy="304.33" r="4" fill="#8BE5B0" />
+
+<polyline points="48,556 1152,556" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-014" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="583" font-size="20" aria-label="Після вибору репліки кут огляду коротко звужувався, хоча катсцена тривала. За підтвердженого продовження мод зберігає корекцію. Подальший рух камери задає гра."><tspan x="48" y="583">Після вибору репліки кут огляду коротко звужувався, хоча катсцена тривала. За підтвердженого продовження мод</tspan> <tspan x="48" y="611">зберігає корекцію. Подальший рух камери задає гра.</tspan></text>
+</g>
+</svg>

@@ -24,11 +24,11 @@
 #include "../hooks/signature_scanner.hpp"
 #include "../hooks/instruction_validator.hpp"
 #include "../hooks/zoom_transition_resolver.hpp"
+#include "../hooks/cinematic_consumer_resolver.hpp"
 #ifdef POST_EXIT_BLEND_OBSERVATION
 #include "../hooks/post_exit_blend_activation_resolver.hpp"
 #include "../hooks/blend_producer_resolver.hpp"
 #include "../hooks/post_exit_blend_post_setter_resolver.hpp"
-#include "../hooks/cinematic_consumer_resolver.hpp"
 #endif
 #include "../hooks/hook_set.hpp"
 #include "../gameplay/gameplay_state.hpp"
@@ -97,6 +97,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <limits>
+#include <iomanip>
 #include <memory>
 #include <new>
 #include <mutex>
@@ -111,6 +112,7 @@
 #ifdef OVERLAY_COMBINED
 extern "C" bool StartOverlayDiscovery(HMODULE module);
 extern "C" void NotifyOverlayCameraCoreReady();
+extern "C" void NotifyOverlayCameraCoreFailed() noexcept;
 extern "C" void NotifyOverlayCameraStatePublished() noexcept;
 #endif
 
@@ -189,6 +191,37 @@ namespace
 
 namespace plugin::detail
 {
+    struct DialogueOperation
+    {
+        const char* reason{};
+        std::uintptr_t scope{}, receiver{}, source{}, output{};
+        std::uint64_t revision{}, invocation{};
+        std::uint32_t thread{};
+        float input{}, nativeTarget{NAN}, nativeStart{NAN}, previousTarget{NAN}, baseline{NAN}, argument{};
+        std::uint8_t from{}, to{};
+        bool writer{}, prepared{}, receiverValidated{}, targetReadable{};
+        config::DialogueZoomPolicy policy{};
+        bool operator==(const DialogueOperation&) const = default;
+    };
+
+    struct CameraOperation
+    {
+        std::uint64_t eventSequence{}, generation{}, gameplayEpoch{}, cinematicEpoch{}, dialogueEpoch{};
+        camera::CoordinatorState coordinator{};
+        OverlayDialoguePhase dialogue{};
+        std::uintptr_t writerScope{}, writerReceiver{}, writerOutput{};
+        std::optional<DialogueOperation> dialogueTransition{};
+        config::GameplayMode gameplayMode{};
+        config::CinematicAspectPolicy cinematicAspect{};
+        config::CinematicFovMode cinematicFov{};
+        config::DialogueZoomPolicy dialoguePolicy{};
+        bool gameplayEnabled{}, cinematicsEnabled{}, dialogueEnabled{};
+        bool recoveryExcluded{}, modePending{}, aspectWriteFailed{};
+        std::optional<RuntimeSettingKind> rejectedSetting{};
+        std::optional<bool> cinematicAspectFailure{};
+        bool operator==(const CameraOperation&) const = default;
+    };
+
     // RuntimeState remains defined only here; runtime_internal.hpp exposes
     // only a private, typed reference to the single process-resident owner.
     namespace lifecycle = plugin::lifecycle_authority;
@@ -202,7 +235,10 @@ namespace plugin::detail
         std::uint8_t* cameraWriterPostStoreAddress{};
         std::uint8_t* cameraWriterPostProcessAddress{};
         std::uint8_t* cameraWriterPostProcessHelperAddress{};
-        bool postStoreObservationAvailable{}, postHelperObservationAvailable{};
+        std::atomic<bool> postStoreObservationAvailable{}, postHelperObservationAvailable{};
+#ifdef POST_EXIT_BLEND_OBSERVATION
+        hooks::CinematicConsumerSites cinematicConsumerSites{};
+#endif
         std::optional<camera::CameraFovObservation> latestAuthorityGameplayBoundary;
         hooks::HookSet hooks;
         std::shared_ptr<spdlog::logger> logger;
@@ -223,6 +259,11 @@ namespace plugin::detail
         std::atomic<std::uint32_t> cameraWriterStoreTraceSamples{};
         std::atomic<std::uint64_t> cameraWriterStoreTraceInvocation{};
         diagnostics::CameraStateWriterLogQueue<8192> cameraStateWriterLog{};
+        diagnostics::CameraStateWriterLogQueue<64, CameraOperation> cameraOperationLog{};
+        std::uint64_t reportedOperationDropsFull{}, reportedOperationDropsContended{};
+        std::optional<CameraOperation> lastCameraOperation{};
+        bool dialogueOperationalRejected{};
+        bool lastCinematicAspectFailed{};
         std::atomic<std::uint64_t> cameraStateWriterTransactions{};
         std::atomic<std::uint64_t> cameraStateWriterPostStores{};
         std::atomic<std::uint64_t> cameraStateWriterPostProcessCorrelated{};
@@ -772,10 +813,10 @@ namespace
 
     const char* GameplayBaselineWriterContextName(camera::WriterContext context);
 
-    void EmitCameraStateWriterLogCounters(const char* phase) noexcept
+    void EmitCameraStateWriterLogCounters(const char* phase, std::string* previous = nullptr)
     {
         const auto counters = g_runtime.cameraStateWriterLog.Counters();
-        LogMessageImmediate(FormatLogMessage(
+        auto message = FormatLogMessage(
             "CAMERA_STATE_DIAGNOSTIC_SUMMARY phase=", phase,
             " transactions=", g_runtime.cameraStateWriterTransactions.load(
                 std::memory_order_relaxed),
@@ -797,13 +838,18 @@ namespace
                 std::memory_order_relaxed),
             " eventsWithoutWorker=", g_runtime.cameraStateWriterEventsWithoutWorker.load(
                 std::memory_order_relaxed),
-            " pending=", g_runtime.cameraStateWriterLog.Pending(), "."));
+            " pending=", g_runtime.cameraStateWriterLog.Pending(), ".");
+        if (previous && *previous == message) return;
+        if (previous) *previous = message;
+        LogMessageImmediate(std::move(message));
     }
 
-    DWORD CameraStateWriterLogLoop(void*) noexcept
+    DWORD CameraStateWriterLogLoop(void*) noexcept try
     {
         auto nextSummary = std::chrono::steady_clock::now() +
-            std::chrono::seconds(1);
+            std::chrono::seconds(10);
+        std::string previousPeriodicSummary;
+        std::array<std::uint64_t, 6> previousAnomalies{};
         diagnostics::CameraStateWriterLogCoalescer coalescer;
         auto writeEvent = [](const diagnostics::CameraStateWriterEvent& event,
             std::uint64_t coalescedCount, std::uint64_t lastEventSequence,
@@ -811,6 +857,7 @@ namespace
             const auto eventKind = static_cast<diagnostics::CameraStateWriterEventKind>(
                 event.kind);
             std::ostringstream line;
+            line << std::setprecision(std::numeric_limits<float>::max_digits10);
             line << "CAMERA_STATE_DIAGNOSTIC event="
                 << diagnostics::CameraStateWriterEventKindName(
                     static_cast<diagnostics::CameraStateWriterEventKind>(event.kind))
@@ -819,6 +866,8 @@ namespace
                 << " coalescedCount=" << coalescedCount
                 << " lastEventSequence=" << lastEventSequence
                 << " lastWriterTransactionId=" << lastWriterTransactionId
+                << " observedFirstUtc=" << platform::win32::LogTimeUtc(
+                    static_cast<std::int64_t>(event.observationUnixMilliseconds))
                 << " writerSiteId=" << static_cast<unsigned>(event.writerSiteId)
                 << " threadId=" << event.threadId
                 << " receiver=0x" << std::hex << event.receiver
@@ -890,11 +939,31 @@ namespace
             line << ".";
             LogMessageImmediate(line.str());
         };
+        auto emitRun = [&](const diagnostics::CameraStateWriterEventRun& run) {
+            if (!run.reported) {
+                writeEvent(run.first, run.count, run.last.eventSequence,
+                    run.last.writerTransactionId);
+            } else if (run.count > run.reported) {
+                LogMessageImmediate(FormatLogMessage(
+                    "CAMERA_STATE_DIAGNOSTIC_REPEAT firstEventSequence=", run.first.eventSequence,
+                    " lastEventSequence=", run.last.eventSequence,
+                    " firstWriterTransactionId=", run.first.writerTransactionId,
+                    " lastWriterTransactionId=", run.last.writerTransactionId,
+                    " firstUtc=", platform::win32::LogTimeUtc(
+                        static_cast<std::int64_t>(run.first.observationUnixMilliseconds)),
+                    " lastUtc=", platform::win32::LogTimeUtc(
+                        static_cast<std::int64_t>(run.last.observationUnixMilliseconds)),
+                    " count=", run.count, " new_repeats=", run.count - run.reported, "."));
+            }
+        };
+        auto publishCoalesced = [&] {
+            diagnostics::CameraStateWriterEventRun run{};
+            if (coalescer.Publish(run)) emitRun(run);
+        };
         auto flushCoalesced = [&] {
             diagnostics::CameraStateWriterEventRun run{};
             if (!coalescer.Flush(run)) return;
-            writeEvent(run.first, run.count, run.last.eventSequence,
-                run.last.writerTransactionId);
+            emitRun(run);
         };
         auto drain = [&] {
             diagnostics::CameraStateWriterEvent event{};
@@ -917,10 +986,12 @@ namespace
                     if (update == diagnostics::CameraStateWriterRunUpdate::Coalesced)
                         g_runtime.cameraStateWriterCoalescedTransactions.fetch_add(
                             1, std::memory_order_relaxed);
-                    else if (update == diagnostics::CameraStateWriterRunUpdate::Replaced)
-                        writeEvent(completed.first, completed.count,
-                            completed.last.eventSequence,
-                            completed.last.writerTransactionId);
+                    else if (update == diagnostics::CameraStateWriterRunUpdate::Replaced) {
+                        emitRun(completed);
+                        publishCoalesced();
+                    } else if (update == diagnostics::CameraStateWriterRunUpdate::Started) {
+                        publishCoalesced();
+                    }
                     continue;
                 }
                 flushCoalesced();
@@ -931,11 +1002,29 @@ namespace
 
         while (!WaitForWorkerStop(50)) {
             drain();
+            const auto queueCounters = g_runtime.cameraStateWriterLog.Counters();
+            const std::array<std::uint64_t, 6> anomalies{
+                g_runtime.cameraStateWriterReadbackMismatches.load(std::memory_order_relaxed),
+                g_runtime.cameraStateWriterPostProcessIdentityMismatches.load(std::memory_order_relaxed),
+                g_runtime.cameraStateWriterPostProcessReadbackUnavailable.load(std::memory_order_relaxed),
+                queueCounters.droppedFull, queueCounters.droppedContended,
+                g_runtime.cameraStateWriterEventsWithoutWorker.load(std::memory_order_relaxed)};
+            bool newAnomalyKind = false;
+            for (std::size_t i = 0; i < anomalies.size(); ++i)
+                newAnomalyKind |= previousAnomalies[i] == 0 && anomalies[i] != 0;
+            if (newAnomalyKind) {
+                LogMessageImmediate(FormatLogMessage(
+                    "CAMERA_STATE_DIAGNOSTIC_ANOMALY readbackMismatches=", anomalies[0],
+                    " identityMismatches=", anomalies[1], " readbackUnavailable=", anomalies[2],
+                    " droppedQueueFull=", anomalies[3], " droppedContended=", anomalies[4],
+                    " eventsWithoutWorker=", anomalies[5], "."));
+            }
+            previousAnomalies = anomalies;
             const auto now = std::chrono::steady_clock::now();
             if (now >= nextSummary) {
-                flushCoalesced();
-                EmitCameraStateWriterLogCounters("periodic");
-                nextSummary = now + std::chrono::seconds(1);
+                publishCoalesced();
+                EmitCameraStateWriterLogCounters("periodic", &previousPeriodicSummary);
+                nextSummary = now + std::chrono::seconds(10);
             }
         }
         drain();
@@ -944,6 +1033,10 @@ namespace
         g_runtime.cameraStateWriterLogWorkerAvailable.store(false,
             std::memory_order_release);
         return 0;
+    } catch (...) {
+        g_runtime.cameraStateWriterLogWorkerAvailable.store(false, std::memory_order_release);
+        OutputDebugStringA("STALKER2CameraTweaks: camera observation log worker stopped.\n");
+        return ERROR_UNHANDLED_EXCEPTION;
     }
 
     diagnostics::DialogueSourceProvenanceTrace* GetDialogueSourceProvenanceTrace() noexcept
@@ -1274,6 +1367,7 @@ namespace
         auto correctionLock = g_cameraCorrectionGate.Acquire();
 #if !defined(RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION)
         g_cameraLifecycle.Shutdown(g_cameraCorrectionGate);
+        g_runtime.dialogueOperationalRejected = false;
         g_runtime.postStoreObservationAvailable = g_runtime.postHelperObservationAvailable = false;
         g_runtime.latestAuthorityGameplayBoundary.reset();
         g_runtime.cameraTransitionBoundary = {};
@@ -1357,6 +1451,7 @@ namespace
 #if defined(RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION)
         g_cinematicSelectionValid.store(false, std::memory_order_release);
 #endif
+        Log("RUNTIME_CLEANUP completed.");
     }
 #ifdef GAMEPLAY_ONE_SHOT_CINEMATIC_TRIGGER
     std::atomic_bool g_oneShotCinematicTriggerArmed{false};
@@ -1453,6 +1548,7 @@ namespace
             if (!g_logger) return;
             diagnostics::ScopedRuntimeLog measuredLog;
             std::ostringstream message;
+            message << std::setprecision(std::numeric_limits<double>::max_digits10);
             (message << ... << args);
             g_logger->info("{}", message.str());
         } catch (...) {
@@ -1464,6 +1560,7 @@ namespace
     std::string FormatLogMessage(Args&&... args)
     {
         std::ostringstream message;
+        message << std::setprecision(std::numeric_limits<double>::max_digits10);
         (message << ... << std::forward<Args>(args));
         return message.str();
     }
@@ -1481,6 +1578,26 @@ namespace
                 }));
         } catch (...) {
             // Logging remains auxiliary at native callback/thread boundaries.
+        }
+    }
+
+    void LogDeferredMessages(std::vector<std::string> messages) noexcept
+    {
+        try {
+            auto publish = [](std::vector<std::string> records) {
+                for (auto& record : records)
+                    LogMessageImmediate(std::move(record));
+            };
+            if (!g_cameraCorrectionGate.IsHeldByCurrentThread()) {
+                publish(std::move(messages));
+                return;
+            }
+            static_cast<void>(g_cameraCorrectionGate.DeferUntilReleased(
+                [messages = std::move(messages), publish = std::move(publish)]() mutable {
+                    publish(std::move(messages));
+                }));
+        } catch (...) {
+            // Diagnostic trace delivery must not escape a native callback.
         }
     }
 
@@ -1665,8 +1782,11 @@ namespace
         const diagnostics::ContinuationTraceSnapshot& trace)
     {
         if (!trace.active) return;
-        std::ostringstream block;
-        block << "CINEMATIC_CONTINUATION_TRACE_BEGIN generation=" << trace.generation
+        constexpr std::size_t MaximumTraceChunkBytes = 8 * 1024;
+        std::vector<std::string> records;
+        records.reserve(2 + (trace.storedSamples + 7) / 8);
+        std::ostringstream begin;
+        begin << "CINEMATIC_CONTINUATION_TRACE_BEGIN generation=" << trace.generation
             << " expected_source=0x" << std::hex << trace.expectedSource << std::dec
             << " start_fov=" << trace.continuationStartFov
             << " target_fov=" << trace.cinematicTargetFov
@@ -1674,12 +1794,30 @@ namespace
             << " total_samples=" << trace.totalSamples
             << " overflow=" << (trace.overflow ? 1 : 0)
             << " clear_reason=" << trace.clearReason.data() << ".";
+        records.emplace_back(begin.str());
+
+        std::string sampleLines;
+        std::size_t chunkCount{};
+        std::uint64_t firstSequence{};
+        std::uint64_t lastSequence{};
+        const auto flushChunk = [&] {
+            if (chunkCount == 0) return;
+            std::ostringstream chunk;
+            chunk << "CINEMATIC_CONTINUATION_TRACE_CHUNK generation=" << trace.generation
+                << " first_sequence=" << firstSequence
+                << " last_sequence=" << lastSequence
+                << " count=" << chunkCount << "\n" << sampleLines;
+            records.emplace_back(chunk.str());
+            sampleLines.clear();
+            chunkCount = 0;
+        };
         for (std::size_t i = 0; i < trace.storedSamples; ++i) {
             const auto& sample = trace.samples[i];
             char eventBuffer[128]{};
             const auto events = diagnostics::ContinuationTraceEventNames(
                 sample.events, eventBuffer, sizeof(eventBuffer));
-            block << "\nCINEMATIC_CONTINUATION_TRACE_SAMPLE generation="
+            std::ostringstream sampleLine;
+            sampleLine << "CINEMATIC_CONTINUATION_TRACE_SAMPLE generation="
                 << sample.generation << " sequence=" << sample.sequence
                 << " source=0x" << std::hex << sample.source
                 << " expected_source=0x" << sample.expectedSource << std::dec
@@ -1696,10 +1834,37 @@ namespace
                 << " direction=" << diagnostics::ContinuationTraceDirectionName(
                     sample.direction)
                 << " events=" << events << ".";
+            auto line = sampleLine.str();
+
+            std::ostringstream prospectiveHeader;
+            prospectiveHeader << "CINEMATIC_CONTINUATION_TRACE_CHUNK generation="
+                << trace.generation << " first_sequence="
+                << (chunkCount == 0 ? sample.sequence : firstSequence)
+                << " last_sequence=" << sample.sequence
+                << " count=" << (chunkCount + 1) << "\n";
+            if (chunkCount != 0 && prospectiveHeader.str().size() +
+                sampleLines.size() + 1 + line.size() > MaximumTraceChunkBytes) {
+                flushChunk();
+            }
+            if (chunkCount == 0) firstSequence = sample.sequence;
+            lastSequence = sample.sequence;
+            if (chunkCount != 0) sampleLines.push_back('\n');
+            sampleLines += line;
+            ++chunkCount;
+
+            std::ostringstream currentHeader;
+            currentHeader << "CINEMATIC_CONTINUATION_TRACE_CHUNK generation="
+                << trace.generation << " first_sequence=" << firstSequence
+                << " last_sequence=" << lastSequence << " count=" << chunkCount << "\n";
+            if (currentHeader.str().size() + sampleLines.size() > MaximumTraceChunkBytes)
+                flushChunk();
         }
-        block << "\nCINEMATIC_CONTINUATION_TRACE_END generation=" << trace.generation
+        flushChunk();
+        std::ostringstream end;
+        end << "CINEMATIC_CONTINUATION_TRACE_END generation=" << trace.generation
             << " overflow=" << (trace.overflow ? 1 : 0) << ".";
-        Log(block.str());
+        records.emplace_back(end.str());
+        LogDeferredMessages(std::move(records));
     }
 
     void FlushCinematicContinuationTrace(const char* clearReason)
@@ -2072,6 +2237,10 @@ namespace
         void (*Rejected)(SafetyHookContext&) = nullptr>
     void SafeMidHookEntry(SafetyHookContext& context) noexcept
     {
+        struct LastErrorRestore {
+            DWORD value{GetLastError()};
+            ~LastErrorRestore() noexcept { SetLastError(value); }
+        } restoreLastError;
         auto admission = g_nativeCallbackAdmission.TryEnter();
         if (!admission) {
             if constexpr (Rejected != nullptr) Rejected(context);
@@ -3137,7 +3306,16 @@ namespace
             !g_stopping.load(std::memory_order_acquire)) {
             const auto result = g_cameraLifecycle.CinematicBoundary(g_cameraCorrectionGate).Aspect(
                 {target, ResolveAutoAspectForCinematicStore(), true}, GetCameraWriterEngineOperations());
-            if (result.effectAttempted) return;
+            if (result.effectAttempted) {
+                const bool failed = !result.effectSucceeded;
+                if (g_runtime.lastCinematicAspectFailed != failed) {
+                    plugin::detail::CameraOperation operation;
+                    operation.cinematicAspectFailure = failed;
+                    if (g_runtime.cameraOperationLog.TryPush(operation))
+                        g_runtime.lastCinematicAspectFailed = failed;
+                }
+                return;
+            }
         }
         static_cast<void>(WriteAspectOnly(target, kNativeAspect));
 #else
@@ -5352,16 +5530,17 @@ namespace
                 Log("POST_EXIT_BLEND_ACTIVATION_CAPABILITY installation=unavailable reason=create_failed.");
         }
         hooks::ExecutableSpan blendTextSpan{};
-        const auto blendSites = hooks::FindSectionSpan(g_executable, ".text", blendTextSpan)
+        auto& consumerSites = g_runtime.cinematicConsumerSites;
+        consumerSites = hooks::FindSectionSpan(g_executable, ".text", blendTextSpan)
             ? hooks::ResolveCinematicConsumerSites(cinematicEnter, blendTextSpan)
             : hooks::CinematicConsumerSites{};
         hooks::ExecutableSpan blendDataSpan{};
         hooks::ExecutableSpan blendWritableDataSpan{};
         static_cast<void>(hooks::FindSectionSpan(g_executable, ".rdata", blendDataSpan));
         static_cast<void>(hooks::FindSectionSpan(g_executable, ".data", blendWritableDataSpan));
-        const auto producer = blendSites && blendDataSpan.begin
+        const auto producer = consumerSites && blendDataSpan.begin
             ? hooks::ResolveBlendProducer(blendTextSpan, blendDataSpan,
-                blendSites.wrapper, blendWritableDataSpan)
+                consumerSites.wrapper, blendWritableDataSpan)
             : hooks::BlendProducerResolution{};
         g_runtime.postExitBlendProducerReturn = producer.returnAddress;
         if (diagnostics::Enabled()) {
@@ -5369,25 +5548,6 @@ namespace
                 " matches=", producer.matches, " producer_return=0x", std::hex,
                 producer.returnAddress, std::dec, " operand_observed=", producer.operand,
                 " mapping=conditional_affine_only branch=unobserved rendered_start=unobserved new_hooks=0.");
-            bool ready = static_cast<bool>(blendSites) &&
-                g_cinematicEnterHook.original_bytes().size() == 5;
-            constexpr std::array<safetyhook::MidHookFn, 4> callbacks{
-                SafeMidHookEntry<&TraceCinematicConsumer<0>>, SafeMidHookEntry<&TraceCinematicConsumer<1>>,
-                SafeMidHookEntry<&TraceCinematicConsumer<2>>, SafeMidHookEntry<&TraceCinematicConsumer<3>>};
-            for (std::size_t i = 0; ready && i < blendSites.points.size(); ++i) {
-                auto hook = safetyhook::MidHook::create(blendSites.points[i], callbacks[i],
-                    safetyhook::MidHook::StartDisabled);
-                ready = hook && !ConflictsWithPreparedCameraHook(*hook);
-                if (ready) g_hooks.cinematicConsumer[i] = std::move(*hook);
-            }
-            for (std::size_t i = 0; ready && i < 4; ++i) {
-                auto& probe = g_hooks.cinematicConsumer[i];
-                ready = probe.original_bytes().size() <= 16 &&
-                    blendTextSpan.Contains(probe.target(), probe.original_bytes().size());
-            }
-            if (!ready) for (auto& hook : g_hooks.cinematicConsumer) hook.reset();
-            Log("CINEMATIC_CONSUMER_CAPABILITY resolver=", blendSites.reason,
-                " spans_valid=", ready, " additional_points=4 partial_paths=OutcomeUnobserved.");
         }
 #endif
         return true;
@@ -5415,29 +5575,59 @@ namespace
                     Log("POST_EXIT_BLEND_ACTIVATION_CAPABILITY hook=unavailable reason=enable_failed.");
             }
         }
-        if (diagnostics::Enabled()) {
-            bool ready = g_runtime.postExitBlendActivationAvailable.load(std::memory_order_acquire);
+
+#endif
+        return true;
+    }
+
+#ifdef POST_EXIT_BLEND_OBSERVATION
+    void InstallOptionalCinematicObservers(const hooks::CinematicConsumerSites& sites) noexcept
+    {
+        try {
+            hooks::ExecutableSpan blendTextSpan{};
+            bool ready = static_cast<bool>(sites) &&
+                g_cinematicEnterHook.original_bytes().size() == 5 &&
+                hooks::FindSectionSpan(g_executable, ".text", blendTextSpan);
+            constexpr std::array<safetyhook::MidHookFn, 4> callbacks{
+                SafeMidHookEntry<&TraceCinematicConsumer<0>>, SafeMidHookEntry<&TraceCinematicConsumer<1>>,
+                SafeMidHookEntry<&TraceCinematicConsumer<2>>, SafeMidHookEntry<&TraceCinematicConsumer<3>>};
+            for (std::size_t i = 0; ready && i < sites.points.size(); ++i) {
+                auto hook = safetyhook::MidHook::create(sites.points[i], callbacks[i],
+                    safetyhook::MidHook::StartDisabled);
+                ready = hook && !ConflictsWithPreparedCameraHook(*hook);
+                if (ready) g_hooks.cinematicConsumer[i] = std::move(*hook);
+            }
+            for (std::size_t i = 0; ready && i < 4; ++i) {
+                auto& probe = g_hooks.cinematicConsumer[i];
+                ready = probe.original_bytes().size() <= 16 &&
+                    blendTextSpan.Contains(probe.target(), probe.original_bytes().size());
+            }
+            if (!ready) for (auto& hook : g_hooks.cinematicConsumer) hook.reset();
+            Log("CINEMATIC_CONSUMER_CAPABILITY resolver=", sites.reason,
+                " spans_valid=", ready, " additional_points=4 partial_paths=OutcomeUnobserved.");
+            ready = ready && g_runtime.postExitBlendActivationAvailable.load(std::memory_order_acquire);
             for (auto& hook : g_hooks.cinematicConsumer) {
                 if (!ready || !hook) { ready = false; break; }
                 ready = static_cast<bool>(hook.enable());
             }
-            ready = ready && g_runtime.manualFovCapture.Initialize(GetCurrentProcessId());
             if (!ready) {
                 for (auto& hook : g_hooks.cinematicConsumer) hook.reset();
                 g_runtime.manualFovCapture.Close();
             }
-            g_runtime.consumerObservationAvailable.store(ready, std::memory_order_release);
-            Log("FOV_CAPTURE_CONTROL available=", ready,
+            const bool captureAvailable = ready && diagnostics::Enabled() &&
+                g_runtime.manualFovCapture.Initialize(GetCurrentProcessId());
+            g_runtime.consumerObservationAvailable.store(captureAvailable, std::memory_order_release);
+            Log("FOV_CAPTURE_CONTROL available=", captureAvailable,
                 " event=Local\\STALKER2CameraTweaks.FovCapture.", GetCurrentProcessId(),
                 " mode=manual_one_shot next_accepted_enter=1 seconds=60 combined_records=192.");
-            const bool controls = g_runtime.manualU2Controls.Initialize(GetCurrentProcessId());
-            Log("U2_CONTROL_CAPABILITY available=", controls,
-                " event=Local\\STALKER2CameraTweaks.U2Control.", GetCurrentProcessId(),
-                " phases=2 records_per_phase=128 seconds_per_phase=20 consume=dialogue_callback.");
+        } catch (...) {
+            g_runtime.consumerObservationAvailable.store(false, std::memory_order_release);
+            g_runtime.manualFovCapture.Close();
+            for (auto& hook : g_hooks.cinematicConsumer) hook.reset();
+            Log("Cinematic diagnostics unavailable: optional installation exception.");
         }
-#endif
-        return true;
     }
+#endif
 
     void RollbackCinematicAspectComponent() noexcept
     {
@@ -5605,6 +5795,48 @@ namespace
         const plugin::CameraWriterResult* writer = nullptr,
         std::uintptr_t referenceReceiver = 0);
 
+    const char* DialogueSetterTransitionReason(const plugin::DialogueBoundaryResult& result) noexcept
+    {
+        using Cause = dialogue::CandidateCancellation;
+        switch (result.candidateCancellation) {
+        case Cause::InvalidSample: return "invalid-candidate-sample";
+        case Cause::SourceChanged: return "setter-source-changed";
+        case Cause::TargetChanged: return "native-target-changed";
+        case Cause::Reversed: return "native-fov-reversed";
+        case Cause::StableSampleLimit: return "stationary-setter-samples";
+        case Cause::None: break;
+        }
+        using Action = plugin::DialogueBoundaryAction;
+        switch (result.action) {
+        case Action::InvalidInput: return "invalid-setter-input";
+        case Action::ExclusionReset: return "post-cinematic-exclusion";
+        case Action::NonGameplayReset: return "non-gameplay-coordinator";
+        case Action::HandledProviderReset: return "provider-reference-rejected";
+        case Action::ProviderDialogueStarted: return "provider-admitted";
+        case Action::CandidateCaptured: return "candidate-captured";
+        case Action::CandidateRejected: return "candidate-context-rejected";
+        case Action::AcceptedStart: return "native-fov-descent";
+        case Action::LifecycleExiting: return "native-fov-ascending";
+        case Action::RecoveryStarted: return "recovery-started";
+        case Action::RecoveryCompleted: return "recovery-completed";
+        case Action::RecoveryCancelled: return "recovery-cancelled";
+        default: return "setter-commit";
+        }
+    }
+
+    const char* DialogueWriterTransitionReason(lifecycle::WriterCandidateEnd reason) noexcept
+    {
+        using Cause = lifecycle::WriterCandidateEnd;
+        switch (reason) {
+        case Cause::SourceReplaced: return "writer-source-replaced";
+        case Cause::NativeGameplay: return "native-gameplay-proven";
+        case Cause::StationaryGameplay: return "stationary-gameplay-writer";
+        case Cause::TerminalEvidence: return "dialogue-terminal-evidence";
+        case Cause::ProviderRetired: return "provider-retired";
+        default: return "writer-commit";
+        }
+    }
+
     void TraceDialogueBoundary(SafetyHookContext& context)
     {
 #if !defined(RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION)
@@ -5650,6 +5882,35 @@ namespace
         const auto result = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
             {source, component, receiver, GetCurrentThreadId(), context.xmm6.f32[0],
                 start, target, receiverValid, targetReadable}, context.xmm1.f32[0]);
+        const bool detailed = diagnostics::Enabled();
+        const bool trajectorySample = detailed && targetReadable && std::isfinite(context.xmm6.f32[0]) &&
+            std::fabs(context.xmm6.f32[0] - target) > 0.05f;
+        const bool lifecycleTransition = result.phaseBefore != result.phaseAfter &&
+            (result.phaseBefore >= lifecycle::DialoguePhase::Active ||
+             result.phaseAfter >= lifecycle::DialoguePhase::Active);
+        const bool newRejection = !result.decision.accepted && !g_runtime.dialogueOperationalRejected;
+        if (lifecycleTransition || newRejection || (detailed && (result.phaseBefore != result.phaseAfter ||
+            trajectorySample || !result.decision.accepted || !receiverValid || !targetReadable))) {
+            plugin::detail::CameraOperation operation;
+            operation.generation = g_cameraLifecycle.ReadLifecycle(g_cameraCorrectionGate).generation;
+            operation.dialogueTransition = plugin::detail::DialogueOperation{
+                .reason = !result.decision.accepted ? "authority-rejected" :
+                    result.phaseBefore == result.phaseAfter ? "setter-sample" :
+                    DialogueSetterTransitionReason(result.observation),
+                .scope = receiver, .receiver = receiver, .source = source,
+                .revision = result.decision.revision, .thread = GetCurrentThreadId(),
+                .input = context.xmm6.f32[0], .nativeTarget = target, .nativeStart = start,
+                .previousTarget = result.observation.previousCandidateTarget,
+                .baseline = result.observation.baseline, .argument = context.xmm1.f32[0],
+                .from = static_cast<std::uint8_t>(result.phaseBefore),
+                .to = static_cast<std::uint8_t>(result.phaseAfter),
+                .prepared = result.prepareArgument, .receiverValidated = receiverValid,
+                .targetReadable = targetReadable,
+                .policy = static_cast<config::DialogueZoomPolicy>(result.decision.selectedPolicy)};
+            if (g_runtime.cameraOperationLog.TryPush(operation) && !result.decision.accepted)
+                g_runtime.dialogueOperationalRejected = true;
+        }
+        if (result.decision.accepted) g_runtime.dialogueOperationalRejected = false;
         if (!result.decision.accepted) return;
         PublishAuthorityCameraState();
 #ifdef DIALOGUE_BOUNDARY_PROVENANCE_DIAGNOSTIC
@@ -5950,7 +6211,7 @@ namespace
 #endif
     }
 
-    bool InstallDialogueBoundary()
+    bool InstallDialogueBoundary(std::uint8_t*& optionalReturn)
     {
 #ifdef POST_EXIT_BLEND_OBSERVATION
         g_runtime.postExitBlendLayoutAvailable = false;
@@ -5967,7 +6228,7 @@ namespace
 #ifdef POST_EXIT_BLEND_OBSERVATION
         hooks::ExecutableSpan blendText{};
         g_runtime.postExitBlendLayoutAvailable =
-            diagnostics::Enabled() && hooks::FindSectionSpan(g_executable, ".text", blendText) &&
+            hooks::FindSectionSpan(g_executable, ".text", blendText) &&
             ValidatePostExitBlendLayout(hook, blendText);
         if (diagnostics::Enabled())
             Log("POST_EXIT_BLEND_CAPABILITY layout=",
@@ -5977,18 +6238,7 @@ namespace
             const auto postSetter = hooks::ResolvePostExitBlendPostSetter(blendText);
             Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY resolver=", postSetter.reason,
                 " matches=", postSetter.matches, " availability=ini-gated.");
-            if (postSetter && hooks::validation::IsExecutable(
-                    reinterpret_cast<std::uintptr_t>(postSetter.hook))) {
-                auto postHook = safetyhook::MidHook::create(
-                    postSetter.hook, SafeMidHookEntry<&TracePostExitBlendSetterReturn>,
-                    safetyhook::MidHook::StartDisabled);
-                if (postHook && !ConflictsWithPreparedCameraHook(*postHook))
-                    g_postExitBlendSetterReturnHook = std::move(*postHook);
-                else
-                    Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY installation=unavailable reason=create_failed.");
-            } else if (postSetter) {
-                Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY installation=unavailable reason=site_not_executable.");
-            }
+            if (postSetter) optionalReturn = postSetter.hook;
         }
 #endif
         constexpr std::uint8_t expected[] = { 0xFF, 0x90, 0x08, 0x06, 0x00, 0x00 };
@@ -6003,17 +6253,6 @@ namespace
         auto primary = safetyhook::MidHook::create(
             hook, SafeMidHookEntry<&TraceDialogueBoundary>, safetyhook::MidHook::StartDisabled);
         if (primary) g_dialogueBoundaryHook = std::move(*primary);
-#ifdef POST_EXIT_BLEND_OBSERVATION
-        if (g_postExitBlendSetterReturnHook && (!g_dialogueBoundaryHook ||
-                !hooks::IsIndependentDialogueSetterReturn(hook,
-                    g_dialogueBoundaryHook.original_bytes().size(),
-                    g_postExitBlendSetterReturnHook.target(), blendText) ||
-                !blendText.Contains(g_postExitBlendSetterReturnHook.target(),
-                    g_postExitBlendSetterReturnHook.original_bytes().size()))) {
-            g_postExitBlendSetterReturnHook.reset();
-            Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=unavailable reason=primary_hook_span.");
-        }
-#endif
         if (!g_dialogueBoundaryHook ||
             ConflictsWithPreparedCameraHook(g_dialogueBoundaryHook) || !g_dialogueBoundaryHook.enable()) {
             g_dialogueBoundaryHook.reset();
@@ -6024,24 +6263,43 @@ namespace
             Log("Dialogue boundary hook setup failed. Native pass-through retained.");
             return false;
         }
-#ifdef POST_EXIT_BLEND_OBSERVATION
-        if (diagnostics::Enabled() && g_postExitBlendSetterReturnHook) {
-            if (g_postExitBlendSetterReturnHook.enable()) {
-                g_runtime.postExitBlendSetterReturnAvailable.store(
-                    true, std::memory_order_release);
-                Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=available.");
-            } else {
-                g_postExitBlendSetterReturnHook.reset();
-                Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=unavailable reason=enable_failed.");
-            }
-        }
-#endif
         g_dialogueBoundaryHookAvailable.store(true, std::memory_order_release);
         Log("Dialogue boundary hook installed: RVA=0x", std::hex,
             reinterpret_cast<std::uintptr_t>(hook) - reinterpret_cast<std::uintptr_t>(g_executable),
             std::dec, " policy=", DialogueZoomPolicyName(g_config.dialogueZoomPolicy), ".");
         return true;
     }
+
+#ifdef POST_EXIT_BLEND_OBSERVATION
+    void InstallOptionalDialogueObserver(std::uint8_t* site) noexcept
+    {
+        if (!site || !g_dialogueBoundaryHook) return;
+        try {
+            const auto* primary = reinterpret_cast<const std::uint8_t*>(
+                g_dialogueBoundaryHook.target_address());
+            hooks::ExecutableSpan text{};
+            if (!hooks::FindSectionSpan(g_executable, ".text", text) ||
+                !hooks::IsIndependentDialogueSetterReturn(primary,
+                    g_dialogueBoundaryHook.original_bytes().size(), site, text) ||
+                !hooks::validation::IsExecutable(reinterpret_cast<std::uintptr_t>(site))) {
+                Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=unavailable reason=primary_hook_span.");
+                return;
+            }
+            auto hook = safetyhook::MidHook::create(
+                site, SafeMidHookEntry<&TracePostExitBlendSetterReturn>, safetyhook::MidHook::StartDisabled);
+            if (hook && text.Contains(hook->target(), hook->original_bytes().size()) &&
+                !ConflictsWithPreparedCameraHook(*hook) && hook->enable()) {
+                g_postExitBlendSetterReturnHook = std::move(*hook);
+                g_runtime.postExitBlendSetterReturnAvailable.store(true, std::memory_order_release);
+                Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=available.");
+                return;
+            }
+            Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=unavailable reason=install_failed.");
+        } catch (...) {
+            Log("POST_EXIT_BLEND_POST_SETTER_CAPABILITY hook=unavailable reason=installation_exception.");
+        }
+    }
+#endif
 
     struct HorPlusCinematicWriterTraceSnapshot
     {
@@ -6238,7 +6496,16 @@ namespace
                 std::memory_order_relaxed);
             return false;
         }
-        return g_runtime.cameraStateWriterLog.TryPush(event);
+        auto stamped = event;
+        FILETIME time{};
+        GetSystemTimeAsFileTime(&time);
+        ULARGE_INTEGER ticks{};
+        ticks.LowPart = time.dwLowDateTime;
+        ticks.HighPart = time.dwHighDateTime;
+        constexpr std::uint64_t UnixEpochTicks = 116444736000000000ull;
+        stamped.observationUnixMilliseconds = ticks.QuadPart >= UnixEpochTicks
+            ? (ticks.QuadPart - UnixEpochTicks) / 10000 : 0;
+        return g_runtime.cameraStateWriterLog.TryPush(stamped);
     }
 
     diagnostics::CameraStateWriterEvent MakeCameraStateWriterEvent(
@@ -6943,6 +7210,33 @@ namespace
         if (!g_cameraLifecycle.ReadOverlayLifecycle(g_cameraCorrectionGate, lifecycleFacts)) return;
         diagnostics::RecordRuntimeEvent(diagnostics::RuntimeEvent::CameraStatePublish);
         const auto state = g_cameraLifecycle.ReadLifecycle(g_cameraCorrectionGate);
+        plugin::detail::CameraOperation operation;
+        operation.generation = state.generation;
+        operation.gameplayEpoch = state.gameplayEpoch;
+        operation.cinematicEpoch = state.cinematicEpoch;
+        operation.dialogueEpoch = state.dialogueEpoch;
+        operation.coordinator = state.coordinator;
+        if (diagnostics::Enabled()) {
+            operation.dialogue = lifecycleFacts.dialoguePhase.value;
+            operation.writerScope = state.writerScope;
+            operation.writerReceiver = state.writerReceiver;
+            operation.writerOutput = state.writerOutput;
+        }
+        operation.gameplayMode = state.gameplayMode;
+        operation.cinematicAspect = lifecycleFacts.cinematicAspectPolicy.value;
+        operation.cinematicFov = lifecycleFacts.cinematicFovMode.value;
+        operation.dialoguePolicy = state.dialoguePolicy;
+        operation.gameplayEnabled = state.gameplayEnabled;
+        operation.cinematicsEnabled = lifecycleFacts.cinematicsEnabled.value;
+        operation.dialogueEnabled = lifecycleFacts.dialogueEnabled.value;
+        operation.recoveryExcluded = state.postCinematicExclusion;
+        operation.modePending = state.modePending;
+        operation.aspectWriteFailed = physical && physical->nativeAspectWriteAttempted
+            ? !physical->nativeAspectWriteSucceeded
+            : g_runtime.lastCameraOperation && g_runtime.lastCameraOperation->aspectWriteFailed;
+        if (g_runtime.lastCameraOperation != operation &&
+            g_runtime.cameraOperationLog.TryPush(operation))
+            g_runtime.lastCameraOperation = operation;
         camera::CameraStateInput input;
         input.evidence = lifecycleFacts.cameraState.evidence;
         input.presentation = {
@@ -7564,6 +7858,21 @@ namespace
             } catch (...) {}
         }
         if (committed.decision.accepted) {
+            const auto& decision = committed.decision;
+            if (diagnostics::Enabled() && decision.candidateEnd != lifecycle::WriterCandidateEnd::None) {
+                plugin::detail::CameraOperation operation;
+                operation.generation = before.generation;
+                operation.dialogueTransition = plugin::detail::DialogueOperation{
+                    .reason = DialogueWriterTransitionReason(decision.candidateEnd),
+                    .scope = decision.retiredCandidateScope, .receiver = input.sourceIdentity,
+                    .source = input.sourceIdentity, .output = input.outputObjectIdentity,
+                    .revision = decision.revision, .invocation = committed.writerInvocationId,
+                    .thread = input.threadId, .input = input.incomingFov, .argument = context.xmm0.f32[0],
+                    .from = static_cast<std::uint8_t>(lifecycle::DialoguePhase::Candidate),
+                    .to = static_cast<std::uint8_t>(lifecycle::DialoguePhase::None),
+                    .writer = true, .prepared = committed.argumentPrepared};
+                g_runtime.cameraOperationLog.TryPush(operation);
+            }
             if (committed.physical && committed.physical->observationPublished &&
                 committed.physical->baselineProjection.eligible) {
                 g_runtime.latestAuthorityGameplayBoundary = committed.physical->observation;
@@ -8666,7 +8975,7 @@ namespace
     bool VerifyExecutableAndInstruction()
     {
         const auto resolution = gameplay::ResolveCameraWriter(
-            g_executable, diagnostics::Enabled());
+            g_executable, true);
         if (!resolution.imageValid) return false;
         if (resolution.matches != 1) {
             Log("Camera-writer signature rejected: matches=", resolution.matches, ".");
@@ -9212,6 +9521,11 @@ namespace
             g_dialogueNonNativeCapabilityAvailable.load(std::memory_order_acquire));
         if (cameraMutation.handled) {
             if (cameraMutation.mutation.changed) PublishAuthorityCameraState();
+            if (!cameraMutation.mutation.accepted) {
+                plugin::detail::CameraOperation operation;
+                operation.rejectedSetting = mutation.kind;
+                static_cast<void>(g_runtime.cameraOperationLog.TryPush(operation));
+            }
             return cameraMutation.mutation;
         }
 #else
@@ -9302,6 +9616,16 @@ namespace
             g_config.hotkeysEnabled = *value;
             return {true, changed};
         }
+        case plugin::RuntimeSettingKind::DiagnosticsEnabled: {
+            const auto* value = std::get_if<bool>(&mutation.value);
+            if (!value) return {};
+            std::lock_guard configLock(g_hotkeyConfigMutex);
+            const bool changed = g_config.diagnosticsEnabled != *value;
+            g_config.diagnosticsEnabled = *value;
+            // Do not call diagnostics::SetEnabled here. Hooks, observers and
+            // workers are fixed for the lifetime of this game session.
+            return {true, changed};
+        }
         case plugin::RuntimeSettingKind::GameplayCycleKey:
         case plugin::RuntimeSettingKind::CinematicCycleKey:
         case plugin::RuntimeSettingKind::CinematicFovCycleKey:
@@ -9348,6 +9672,7 @@ namespace
         snapshot.overlayFontSize = g_runtimeOverlayFontSize.load(std::memory_order_acquire);
         {
             std::lock_guard hotkeyLock(g_hotkeyConfigMutex);
+            snapshot.diagnosticsEnabled = g_config.diagnosticsEnabled;
             snapshot.hotkeysEnabled = g_config.hotkeysEnabled;
             snapshot.overlayToggleKey = g_config.overlayToggleKey;
             snapshot.gameplayCycleKey = g_config.gameplayCycleKey;
@@ -9355,6 +9680,19 @@ namespace
             snapshot.cinematicFovCycleKey = g_config.cinematicFovCycleKey;
             snapshot.dialogueCycleKey = g_config.dialogueCycleKey;
         }
+        snapshot.diagnosticsRuntimeEnabled = diagnostics::Enabled();
+        snapshot.diagnosticsRuntimeAvailable = snapshot.diagnosticsRuntimeEnabled &&
+            g_runtime.cinematicContinuationTrace != nullptr &&
+            g_runtime.cameraStateWriterLogWorkerAvailable.load(std::memory_order_acquire) &&
+            g_runtime.postStoreObservationAvailable.load(std::memory_order_acquire) &&
+            g_runtime.postHelperObservationAvailable.load(std::memory_order_acquire);
+#ifdef POST_EXIT_BLEND_OBSERVATION
+        snapshot.diagnosticsRuntimeAvailable = snapshot.diagnosticsRuntimeAvailable &&
+            g_runtime.postExitBlendLayoutAvailable.load(std::memory_order_acquire) &&
+            g_runtime.postExitBlendActivationAvailable.load(std::memory_order_acquire) &&
+            g_runtime.postExitBlendSetterReturnAvailable.load(std::memory_order_acquire) &&
+            g_runtime.consumerObservationAvailable.load(std::memory_order_acquire);
+#endif
         return true;
     }
 
@@ -9583,8 +9921,82 @@ namespace
             if (value && !*value)
                 localeCode = g_runtimeOverlayLocale.load(std::memory_order_acquire)->code;
         }
-        return plugin::detail::PersistRuntimeSetting(mutation, g_configPath,
+        const bool saved = plugin::detail::PersistRuntimeSetting(mutation, g_configPath,
             localeCode, [](std::string message) { Log(message); });
+        Log("RUNTIME_SETTING_PERSISTENCE kind=", static_cast<unsigned>(mutation.kind),
+            " saved=", saved, ".");
+        return saved;
+    }
+
+    void DrainCameraOperationLog()
+    {
+        const auto counters = g_runtime.cameraOperationLog.Counters();
+        if (counters.droppedFull != g_runtime.reportedOperationDropsFull ||
+            counters.droppedContended != g_runtime.reportedOperationDropsContended) {
+            Log("CAMERA_OPERATION_LOG_DROPPED full=", counters.droppedFull,
+                " contended=", counters.droppedContended, ".");
+            g_runtime.reportedOperationDropsFull = counters.droppedFull;
+            g_runtime.reportedOperationDropsContended = counters.droppedContended;
+        }
+        plugin::detail::CameraOperation operation;
+        for (unsigned i = 0; i < 16 && g_runtime.cameraOperationLog.TryPop(operation); ++i) {
+            if (operation.dialogueTransition) {
+                const auto& event = *operation.dialogueTransition;
+                if (!diagnostics::Enabled()) {
+                    Log("DIALOGUE_LIFECYCLE reason=", event.reason,
+                        " phase=", static_cast<unsigned>(event.from), "->", static_cast<unsigned>(event.to),
+                        " mode=", DialogueZoomPolicyName(event.policy),
+                        " baseline=", event.baseline, " native_target=", event.nativeTarget, ".");
+                    continue;
+                }
+                Log("DIALOGUE_LIFECYCLE seq=", operation.eventSequence, " rev=", event.revision,
+                    " event=", event.writer ? "writer" : "setter", " reason=", event.reason,
+                    " phase=", static_cast<unsigned>(event.from), "->", static_cast<unsigned>(event.to),
+                    " gen=", operation.generation,
+                    " scope=0x", std::hex, event.scope, " receiver=0x", event.receiver,
+                    " source=0x", event.source, " output=0x", event.output, std::dec,
+                    " thread=", event.thread, " writer_id=", event.invocation,
+                    " input=", event.input, " argument=", event.argument, " prepared=", event.prepared,
+                    " native_target=", event.nativeTarget, " native_start=", event.nativeStart,
+                    " previous_target=", event.previousTarget,
+                    " baseline=", event.baseline, " receiver_validated=", event.receiverValidated,
+                    " target_readable=", event.targetReadable, ".");
+                continue;
+            }
+            if (operation.cinematicAspectFailure) {
+                Log("CINEMATIC_ASPECT_EFFECT failed=", *operation.cinematicAspectFailure, ".");
+                continue;
+            }
+            if (operation.rejectedSetting) {
+                Log("CAMERA_SETTING_REJECTED kind=", static_cast<unsigned>(*operation.rejectedSetting), ".");
+                continue;
+            }
+            if (!diagnostics::Enabled()) {
+                Log("CAMERA_STATE_COMMITTED generation=", operation.generation,
+                    " coordinator=", CoordinatorStateName(operation.coordinator),
+                    " gameplay=", operation.gameplayEnabled, "/", config::GameplayModeName(operation.gameplayMode),
+                    " cinematic=", operation.cinematicsEnabled, "/", CinematicAspectPolicyName(operation.cinematicAspect),
+                    "/", config::CinematicFovModeName(operation.cinematicFov),
+                    " dialogue=", operation.dialogueEnabled, "/", DialogueZoomPolicyName(operation.dialoguePolicy),
+                    " recovery_exclusion=", operation.recoveryExcluded,
+                    " gameplay_mode_pending=", operation.modePending,
+                    " aspect_write_failed=", operation.aspectWriteFailed, ".");
+                continue;
+            }
+            Log("CAMERA_STATE_COMMITTED seq=", operation.eventSequence, " generation=", operation.generation,
+                " coordinator=", CoordinatorStateName(operation.coordinator),
+                " dialogue_phase=", static_cast<unsigned>(operation.dialogue),
+                " writer_scope=0x", std::hex, operation.writerScope,
+                " writer_receiver=0x", operation.writerReceiver, " writer_output=0x", operation.writerOutput, std::dec,
+                " gameplay=", operation.gameplayEnabled, "/", config::GameplayModeName(operation.gameplayMode),
+                " cinematic=", operation.cinematicsEnabled, "/", CinematicAspectPolicyName(operation.cinematicAspect),
+                "/", config::CinematicFovModeName(operation.cinematicFov),
+                " dialogue=", operation.dialogueEnabled, "/", DialogueZoomPolicyName(operation.dialoguePolicy),
+                " epochs=", operation.gameplayEpoch, "/", operation.cinematicEpoch, "/", operation.dialogueEpoch,
+                " recovery_exclusion=", operation.recoveryExcluded,
+                " gameplay_mode_pending=", operation.modePending,
+                " aspect_write_failed=", operation.aspectWriteFailed, ".");
+        }
     }
 
     void HotkeyLoop()
@@ -9594,6 +10006,7 @@ namespace
         bool previousCinematicFovKey = false;
         bool previousGameplayKey = false;
         while (!WaitForWorkerStop(50)) {
+            DrainCameraOperationLog();
             std::string performanceSummary;
             if (diagnostics::TakeRuntimePerformanceSummary(performanceSummary))
                 Log(performanceSummary);
@@ -9787,7 +10200,10 @@ namespace
         g_hotkeyRebindConsumedKey.store(0, std::memory_order_release);
         g_cameraWriterHookGate.store(false, std::memory_order_release);
         g_cinematicHookGate.store(false, std::memory_order_release);
-        g_runtime.overlayStartupSucceeded.store(false, std::memory_order_release);
+#ifdef OVERLAY_COMBINED
+        if (g_runtime.overlayStartupSucceeded.exchange(false, std::memory_order_acq_rel))
+            NotifyOverlayCameraCoreFailed();
+#endif
         g_workers.SignalStop();
     }
 
@@ -9807,6 +10223,84 @@ namespace
         }
     }
 
+    void InstallOptionalWriterObservers() noexcept
+    {
+        if (!g_hook || !g_cameraWriterHookGate.load(std::memory_order_acquire)) return;
+        try {
+            bool postStoreTraceInstalled = false;
+            bool postProcessTraceInstalled = false;
+            if (!g_cameraWriterPostStoreAddress) {
+                Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_instruction_not_validated.");
+            } else if (g_hook.original_bytes().size() != 5) {
+                Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=primary_hook_span_overlaps_post_store_site span=",
+                    g_hook.original_bytes().size(), " required_span=5.");
+            } else {
+#ifdef RUNTIME_ADAPTER_CREATE_WRITER_POST_STORE_HOOK
+                auto postStoreHook = RUNTIME_ADAPTER_CREATE_WRITER_POST_STORE_HOOK(
+#else
+                auto postStoreHook = safetyhook::MidHook::create(
+#endif
+                    g_cameraWriterPostStoreAddress,
+                    SafeMidHookEntry<&ObserveCameraWriterPostStore>,
+                    safetyhook::MidHook::StartDisabled);
+                if (!postStoreHook || ConflictsWithPreparedCameraHook(*postStoreHook)) {
+                    Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_hook_create_failed.");
+                } else {
+                    g_gameplayWriterPostStoreHook = std::move(*postStoreHook);
+                    if (g_gameplayWriterPostStoreHook.enable()) {
+                        postStoreTraceInstalled = true;
+                        Log("CAMERA_WRITER_STORE_TRACE capability=available site=validated_instruction_after_fov_store",
+                            " hook_span=", g_gameplayWriterPostStoreHook.original_bytes().size(), ".");
+                    } else {
+                        g_gameplayWriterPostStoreHook.reset();
+                        Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_hook_enable_failed.");
+                    }
+                }
+            }
+            if (!g_cameraWriterPostProcessAddress ||
+                !g_cameraWriterPostProcessHelperAddress) {
+                Log("CAMERA_POST_PROCESS capability=unavailable reason=validated_helper_return_not_found.");
+            } else if (!postStoreTraceInstalled) {
+                Log("CAMERA_POST_PROCESS capability=unavailable reason=primary_post_store_observation_unavailable.");
+            } else {
+                auto postProcessHook = safetyhook::MidHook::create(
+                    g_cameraWriterPostProcessAddress,
+                    SafeMidHookEntry<&ObserveCameraWriterPostProcess>,
+                    safetyhook::MidHook::StartDisabled);
+                if (!postProcessHook || ConflictsWithPreparedCameraHook(*postProcessHook)) {
+                    Log("CAMERA_POST_PROCESS capability=unavailable reason=hook_create_failed.");
+                } else {
+                    g_gameplayWriterPostProcessHook = std::move(*postProcessHook);
+                    if (g_gameplayWriterPostProcessHook.enable()) {
+                        postProcessTraceInstalled = true;
+                        Log("CAMERA_POST_PROCESS capability=available helperRva=0x",
+                            std::hex,
+                            reinterpret_cast<std::uintptr_t>(g_cameraWriterPostProcessHelperAddress) -
+                                reinterpret_cast<std::uintptr_t>(g_executable),
+                            " observationRva=0x",
+                            reinterpret_cast<std::uintptr_t>(g_cameraWriterPostProcessAddress) -
+                                reinterpret_cast<std::uintptr_t>(g_executable),
+                            std::dec, " site=helper_return outputReadback=enabled.");
+                    } else {
+                        g_gameplayWriterPostProcessHook.reset();
+                        Log("CAMERA_POST_PROCESS capability=unavailable reason=hook_enable_failed.");
+                    }
+                }
+            }
+            Log("CAMERA_STATE_WRITER_COVERAGE siteId=1 name=primary_camera_fov_store entry=validated postStore=",
+                postStoreTraceInstalled ? "verified-site-available" : "unavailable",
+                " postProcess=", postProcessTraceInstalled ? "helper-return-available" : "unavailable",
+                " globalCoverage=unknown otherWriterSites=not-excluded.");
+            g_runtime.postStoreObservationAvailable = postStoreTraceInstalled;
+            g_runtime.postHelperObservationAvailable = postProcessTraceInstalled;
+        } catch (...) {
+            g_runtime.postStoreObservationAvailable = g_runtime.postHelperObservationAvailable = false;
+            g_gameplayWriterPostProcessHook.reset();
+            g_gameplayWriterPostStoreHook.reset();
+            Log("Camera Writer diagnostics unavailable: optional installation exception.");
+        }
+    }
+
     DWORD WINAPI Initialize(void*)
     {
         g_runtimeInitializationComplete.store(false, std::memory_order_release);
@@ -9815,6 +10309,15 @@ namespace
             OutputDebugStringA("STALKER2CameraTweaks: process residency unavailable; initialization aborted.\n");
             return ERROR_FUNCTION_FAILED;
         }
+#if defined(OVERLAY_STARTUP_JOURNAL)
+        diagnostics::startup_journal::Mark("INITIALIZATION_WORKER_START");
+        diagnostics::startup_journal::Flush();
+#endif
+#if defined(OVERLAY_STARTUP_TIMELINE)
+        diagnostics::startup::Mark("initialization_worker_enter");
+        diagnostics::startup::BeginNotifications();
+        diagnostics::startup::SnapshotModules("worker_enter");
+#endif
         WCHAR modulePath[MAX_PATH]{};
         const DWORD modulePathLength = GetModuleFileNameW(g_module,
             modulePath, MAX_PATH);
@@ -9830,7 +10333,8 @@ namespace
         try {
             g_logger = std::make_shared<spdlog::logger>("STALKER2CameraTweaks",
                 std::make_shared<platform::win32::NativeLogSink>(logPath.c_str()));
-            g_logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] %v");
+            g_logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [pid=" +
+                std::to_string(GetCurrentProcessId()) + " source=runtime] %v");
             g_logger->flush_on(spdlog::level::err);
             g_logger->set_error_handler([](const std::string& message) {
                 if (!diagnostics::Enabled()) return;
@@ -9840,9 +10344,7 @@ namespace
             });
         } catch (...) {
             g_logger.reset();
-            CloseInitializationReadiness();
-            OutputDebugStringA("STALKER2CameraTweaks: log initialization failed; initialization aborted.\n");
-            return ERROR_OPEN_FAILED;
+            OutputDebugStringA("STALKER2CameraTweaks: log initialization failed; continuing without the file.\n");
         }
 
         try {
@@ -9892,9 +10394,11 @@ namespace
             diagnostics::SetEnabled(g_config.diagnosticsEnabled);
             InitializeCinematicContinuationDiagnostics(g_config.diagnosticsEnabled);
             if (g_config.diagnosticsEnabled) {
+                g_runtime.cameraStateWriterLogWorkerAvailable.store(true,
+                    std::memory_order_release);
                 const bool started = StartWorker(CameraStateWriterLogLoop,
                     "camera-state diagnostic log");
-                g_runtime.cameraStateWriterLogWorkerAvailable.store(started,
+                if (!started) g_runtime.cameraStateWriterLogWorkerAvailable.store(false,
                     std::memory_order_release);
                 Log("CAMERA_STATE_DIAGNOSTIC capability=",
                     started ? "available" : "unavailable",
@@ -9965,6 +10469,7 @@ namespace
                 " Dialogue.Mode=", DialogueZoomPolicyName(g_config.dialogueZoomPolicy),
                 " Diagnostics.Enabled=", g_config.diagnosticsEnabled ? "true" : "false", ".");
             Log("Gameplay aspect fix loaded. FOV is preserved from the game's settings.");
+            std::uint8_t* optionalDialogueReturn = nullptr;
             cinematicStatus = cinematics::InitializeTransactional(cinematicRequested,
                 InstallCinematicAspectComponent, InstallCinematicFovComponent,
                 RollbackCinematicAspectComponent, RollbackCinematicFovComponent,
@@ -9992,70 +10497,6 @@ namespace
                 if (!gameplayHook || ConflictsWithPreparedCameraHook(*gameplayHook))
                     throw std::runtime_error("validated gameplay hook creation or span check failed");
                 g_hook = std::move(*gameplayHook);
-                bool postStoreTraceInstalled = false;
-                bool postProcessTraceInstalled = false;
-                if (diagnostics::Enabled()) {
-                    if (!g_cameraWriterPostStoreAddress) {
-                        Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_instruction_not_validated.");
-                    } else if (g_hook.original_bytes().size() != 5) {
-                        Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=primary_hook_span_overlaps_post_store_site span=",
-                            g_hook.original_bytes().size(), " required_span=5.");
-                    } else {
-                        auto postStoreHook = safetyhook::MidHook::create(
-                            g_cameraWriterPostStoreAddress,
-                            SafeMidHookEntry<&ObserveCameraWriterPostStore>,
-                            safetyhook::MidHook::StartDisabled);
-                        if (!postStoreHook || ConflictsWithPreparedCameraHook(*postStoreHook)) {
-                            Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_hook_create_failed.");
-                        } else {
-                            g_gameplayWriterPostStoreHook = std::move(*postStoreHook);
-                            if (g_gameplayWriterPostStoreHook.enable()) {
-                                postStoreTraceInstalled = true;
-                                Log("CAMERA_WRITER_STORE_TRACE capability=available site=validated_instruction_after_fov_store",
-                                    " hook_span=", g_gameplayWriterPostStoreHook.original_bytes().size(), ".");
-                            } else {
-                                g_gameplayWriterPostStoreHook.reset();
-                                Log("CAMERA_WRITER_STORE_TRACE capability=unavailable reason=post_store_hook_enable_failed.");
-                            }
-                        }
-                    }
-                    if (!g_cameraWriterPostProcessAddress ||
-                        !g_cameraWriterPostProcessHelperAddress) {
-                        Log("CAMERA_POST_PROCESS capability=unavailable reason=validated_helper_return_not_found.");
-                    } else if (!postStoreTraceInstalled) {
-                        Log("CAMERA_POST_PROCESS capability=unavailable reason=primary_post_store_observation_unavailable.");
-                    } else {
-                        auto postProcessHook = safetyhook::MidHook::create(
-                            g_cameraWriterPostProcessAddress,
-                            SafeMidHookEntry<&ObserveCameraWriterPostProcess>,
-                            safetyhook::MidHook::StartDisabled);
-                        if (!postProcessHook || ConflictsWithPreparedCameraHook(*postProcessHook)) {
-                            Log("CAMERA_POST_PROCESS capability=unavailable reason=hook_create_failed.");
-                        } else {
-                            g_gameplayWriterPostProcessHook = std::move(*postProcessHook);
-                            if (g_gameplayWriterPostProcessHook.enable()) {
-                                postProcessTraceInstalled = true;
-                                Log("CAMERA_POST_PROCESS capability=available helperRva=0x",
-                                    std::hex,
-                                    reinterpret_cast<std::uintptr_t>(g_cameraWriterPostProcessHelperAddress) -
-                                        reinterpret_cast<std::uintptr_t>(g_executable),
-                                    " observationRva=0x",
-                                    reinterpret_cast<std::uintptr_t>(g_cameraWriterPostProcessAddress) -
-                                        reinterpret_cast<std::uintptr_t>(g_executable),
-                                    std::dec, " site=helper_return outputReadback=enabled.");
-                            } else {
-                                g_gameplayWriterPostProcessHook.reset();
-                                Log("CAMERA_POST_PROCESS capability=unavailable reason=hook_enable_failed.");
-                            }
-                        }
-                    }
-                    Log("CAMERA_STATE_WRITER_COVERAGE siteId=1 name=primary_camera_fov_store entry=validated postStore=",
-                        postStoreTraceInstalled ? "verified-site-available" : "unavailable",
-                        " postProcess=", postProcessTraceInstalled ? "helper-return-available" : "unavailable",
-                        " globalCoverage=unknown otherWriterSites=not-excluded.");
-                }
-                g_runtime.postStoreObservationAvailable = postStoreTraceInstalled;
-                g_runtime.postHelperObservationAvailable = postProcessTraceInstalled;
                 if (!g_hook.enable()) {
                     g_runtime.postStoreObservationAvailable = g_runtime.postHelperObservationAvailable = false;
                     g_gameplayWriterPostStoreHook.reset();
@@ -10095,6 +10536,16 @@ namespace
                     gameplayRecoveryObservationAvailable);
             g_dialogueNonNativeCapabilityAvailable.store(nonNativeDialogueCapability,
                 std::memory_order_release);
+#ifdef POST_EXIT_BLEND_OBSERVATION
+            if (lifecycleObservationAvailable) {
+                // Dialogue callbacks can run as soon as the boundary hook is enabled.
+                const bool controls = diagnostics::Enabled() &&
+                    g_runtime.manualU2Controls.Initialize(GetCurrentProcessId());
+                Log("U2_CONTROL_CAPABILITY available=", controls,
+                    " event=Local\\STALKER2CameraTweaks.U2Control.", GetCurrentProcessId(),
+                    " phases=2 records_per_phase=128 seconds_per_phase=20 consume=dialogue_callback.");
+            }
+#endif
             if (dialogueRequested) {
                 const bool currentDialogueCapability =
                     plugin::DialogueLifecycleCapabilityAvailable(
@@ -10106,7 +10557,7 @@ namespace
                         "cinematic lifecycle observation and Gameplay recovery observation.");
                 } else {
                     try {
-                        if (!InstallDialogueBoundary())
+                        if (!InstallDialogueBoundary(optionalDialogueReturn))
                             throw std::runtime_error("dialogue boundary setup failed");
                         dialogueStatus = FeatureStatus::Available;
                     } catch (...) {
@@ -10126,7 +10577,7 @@ namespace
                 if (diagnostics::Enabled()) {
                     try {
                         g_runtime.postExitBlendObservationOnlyBoundary = true;
-                        const bool observerInstalled = InstallDialogueBoundary();
+                        const bool observerInstalled = InstallDialogueBoundary(optionalDialogueReturn);
                         Log("POST_EXIT_BLEND_OBSERVER hook=",
                             observerInstalled ? "available" : "unavailable",
                             " dialogue_policy=disabled observation_only=1.");
@@ -10135,6 +10586,14 @@ namespace
                         Log("POST_EXIT_BLEND_OBSERVER hook=unavailable reason=installation_exception.");
                     }
                 }
+#endif
+            }
+            {
+                InstallOptionalWriterObservers();
+#ifdef POST_EXIT_BLEND_OBSERVATION
+                if (lifecycleObservationAvailable)
+                    InstallOptionalCinematicObservers(g_runtime.cinematicConsumerSites);
+                InstallOptionalDialogueObserver(optionalDialogueReturn);
 #endif
             }
             Log("Initialization summary: Gameplay=", FeatureStatusName(gameplayStatus),
@@ -10184,26 +10643,26 @@ namespace
                 " Hotkeys=", FeatureStatusName(hotkeyStatus),
                 " Diagnostics=", FeatureStatusName(diagnosticStatus),
                 " ZoomObserver=", zoomTransitionInstalled ? "AVAILABLE" : "UNAVAILABLE", ".");
-            g_logger->flush();
+            if (g_logger) g_logger->flush();
         } catch (const std::exception& exception) {
+            CloseInitializationReadiness();
             if (!TryInitializationFailureCleanup()) {
-                CloseInitializationReadiness();
                 OutputDebugStringA("STALKER2CameraTweaks: initialization cleanup incomplete.\n");
                 return ERROR_UNHANDLED_EXCEPTION;
             }
             CloseInitializationReadiness();
             Log("Gameplay hook setup failed safely: ", exception.what());
-            g_logger->flush();
+            if (g_logger) g_logger->flush();
             return ERROR_UNHANDLED_EXCEPTION;
         } catch (...) {
+            CloseInitializationReadiness();
             if (!TryInitializationFailureCleanup()) {
-                CloseInitializationReadiness();
                 OutputDebugStringA("STALKER2CameraTweaks: initialization cleanup incomplete.\n");
                 return ERROR_UNHANDLED_EXCEPTION;
             }
             CloseInitializationReadiness();
             Log("Gameplay hook setup failed safely with an unknown exception.");
-            g_logger->flush();
+            if (g_logger) g_logger->flush();
             return ERROR_UNHANDLED_EXCEPTION;
         }
         g_runtimeInitializationComplete.store(true, std::memory_order_release);
@@ -10317,15 +10776,6 @@ namespace plugin
     {
         g_initializationFailureCleanupAttempted = false;
         try {
-#if defined(OVERLAY_STARTUP_JOURNAL)
-        diagnostics::startup_journal::Mark("INITIALIZATION_WORKER_START");
-        diagnostics::startup_journal::Flush();
-#endif
-#if defined(OVERLAY_STARTUP_TIMELINE)
-        diagnostics::startup::Mark("initialization_worker_enter");
-        diagnostics::startup::BeginNotifications();
-        diagnostics::startup::SnapshotModules("worker_enter");
-#endif
 #ifdef OVERLAY_COMBINED
         const DWORD result =
 #ifdef RUNTIME_ADAPTER_INITIALIZE_THREAD_CALL
@@ -10376,7 +10826,17 @@ namespace plugin
     void Shutdown()
     {
         ResetAllRuntimeResources();
+#if defined(OVERLAY_STARTUP_JOURNAL)
+        diagnostics::startup_journal::Flush();
+        diagnostics::startup_journal::Stop();
+#endif
         if (g_logger) g_logger->flush();
+        if (g_logger) {
+            for (const auto& sink : g_logger->sinks()) {
+                if (auto* native = dynamic_cast<platform::win32::NativeLogSink*>(sink.get()))
+                    native->StopAsync();
+            }
+        }
     }
 
     void NotifyProcessDetach(bool processTerminating)

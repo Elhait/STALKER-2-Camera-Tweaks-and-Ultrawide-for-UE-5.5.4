@@ -4,7 +4,8 @@
 // modules or decode instructions, and records no per-frame graphics events.
 #if defined(OVERLAY_STARTUP_JOURNAL)
 #include "../platform/process_lifetime.hpp"
-#include "../platform/win32/native_log_file.hpp"
+#include "../platform/win32/native_log_sink.hpp"
+#include <spdlog/logger.h>
 #include <Windows.h>
 #include <intrin.h>
 #include <atomic>
@@ -32,10 +33,12 @@ namespace diagnostics::startup_journal
     inline Event events[Capacity];
     inline std::atomic<unsigned> next{};
     inline std::atomic<unsigned> onceBits{};
+    inline std::atomic<bool> flushPending{};
+    inline bool stopped{}; // Protected by fileLock.
     inline HMODULE module{};
     inline SRWLOCK fileLock = SRWLOCK_INIT;
-    inline platform::ProcessLifetime<platform::win32::NativeFile> fileStorage;
-    inline auto& file = fileStorage.get();
+    inline platform::ProcessLifetime<std::shared_ptr<spdlog::logger>> loggerStorage;
+    inline auto& logger = loggerStorage.get();
     inline unsigned drained{};
     inline bool headerWritten{};
 
@@ -91,7 +94,8 @@ namespace diagnostics::startup_journal
 
     inline bool OpenFile() noexcept
     {
-        if (file.isOpen()) return true;
+        if (stopped) return false;
+        if (logger) return true;
         wchar_t path[PathCapacity]{};
         const DWORD length = GetModuleFileNameW(module, path, PathCapacity);
         if (!length || length >= PathCapacity) return false;
@@ -104,17 +108,36 @@ namespace diagnostics::startup_journal
         const auto directoryLength = wcslen(path);
         if (directoryLength + _countof(filename) > PathCapacity) return false;
         wcscat_s(path, PathCapacity, filename);
-        return platform::win32::OpenProcessLogFile(file, path);
+        try {
+            auto startupLogger = std::make_shared<spdlog::logger>("startup",
+                std::make_shared<platform::win32::NativeLogSink>(path));
+            startupLogger->set_pattern("[pid=" + std::to_string(GetCurrentProcessId()) +
+                " source=startup] %v");
+            logger = std::move(startupLogger);
+            return true;
+        } catch (...) { return false; }
     }
 
     inline bool Write(const char* data, unsigned length) noexcept
     {
-        return file.Write(std::string_view(data, length));
+        try {
+            if (!logger) return false;
+            // The sink copies the bounded message and queues it without I/O.
+            while (length && (data[length - 1] == '\r' || data[length - 1] == '\n')) --length;
+            logger->info("{}", std::string_view(data, length));
+            return true;
+        } catch (...) { return false; }
     }
 
     inline void Flush() noexcept
     {
-        AcquireSRWLockExclusive(&fileLock);
+        flushPending.store(true, std::memory_order_release);
+        for (unsigned pass = 0; pass <= Capacity; ++pass) {
+        flushPending.store(false, std::memory_order_release);
+        if (!TryAcquireSRWLockExclusive(&fileLock)) {
+            flushPending.store(true, std::memory_order_release);
+            return;
+        }
         if (!OpenFile()) {
             ReleaseSRWLockExclusive(&fileLock);
             return;
@@ -122,10 +145,16 @@ namespace diagnostics::startup_journal
         char line[512]{};
         if (!headerWritten) {
             LARGE_INTEGER frequency{};
+            SYSTEMTIME now{};
             QueryPerformanceFrequency(&frequency);
+            GetSystemTime(&now);
             const int count = std::snprintf(line, sizeof(line),
-                "STARTUP_JOURNAL v=1 pid=%lu qpcFrequency=%lld capacity=%u\r\n",
-                GetCurrentProcessId(), frequency.QuadPart, Capacity);
+                "STARTUP_JOURNAL v=1 pid=%lu utc=%04u-%02u-%02uT%02u:%02u:%02u.%03uZ qpcFrequency=%lld capacity=%u\r\n",
+                GetCurrentProcessId(), static_cast<unsigned>(now.wYear),
+                static_cast<unsigned>(now.wMonth), static_cast<unsigned>(now.wDay),
+                static_cast<unsigned>(now.wHour), static_cast<unsigned>(now.wMinute),
+                static_cast<unsigned>(now.wSecond), static_cast<unsigned>(now.wMilliseconds),
+                frequency.QuadPart, Capacity);
             if (count > 0 && Write(line, static_cast<unsigned>(count)))
                 headerWritten = true;
         }
@@ -146,6 +175,16 @@ namespace diagnostics::startup_journal
                 !Write(line, static_cast<unsigned>(count))) break;
             ++drained;
         }
+        ReleaseSRWLockExclusive(&fileLock);
+        if (!flushPending.load(std::memory_order_acquire)) return;
+        }
+    }
+
+    inline void Stop() noexcept
+    {
+        AcquireSRWLockExclusive(&fileLock);
+        stopped = true;
+        auto retiredLogger = std::move(logger);
         ReleaseSRWLockExclusive(&fileLock);
     }
 }

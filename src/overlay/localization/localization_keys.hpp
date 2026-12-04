@@ -36,6 +36,7 @@ namespace overlay::loc
         inline constexpr Key Dialogue{"section.dialogue"};
         inline constexpr Key Overlay{"section.overlay"};
         inline constexpr Key Hotkeys{"section.hotkeys"};
+        inline constexpr Key Diagnostics{"section.diagnostics"};
         inline constexpr Key Runtime{"section.runtime"};
         inline constexpr Key CameraIntegration{"section.camera_integration"};
         inline constexpr Key CameraState{"section.camera_state"};
@@ -57,6 +58,7 @@ namespace overlay::loc
         inline constexpr Key OverlayToggle{"setting.overlay_toggle"};
         inline constexpr Key Language{"setting.language"};
         inline constexpr Key FontSize{"setting.font_size"};
+        inline constexpr Key Diagnostics{"setting.diagnostics"};
         inline constexpr Key Mode{"setting.mode"};
         inline constexpr Key FovMode{"setting.fov_mode"};
         inline constexpr Key Zoom{"setting.zoom"};
@@ -85,6 +87,8 @@ namespace overlay::loc
         inline constexpr Key GameplayContextUnavailable{"status.detail.gameplay_context_unavailable"};
         inline constexpr Key HorPlusWaiting{"status.detail.horplus_waiting"};
         inline constexpr Key HorPlusActive{"status.detail.horplus_active"};
+        inline constexpr Key RuntimeCombineWaiting{"status.detail.runtime_combine_waiting"};
+        inline constexpr Key RuntimeCombineActive{"status.detail.runtime_combine_active"};
         inline constexpr Key NativeRecalculationEnabled{"status.detail.native_recalculation_enabled"};
         inline constexpr Key CinematicIncomplete{"status.detail.cinematic_incomplete"};
         inline constexpr Key CinematicUnavailable{"status.detail.cinematic_unavailable"};
@@ -109,8 +113,16 @@ namespace overlay::loc
         inline constexpr Key DialogueRecoveryWaiting{"status.detail.dialogue_recovery_waiting"};
         inline constexpr Key DialogueStateUnknown{"status.detail.dialogue_state_unknown"};
         inline constexpr Key RuntimeUnavailable{"status.detail.runtime_unavailable"};
+        inline constexpr Key DiagnosticsDisabled{"status.detail.diagnostics_disabled"};
+        inline constexpr Key DiagnosticsActive{"status.detail.diagnostics_active"};
+        inline constexpr Key DiagnosticsEnableAfterRestart{"status.detail.diagnostics_enable_after_restart"};
+        inline constexpr Key DiagnosticsDisableAfterRestart{"status.detail.diagnostics_disable_after_restart"};
+        inline constexpr Key DiagnosticsRuntimeUnavailable{"status.detail.diagnostics_runtime_unavailable"};
     }
     namespace tooltip {
+        namespace diagnostics {
+            inline constexpr Key Description{"tooltip.diagnostics.description"};
+        }
         namespace gameplay {
             inline constexpr Key Enabled{"tooltip.gameplay.enabled"};
             inline constexpr Key Disabled{"tooltip.gameplay.disabled"};
@@ -258,6 +270,7 @@ namespace overlay::loc
         inline constexpr Key ConflictValue{"notification.conflict_value"};
         inline constexpr Key SettingChanged{"notification.setting_changed"};
         inline constexpr Key PersistenceFailed{"notification.persistence_failed"};
+        inline constexpr Key DiagnosticsPersistenceFailed{"notification.diagnostics_persistence_failed"};
         inline constexpr Key OpenOverlayHint{"notification.open_overlay_hint"};
     }
 

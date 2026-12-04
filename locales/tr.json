@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Oyun içi ayarlar", "camera_transition": "Kamera geçişi",
     "gameplay": "Oynanış", "cinematics": "Sinematikler", "dialogue": "Diyaloglar",
-    "overlay": "Kaplama", "hotkeys": "Kısayol tuşları", "runtime": "Çalışma durumu",
+    "overlay": "Kaplama", "hotkeys": "Kısayol tuşları", "diagnostics": "Tanılama", "runtime": "Çalışma durumu",
     "camera_integration": "Kamera tümleştirmesi", "camera_state": "Kamera durumu",
     "presentation": "Görüntüleme", "zoom": "Yakınlaştırma", "fov": "FOV",
     "sources": "Kaynaklar", "generation": "Nesil"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Oynanış modu", "cinematic_aspect": "Sinematik en-boy oranı",
     "cinematic_fov": "Sinematik FOV", "dialogue_zoom": "Diyalog yakınlaştırması",
     "overlay_toggle": "Kaplamayı aç/kapat", "language": "Dil", "font_size": "Metin boyutu", "mode": "Mod",
-    "cinematic_framing": "Kadraj", "fov_mode": "FOV modu", "zoom": "Yakınlaştırma"
+    "cinematic_framing": "Kadraj", "fov_mode": "FOV modu", "zoom": "Yakınlaştırma",
+    "diagnostics": "Tanılama"
   },
   "notice": { "mouse_capture": "Bu pencere açıkken fare girişi yakalanır. Fare denetimini oyuna geri vermek için {key} tuşuna veya kaplamayı kapatmak için Esc tuşuna basın." },
   "rebind": { "press_key": "Bir tuşa basın" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "Oynanış düzeltmesi devre dışı.",
     "gameplay_context_unavailable": "Oynanış kamerası bilgileri kullanılamıyor.",
     "horplus_waiting": "HorPlus etkinleşmeden önce oynanış kamera verileri bekleniyor.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus, oynanış FOV değerini gerçek zamanlı ayarlar.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "Oyunun yerel kamera ayarı etkin.",
     "cinematic_incomplete": "Sinematik durumu henüz kullanılamıyor.",
     "cinematic_unavailable": "Sinematik kamera tümleştirmesi kullanılamıyor.", "cinematic_disabled": "Sinematik düzeltmeleri kapalı; oyunun doğal kamera çıktısı kullanılıyor.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "Diyalog kamerası oynanışa dönüyor.",
     "dialogue_recovery_waiting": "Kamera kurtarıldıktan sonra diyalog işleme yeniden kullanılabilir olacak.",
     "dialogue_state_unknown": "Diyalog kamerasının durumu bilinmiyor.",
-    "runtime_unavailable": "Çalışma durumu kullanılamıyor."
+    "runtime_unavailable": "Çalışma durumu kullanılamıyor.",
+    "diagnostics_disabled": "Tanılama kapalı.",
+    "diagnostics_active": "Ayrıntılı tanılama bu oyun oturumunda etkin.",
+    "diagnostics_enable_after_restart": "Tanılama oyun yeniden başlatıldıktan sonra etkinleştirilecek.",
+    "diagnostics_disable_after_restart": "Tanılama oyun yeniden başlatıldıktan sonra devre dışı bırakılacak.",
+    "diagnostics_runtime_unavailable": "Tanılama istendi ancak başlatma tamamlanmadı veya kullanılamıyor. Günlüğü kontrol edin."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Sorun analizi ve teknik destek için ayrıntılı tanılama günlüğünü etkinleştirir. Değişiklikler oyun yeniden başlatıldıktan sonra uygulanır."},
     "gameplay": {
       "enabled": "Seçilen oynanış düzeltmesini etkinleştirir.",
       "disabled": "Oynanış düzeltmelerini durdurur. Yerel kamera yeniden hesaplamasının sonucu, oyun yeniden başlatılana veya kayıt tekrar yüklenene kadar kalabilir.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} zaten {setting} için atanmış",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Katman arayüzünü açmak için {key} tuşuna basın",
-    "persistence_failed": "Değişiklik etkin ancak kaydedilmedi. Oyun yeniden başlatıldığında önceki değer geri yüklenecek."
+    "persistence_failed": "Değişiklik etkin ancak kaydedilmedi. Oyun yeniden başlatıldığında önceki değer geri yüklenecek.",
+    "diagnostics_persistence_failed": "Diagnostics.Enabled kaydedilemedi. Geçerli oturum değişmez; yeniden deneyin veya yeniden başlatmadan önce INI dosyasını düzenleyin."
   }
 }

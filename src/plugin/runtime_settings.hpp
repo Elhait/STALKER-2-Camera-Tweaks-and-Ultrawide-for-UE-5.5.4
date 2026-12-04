@@ -30,6 +30,11 @@ namespace plugin
         bool overlayLocaleAutoSynchronized{};
         int overlayFontSize{config::OverlayFontSizeDefault};
         bool hotkeysEnabled{};
+        // Persisted value and immutable current-session state are intentionally
+        // separate: Diagnostics.Enabled takes effect only on next startup.
+        bool diagnosticsEnabled{};
+        bool diagnosticsRuntimeEnabled{};
+        bool diagnosticsRuntimeAvailable{};
         int overlayToggleKey{config::DefaultHotkeyKey(config::HotkeyBindingId::OverlayToggle)};
         int gameplayCycleKey{config::DefaultHotkeyKey(config::HotkeyBindingId::GameplayMode)};
         int cinematicCycleKey{config::DefaultHotkeyKey(config::HotkeyBindingId::CinematicAspect)};
@@ -168,6 +173,7 @@ namespace plugin
         CinematicFovCycleKey,
         DialogueCycleKey,
         OverlayToggleKey,
+        DiagnosticsEnabled,
     };
 
     using RuntimeSettingValue = std::variant<
@@ -207,6 +213,8 @@ namespace plugin
         { return {RuntimeSettingKind::OverlayFontSize, value}; }
         static RuntimeSettingMutation HotkeysEnabled(bool value)
         { return {RuntimeSettingKind::HotkeysEnabled, value}; }
+        static RuntimeSettingMutation DiagnosticsEnabled(bool value)
+        { return {RuntimeSettingKind::DiagnosticsEnabled, value}; }
         static RuntimeSettingMutation GameplayHotkey(int value)
         { return {RuntimeSettingKind::GameplayCycleKey, value}; }
         static RuntimeSettingMutation CinematicAspectHotkey(int value)
@@ -255,6 +263,7 @@ namespace plugin
         CinematicFov,
         DialogueZoom,
         OverlayToggle,
+        Diagnostics,
         AnotherSetting,
     };
 
@@ -340,6 +349,8 @@ namespace plugin
                 (mutation.kind == RuntimeSettingKind::OverlayFontSize &&
                     std::holds_alternative<int>(mutation.value)) ||
                 (mutation.kind == RuntimeSettingKind::HotkeysEnabled &&
+                    std::holds_alternative<bool>(mutation.value)) ||
+                (mutation.kind == RuntimeSettingKind::DiagnosticsEnabled &&
                     std::holds_alternative<bool>(mutation.value)) ||
                 ((mutation.kind == RuntimeSettingKind::GameplayCycleKey ||
                     mutation.kind == RuntimeSettingKind::CinematicCycleKey ||

@@ -451,7 +451,7 @@ $keyboardFocusLifecycle = $inputStateHeader -match 'NativeKeyboardMessage,\s*Foc
     $inputStateSource -match 'events_\[1\] = \{InputEventKind::Focus, 0, FALSE\}' -and
     $renderer -match 'io\.AddFocusEvent\(false\)' -and
     $renderer -match 'case InputEventKind::Focus:' -and
-    $compositionRuntime -match 'input\.SetFocused\(false\)' -and
+    $compositionRuntime -match 'ReconcileInputAfterNativeTransition\([\s\S]*?HasNativeInputFocus\(window\)[\s\S]*?input\.SetFocused\(focused\)' -and
     $inputHarness -match 'ownership_transition_resets_pointer_and_keyboard_focus_on_presenter_thread'
 $inputOwnerBoundary = $compositionRuntime -match 'bridge\.PushRelativeMouseMotion' -and
     $compositionRuntime -match 'GetInputEventBridge\(\)\.PushKeyboardMessage' -and

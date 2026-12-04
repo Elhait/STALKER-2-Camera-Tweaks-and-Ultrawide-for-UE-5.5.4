@@ -1,0 +1,55 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="616" viewBox="27 19 1146 616" role="img" aria-labelledby="title desc">
+<title id="title">Різні нативні кути, одна оптична формула</title>
+<desc id="desc">GAMEPLAY HORPLUS. Умовний приклад для 3440 × 1440. FOV — у градусах, час — в умовних кроках.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="682" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">GAMEPLAY HORPLUS</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Різні нативні кути, одна оптична формула</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Умовний приклад для 3440 × 1440. FOV — у градусах, час — в умовних кроках.</text>
+<rect x="48" y="181" width="1104" height="352" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<polyline points="133,231 133,473 1109,473" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-004" x="124" y="211" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="18">FOV</text>
+
+<text id="label-005" x="1060" y="507" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Час</text>
+
+<polyline points="133.0,311.67 272.43,311.67 411.86,378.89 551.29,378.89 690.71,311.67 830.14,440.73 969.57,440.73 1109.0,311.67" fill="none" stroke="#8496A3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<polyline points="133.0,266.8 272.43,266.8 411.86,335.51 551.29,335.51 690.71,266.8 830.14,406.93 969.57,406.93 1109.0,266.8" fill="none" stroke="#8BE5B0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-006" x="157.4" y="252.78" fill="#8BE5B0" font-weight="600" text-anchor="start" font-size="20">Вільний огляд 90°</text>
+
+<text id="label-007" x="435.56" y="368.94" fill="#79C7FF" font-weight="600" text-anchor="start" font-size="20">Приціл 65°</text>
+
+<text id="label-008" x="845.48" y="383.46" fill="#79C7FF" font-weight="600" text-anchor="start" font-size="20">Бінокль 42°</text>
+
+<polyline points="133.0,473 133.0,480" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-009" x="137.0" y="504" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">0</text>
+
+<polyline points="411.85714285714283,473 411.85714285714283,480" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-010" x="415.85714285714283" y="504" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">2</text>
+
+<polyline points="690.7142857142857,473 690.7142857142857,480" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-011" x="694.7142857142857" y="504" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">4</text>
+
+<polyline points="969.5714285714286,473 969.5714285714286,480" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-012" x="973.5714285714286" y="504" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="18">6</text>
+
+<text id="label-013" x="124" y="477" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="16">30°</text>
+
+<text id="label-014" x="124" y="396.333" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="16">60°</text>
+
+<text id="label-015" x="124" y="315.667" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="16">90°</text>
+
+<text id="label-016" x="124" y="235" fill="#B5C7D3" font-weight="400" text-anchor="end" font-size="16">120°</text>
+
+<polyline points="48,555 1152,555" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-017" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="582" font-size="20" aria-label="Пунктир — нативний FOV. Зелена лінія — результат HorPlus. Приціл і бінокль зберігають своє наближення, а після виходу відновлюється вільний огляд."><tspan x="48" y="582">Пунктир — нативний FOV. Зелена лінія — результат HorPlus. Приціл і бінокль зберігають своє наближення, а після</tspan> <tspan x="48" y="610">виходу відновлюється вільний огляд.</tspan></text>
+</g>
+</svg>

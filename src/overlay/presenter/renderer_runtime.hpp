@@ -74,7 +74,8 @@ namespace overlay
         }
         bool InputPresentationReady() const noexcept
         {
-            return ready() && visible() && menuFrameAdmission_.ready() && visualAttached_ &&
+            return ready() && inputBindingReady_ && visible() &&
+                menuFrameAdmission_.ready() && visualAttached_ &&
                 overlayWindowVisible_ && hostActive_ && !hostMinimized_ &&
                 overlayWindow_ && IsWindowVisible(overlayWindow_) && DisplayWindowAboveHost();
         }

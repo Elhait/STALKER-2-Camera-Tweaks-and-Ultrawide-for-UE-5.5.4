@@ -1,0 +1,69 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="580" viewBox="27 19 1146 580" role="img" aria-labelledby="title desc">
+<title id="title">FOV змінився, камера залишилася тією самою</title>
+<desc id="desc">V4.0.1 · GAMEPLAY RECOVERY. Приклад: гравець змінив нативний Gameplay FOV із 90° на 100° між діалогами.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="618" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">V4.0.1 · ПОВЕРНЕННЯ ДО ГРИ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">FOV змінився, камера залишилася тією самою</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Приклад: між діалогами гравець змінив кут огляду в налаштуваннях із 90° на 100°.</text>
+<text id="label-004" x="48" y="198" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">До виправлення</text>
+
+<rect x="48.0" y="216" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="244.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Початковий кут гри</text>
+
+<text id="label-006" x="224.66666666666666" y="271.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">90°</text>
+
+<polyline points="404.3333333333333,251.0 420.3333333333333,251.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,246.0 420.3333333333333,251.0 412.3333333333333,256.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="216" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-007" x="600.0" y="244.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Після діалогу</text>
+
+<text id="label-008" x="600.0" y="271.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">гра повертається до 100°</text>
+
+<polyline points="779.6666666666666,251.0 795.6666666666666,251.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,246.0 795.6666666666666,251.0 787.6666666666666,256.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="216" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-009" x="975.3333333333333" y="244.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Мод чекає</text>
+
+<text id="label-010" x="975.3333333333333" y="271.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">на старі 90°</text>
+
+<text id="label-011" x="48" y="351" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Після виправлення</text>
+
+<rect x="48.0" y="369" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-012" x="224.66666666666666" y="397.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Та сама ігрова камера</text>
+
+<text id="label-013" x="224.66666666666666" y="424.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">новий кут — 100°</text>
+
+<polyline points="404.3333333333333,404.0 420.3333333333333,404.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,399.0 420.3333333333333,404.0 412.3333333333333,409.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="369" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-014" x="600.0" y="397.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Гра підтверджує</text>
+
+<text id="label-015" x="600.0" y="424.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">новий кут цієї камери</text>
+
+<polyline points="779.6666666666666,404.0 795.6666666666666,404.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,399.0 795.6666666666666,404.0 787.6666666666666,409.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="369" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-016" x="975.3333333333333" y="397.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Повернення завершено</text>
+
+<text id="label-017" x="975.3333333333333" y="424.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Широкий огляд відновлено</text>
+
+<polyline points="48,547 1152,547" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-018" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="574" font-size="20">Важливо підтвердити, що гра вже повернула керування ігровій камері. Тоді мод застосовує корекцію до нового кута.</text>
+</g>
+</svg>

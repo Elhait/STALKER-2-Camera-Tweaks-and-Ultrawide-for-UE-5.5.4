@@ -5,13 +5,7 @@ tasks. Historical research is archived under [`research/`](../research/).
 
 ## Active tasks
 
-There are currently no active task plans. The reviewed plans were moved to
-[`research/completed/`](../research/completed/),
-[`research/deferred/`](../research/deferred/), or
-[`research/rejected/`](../research/rejected/) according to their outcomes and
-current priority. See the
-[backlog reconciliation report](../research/reports/BACKLOG_RECONCILIATION_2026-10-17.md)
-for the per-file disposition. Nothing was deleted.
+Durable active plans live in [research/plans](../research/plans/). Use the status and current checkpoint in the named task plan. For the earlier backlog disposition, see the [2026-10-17 reconciliation](../research/reports/BACKLOG_RECONCILIATION_2026-10-17.md).
 
 ## Archive
 

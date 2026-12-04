@@ -1,0 +1,55 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="570" viewBox="27 19 1146 570" role="img" aria-labelledby="title desc">
+<title id="title">Коли передати FOV назад Gameplay</title>
+<desc id="desc">CINEMATIC EXIT. Обидві криві показують той самий умовний нативний рух після EXIT.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="638" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">CINEMATIC EXIT</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Коли передати FOV назад Gameplay</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Обидві криві показують той самий умовний нативний рух після EXIT.</text>
+<text id="label-004" x="58" y="200" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">Передчасне повернення</text>
+
+<text id="label-005" x="628" y="200" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Підтверджений спуск</text>
+
+<rect x="48" y="216" width="536" height="278" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<polyline points="133,266 133,434 541,434" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-006" x="67" y="274" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">FOV</text>
+
+<text id="label-007" x="492" y="468" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Час</text>
+
+<polyline points="243.16000000000003,266 243.16000000000003,434" fill="none" stroke="#FFD080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<text id="label-008" x="250.16000000000003" y="467" fill="#FFD080" font-weight="400" text-anchor="start" font-size="20">EXIT</text>
+
+<polyline points="133,306.32 243.16,306.32 296.2,314.72 361.48,339.92 451.24,376.88 541,383.6" fill="none" stroke="#8496A3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<polyline points="133,306.32 243.16,306.32 243.16,383.6 296.2,318.08 361.48,339.92 451.24,376.88 541,383.6" fill="none" stroke="#F08080" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-009" x="271.72" y="398.72" fill="#F08080" font-weight="600" text-anchor="start" font-size="20">Зайвий провал</text>
+
+<rect x="616" y="216" width="536" height="278" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<polyline points="701,266 701,434 1109,434" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-010" x="635" y="274" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">FOV</text>
+
+<text id="label-011" x="1060" y="468" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Час</text>
+
+<polyline points="811.16,266 811.16,434" fill="none" stroke="#FFD080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<text id="label-012" x="818.16" y="467" fill="#FFD080" font-weight="400" text-anchor="start" font-size="20">EXIT</text>
+
+<polyline points="701,306.32 811.16,306.32 864.2,314.72 929.48,339.92 1019.24,376.88 1109,383.6" fill="none" stroke="#8496A3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+<polyline points="701,306.32 811.16,306.32 864.2,306.32 929.48,339.92 1019.24,376.88 1109,383.6" fill="none" stroke="#8BE5B0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-013" x="823.4" y="425.6" fill="#8BE5B0" font-weight="600" text-anchor="start" font-size="20">Зміна FOV + aspect</text>
+
+<circle cx="929.48" cy="339.91999999999996" r="6" fill="#8BE5B0" />
+
+<polyline points="48,511 1152,511" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-014" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="538" font-size="20" aria-label="Пунктир — нативний рух FOV. Зелена точка — узгоджене застосування корекції після підтвердження спуску. Мод не додає власної анімації."><tspan x="48" y="538">Пунктир — нативний рух FOV. Зелена точка — узгоджене застосування корекції після підтвердження спуску. Мод не</tspan> <tspan x="48" y="566">додає власної анімації.</tspan></text>
+</g>
+</svg>

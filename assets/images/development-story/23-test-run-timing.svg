@@ -1,0 +1,35 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="599" viewBox="27 19 1146 599" role="img" aria-labelledby="title desc">
+<title id="title">Повторний прогін став коротшим</title>
+<desc id="desc">V3.1.0 · ТЕСТОВА ІНФРАСТРУКТУРА. Повний набір тестів на тому самому ПК, зі збіркою після прогріву.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="665" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">V3.1.0 · ТЕСТОВА ІНФРАСТРУКТУРА</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Повторний прогін став коротшим</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Повний набір тестів на тому самому ПК, зі збіркою після прогріву.</text>
+<text id="label-004" x="48" y="206" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="22">Попередній одиничний прогін</text>
+
+<rect x="48" y="221" width="759.0785840707965" height="23" rx="6" fill="#8496A3" stroke="none" stroke-width="2" />
+
+<text id="label-005" x="860" y="242" fill="#8496A3" font-weight="700" text-anchor="start" font-size="24">7:31,452</text>
+
+<text id="label-006" x="48" y="295" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="22">Попередня медіана · 2 прогони</text>
+
+<rect x="48" y="310" width="657.8102654867256" height="23" rx="6" fill="#79C7FF" stroke="none" stroke-width="2" />
+
+<text id="label-007" x="860" y="331" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="24">6:31,224</text>
+
+<text id="label-008" x="48" y="384" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="22">Нова медіана · 4 прогони</text>
+
+<rect x="48" y="399" width="200.8350442477876" height="23" rx="6" fill="#8BE5B0" stroke="none" stroke-width="2" />
+
+<text id="label-009" x="860" y="420" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">1:59,444</text>
+
+<text id="label-010" x="48" y="483" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="22">−69,47% / 3,28× проти попередньої медіани</text>
+
+<text id="label-011" x="48" y="519" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="22">−73,54% / 3,78× проти одиничного прогону</text>
+
+<polyline points="48,538 1152,538" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-012" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="565" font-size="20" aria-label="CMake описує граф збірки, Ninja виконує потрібні кроки. Без змін у коді повторна збірка не запускала компіляцію C++ або компонування."><tspan x="48" y="565">CMake описує граф збірки, Ninja виконує потрібні кроки. Без змін у коді повторна збірка не запускала компіляцію</tspan> <tspan x="48" y="593">C++ або компонування.</tspan></text>
+</g>
+</svg>

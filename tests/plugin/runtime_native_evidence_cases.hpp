@@ -369,7 +369,7 @@
             M::CinematicsEnabled(false), M::CinematicAspect(config::CinematicAspectPolicy::Forced16x9),
             M::CinematicFov(config::CinematicFovMode::NativeHorPlus), M::DialogueEnabled(false),
             M::Dialogue(config::DialogueZoomPolicy::Reduced), M::LocaleCode("uk"), M::AutoLocale(true),
-            M::FontSize(18), M::HotkeysEnabled(true), M::GameplayHotkey(VK_F1),
+            M::FontSize(18), M::HotkeysEnabled(true), M::DiagnosticsEnabled(false), M::GameplayHotkey(VK_F1),
             M::CinematicAspectHotkey(VK_F2), M::CinematicFovHotkey(VK_F3),
             M::DialogueHotkey(VK_F4), M::OverlayToggleHotkey(VK_F5)};
         for (const auto& mutation : valid) {
@@ -389,6 +389,41 @@
             settings.gameplayCycleKey == VK_F1 && settings.cinematicCycleKey == VK_F2 &&
             settings.cinematicFovCycleKey == VK_F3 && settings.dialogueCycleKey == VK_F4 && settings.overlayToggleKey == VK_F5,
             "Production readback did not reflect all accepted setting kinds");
+        const bool sessionDiagnosticsEnabled = diagnostics::Enabled();
+        const bool sessionDiagnosticsAvailable = settings.diagnosticsRuntimeAvailable;
+        Check(settings.diagnosticsEnabled == false &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable,
+            "Diagnostics readback did not separate saved value from current session");
+        Check(ApplyRuntimeSetting(M::DiagnosticsEnabled(!settings.diagnosticsEnabled), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable,
+            "Changing Diagnostics setting altered current-session runtime state");
+        Check(ApplyRuntimeSetting(M::DiagnosticsEnabled(false), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && !settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable,
+            "Diagnostics OFF roundtrip did not restore saved value independently");
+        Check(ApplyRuntimeSetting(M::DiagnosticsEnabled(true), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable &&
+            ApplyRuntimeSetting(M::DiagnosticsEnabled(false), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && !settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable,
+            "OFF-to-ON-to-OFF toggle changed current-session diagnostics");
+        Check(ApplyRuntimeSetting(M::DiagnosticsEnabled(true), nullptr).accepted &&
+            ApplyRuntimeSetting(M::DiagnosticsEnabled(false), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && !settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable &&
+            ApplyRuntimeSetting(M::DiagnosticsEnabled(true), nullptr).accepted &&
+            ReadRuntimeSettings(settings, nullptr) && settings.diagnosticsEnabled &&
+            settings.diagnosticsRuntimeEnabled == sessionDiagnosticsEnabled &&
+            settings.diagnosticsRuntimeAvailable == sessionDiagnosticsAvailable,
+            "ON-to-OFF-to-ON toggle changed current-session diagnostics");
         Check(!ApplyRuntimeSetting(M::GameplayHotkey(VK_F5), nullptr).accepted,
             "Conflicting Overlay/camera hotkey accepted");
         // The internal typed compatibility value is still accepted by Apply;
@@ -429,13 +464,13 @@
         WCHAR path[MAX_PATH]{}; Check(GetTempPathW(MAX_PATH, path) != 0, "GetTempPathW");
         g_configPath = std::filesystem::path(path) /
             (L"native-evidence-config-" + std::to_wstring(GetCurrentProcessId()) + L".ini");
-        { std::ofstream file(g_configPath); file << "[Gameplay]\nEnabled = true\nMode = HorPlus\n[Cinematics]\nEnabled = true\nMode = Auto\nFovMode = GameplayHorPlus\n[Dialogue]\nEnabled = true\nMode = Adaptive\n[Overlay]\nLanguage = Auto\nFontSize = 13\nToggleKey = VK_2E\n[Hotkeys]\nEnabled = false\nGameplayCycle = F9\nCinematicCycle = F10\nCinematicFovCycle = F11\nDialogueCycle = F12\n"; Check(bool(file), "Fixture INI write failed"); }
+        { std::ofstream file(g_configPath); file << "[Gameplay]\nEnabled = true\nMode = HorPlus\n[Cinematics]\nEnabled = true\nMode = Auto\nFovMode = GameplayHorPlus\n[Dialogue]\nEnabled = true\nMode = Adaptive\n[Diagnostics]\nEnabled = true\n[Overlay]\nLanguage = Auto\nFontSize = 13\nToggleKey = VK_2E\n[Hotkeys]\nEnabled = false\nGameplayCycle = F9\nCinematicCycle = F10\nCinematicFovCycle = F11\nDialogueCycle = F12\n"; Check(bool(file), "Fixture INI write failed"); }
         using M = plugin::RuntimeSettingMutation;
         const M mutations[] = {M::GameplayEnabled(false), M::Gameplay(config::GameplayMode::RuntimeCombine),
             M::CinematicsEnabled(false), M::CinematicAspect(config::CinematicAspectPolicy::Forced16x9),
             M::CinematicFov(config::CinematicFovMode::NativeHorPlus), M::DialogueEnabled(false),
             M::Dialogue(config::DialogueZoomPolicy::Reduced), M::LocaleCode("uk"), M::AutoLocale(true),
-            M::FontSize(18), M::HotkeysEnabled(true), M::GameplayHotkey(VK_F1), M::CinematicAspectHotkey(VK_F2),
+            M::FontSize(18), M::HotkeysEnabled(true), M::DiagnosticsEnabled(false), M::GameplayHotkey(VK_F1), M::CinematicAspectHotkey(VK_F2),
             M::CinematicFovHotkey(VK_F3), M::DialogueHotkey(VK_F4), M::OverlayToggleHotkey(VK_F5)};
         for (const auto& mutation : mutations)
             Check(PersistRuntimeSetting(mutation, nullptr), "Valid production persistence kind failed");
@@ -449,8 +484,14 @@
             persisted.dialogueZoomPolicy == config::DialogueZoomPolicy::Reduced && persisted.overlayLocaleAuto &&
             persisted.overlayFontSize == 18 && persisted.hotkeysEnabled && persisted.gameplayCycleKey == VK_F1 &&
             persisted.cinematicCycleKey == VK_F2 && persisted.cinematicFovCycleKey == VK_F3 &&
-            persisted.dialogueCycleKey == VK_F4 && persisted.overlayToggleKey == VK_F5,
+            persisted.dialogueCycleKey == VK_F4 && persisted.overlayToggleKey == VK_F5 &&
+            !persisted.diagnosticsEnabled,
             "Production persistence wrote wrong sections/keys/values");
+        Check(PersistRuntimeSetting(M::DiagnosticsEnabled(true), nullptr) &&
+            config::LoadFeatureConfig(g_configPath, persisted,
+                [](const std::filesystem::path&) { return true; }, [](std::string) {}) &&
+            persisted.diagnosticsEnabled,
+            "Diagnostics.Enabled persists and is applied on next config initialization");
         Check(!PersistRuntimeSetting(M::Dialogue(config::DialogueZoomPolicy::Native), nullptr),
             "Native compatibility policy persisted as user-selectable value");
         Check(!g_cameraCorrectionGate.IsHeldByCurrentThread(), "Persistence retained correction gate");
@@ -541,12 +582,18 @@
             "Repeated empty reset resurrected readiness");
     }
 
-    void EvidenceThrowingCallback(SafetyHookContext&) { throw std::runtime_error("fixture exception"); }
+    void EvidenceThrowingCallback(SafetyHookContext&) { SetLastError(111); throw std::runtime_error("fixture exception"); }
+    void EvidenceLastErrorCallback(SafetyHookContext&) { SetLastError(222); }
 
     void EvidenceExceptionBoundary() {
         Memory source, output; Setup(source);
         auto context = Context(source, output); const auto before = context;
+        SetLastError(1234);
+        SafeMidHookEntry<&EvidenceLastErrorCallback>(context);
+        Check(GetLastError() == 1234, "native hook must preserve LastError after callback");
+        SetLastError(1234);
         SafeMidHookEntry<&EvidenceThrowingCallback>(context);
+        Check(GetLastError() == 1234, "native hook must preserve LastError after callback exception");
         UnchangedContext(before, context);
         // Exercises the production exception wrapper, not an exception injected
         // into a real camera callback or generated native trampoline.

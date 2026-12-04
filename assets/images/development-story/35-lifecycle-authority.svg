@@ -1,0 +1,81 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="785" viewBox="27 19 1146 785" role="img" aria-labelledby="title desc">
+<title id="title">Одне рішення про стан камери</title>
+<desc id="desc">LIFECYCLE AUTHORITY. Під час переходу катсцена, діалог та ігрова камера мають узгодити, чия корекція діє.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="851" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">LIFECYCLE AUTHORITY</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Одне рішення про стан камери</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Під час переходу катсцена, діалог та ігрова камера мають узгодити, чия корекція діє.</text>
+<rect x="48" y="178" width="536" height="520" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-004" x="73" y="224" fill="#FFD080" font-weight="700" text-anchor="start" font-size="24">Раніше · окремі рішення</text>
+
+<rect x="616" y="178" width="536" height="520" rx="16" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-005" x="641" y="224" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Після · спільне рішення</text>
+
+<rect x="73" y="257" width="374" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-006" x="260.0" y="285.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Катсцена</text>
+
+<text id="label-007" x="260.0" y="311.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Перехід уже закінчився</text>
+
+<polyline points="454,292 539,292 539,441 316,441 316,454" fill="none" stroke="#F08080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="321,447 316,454 311,447" fill="none" stroke="#F08080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="73" y="351" width="374" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-008" x="260.0" y="379.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Ігрова камера</text>
+
+<text id="label-009" x="260.0" y="405.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Чекає завершення переходу</text>
+
+<polyline points="454,386 539,386" fill="none" stroke="#F08080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="74" y="462" width="484" height="86" rx="10" fill="#26323B" stroke="#F08080" stroke-width="2" />
+
+<text id="label-010" x="316.0" y="498.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Стан не узгоджено</text>
+
+<text id="label-011" x="316.0" y="524.8" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Камера може втратити корекцію</text>
+
+<text id="label-012" x="75" y="605" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20" aria-label="Кожна частина вирішує окремо, чи вже можна застосувати корекцію."><tspan x="75" y="605">Кожна частина вирішує окремо, чи вже можна</tspan> <tspan x="75" y="633">застосувати корекцію.</tspan></text>
+
+<rect x="642" y="252" width="484" height="64" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-014" x="884.0" y="291.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Події катсцени, діалогу й гри</text>
+
+<polyline points="884,321 884,355" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="889.0,347.0 884,355 879.0,347.0" fill="none" stroke="#79C7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="642" y="362" width="484" height="93" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-015" x="884.0" y="402.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Lifecycle Authority</text>
+
+<text id="label-016" x="884.0" y="429.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Узгоджує, яка камера зараз керує видом</text>
+
+<polyline points="884,461 884,499 759,499 759,529" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="764,522 759,529 754,522" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="884,499 1009.5,499 1009.5,529" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="1014.5,522 1009.5,529 1004.5,522" fill="none" stroke="#8BE5B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="642" y="537" width="234" height="91" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-017" x="759.0" y="576.46" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Корекції FOV</text>
+
+<text id="label-018" x="759.0" y="601.46" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">окремі алгоритми</text>
+
+<rect x="893" y="537" width="233" height="91" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-019" x="1009.5" y="576.46" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Overlay</text>
+
+<text id="label-020" x="1009.5" y="601.46" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">показує стан</text>
+
+<polyline points="48,724 1152,724" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-021" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="751" font-size="20" aria-label="Правила обчислення кута лишаються окремими. Корекції та Overlay спираються на одне рішення про поточну камеру."><tspan x="48" y="751">Правила обчислення кута лишаються окремими. Корекції та Overlay спираються на одне рішення про поточну</tspan> <tspan x="48" y="779">камеру.</tspan></text>
+</g>
+</svg>

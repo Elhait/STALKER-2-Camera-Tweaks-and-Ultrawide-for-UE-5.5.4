@@ -3,6 +3,9 @@
 #include "../localization/game_language_reader.hpp"
 #include "../input/input_state.hpp"
 #include "../input/game_thread_subclass.hpp"
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+#include "../../../tests/overlay/production_wndproc_test_seam.hpp"
+#endif
 #include "../optional_overlay_boundary.hpp"
 #include "../presenter/presenter_runtime_policy.hpp"
 #include "../presentation/presentation_contracts.hpp"
@@ -15,7 +18,8 @@
 #include "../../plugin/runtime.hpp"
 #include "../../config/feature_config.hpp"
 #include "../../platform/win32/window.hpp"
-#include "../../platform/win32/native_log_file.hpp"
+#include "../../platform/win32/native_log_sink.hpp"
+#include <spdlog/logger.h>
 #include "../../platform/process_lifetime.hpp"
 
 #include <algorithm>
@@ -27,6 +31,7 @@
 #include <limits>
 #include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -35,6 +40,8 @@ namespace
     constexpr UINT FrameClockMessage = WM_APP + 0x5A3;
     constexpr UINT FrameClockUnavailableMessage = WM_APP + 0x5A4;
     constexpr UINT InstallInputBindingMessage = WM_APP + 0x5A5;
+    constexpr UINT ReleaseInputCursorMessage = WM_APP + 0x5A6;
+    constexpr UINT RetireInputBindingMessage = WM_APP + 0x5A7;
     constexpr UINT_PTR RenderTimerSeed = 0x5A3;
     constexpr UINT FallbackAnimationIntervalMs = 16;
     constexpr DWORD OwnerHeartbeatIntervalMs = 250;
@@ -59,12 +66,9 @@ namespace
     }
     struct OverlayLogState
     {
-        std::mutex mutex;
-        platform::win32::NativeLogFile file;
+        std::atomic<std::shared_ptr<spdlog::logger>> logger;
     };
     platform::ProcessLifetime<OverlayLogState> g_logStorage;
-    auto& g_log = g_logStorage.get().file;
-    auto& g_logMutex = g_logStorage.get().mutex;
     HMODULE g_module{};
     DWORD g_processId{};
     std::atomic<DWORD> g_uiThreadId{};
@@ -90,14 +94,44 @@ namespace
     HWINEVENTHOOK g_windowEvents{};
     HWINEVENTHOOK g_locationEvents{};
     std::atomic<HWND> g_inputWindow{};
+    enum class PressRoute : std::uint8_t { Unseen, Native, Overlay, RetiredOverlay };
+
+    struct KeyPress
+    {
+        PressRoute route{};
+        UINT scanCode{};
+    };
+
     struct InputWindowBinding
     {
         HWND window{};
         std::atomic<WNDPROC> original{};
         std::uint64_t generation{};
-        enum class InstallState { Pending, Installing, Installed, Failed };
-        std::atomic<InstallState> installState{InstallState::Pending};
+        overlay::InputSubclassInstall install;
+        overlay::NativeFocusTransition transition;
+        std::atomic<std::uint64_t> admittedTransition{};
+        std::atomic<std::uint64_t> inputEpoch{1};
+        std::atomic<bool> destroying{};
+        overlay::NativeCursorChange cursorChange{};
+        std::atomic<bool> cursorReleasePosted{};
+        std::atomic<WPARAM> pendingCloseKey{};
+        std::uint64_t trackedInputEpoch{1}; // HWND thread only
+        std::uint64_t cursorRevision{};
+        bool returningCursor{};
+        std::array<PressRoute, 5> mousePresses{};
+        std::array<KeyPress, 256> keyPresses{};
+        bool nativeInstalled{}; // HWND thread only
     };
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+    struct InputWindowProcTestSlot
+    {
+        InputWindowBinding binding;
+        bool used{};
+    };
+    std::array<InputWindowProcTestSlot, 2> g_inputWindowProcTestSlots{};
+    overlay::test::NativeInputFixture* g_nativeInputFixture{};
+    overlay::Renderer g_inputFixtureRenderer;
+#endif
     constexpr std::size_t InputWindowBindingCapacity = 64;
     overlay::StableRecordPool<InputWindowBinding, InputWindowBindingCapacity>
         g_inputWindowBindings;
@@ -108,6 +142,7 @@ namespace
     std::atomic<InputWindowBinding*> g_pendingInputBinding{};
     HHOOK g_bindingInstallHook{}; // owner-thread handle; callback uses CallNextHookEx(nullptr)
     std::atomic<std::uint64_t> g_nextInputBindingGeneration{1};
+    std::atomic<unsigned> g_installedInputBindings{};
     overlay::InputCallbackAdmissionGate g_inputCallbackAdmission;
     HANDLE g_terminalWakeEvent{};
     HANDLE g_callbackDrainEvent{};
@@ -196,12 +231,26 @@ namespace
         }
     }
 
+    void RevokeOverlayInput(bool restoreCursor = true) noexcept
+    {
+        auto* binding = g_currentInputBinding.load(std::memory_order_acquire);
+        if (g_overlayInputReady.exchange(false, std::memory_order_acq_rel) && binding)
+            binding->inputEpoch.fetch_add(1, std::memory_order_acq_rel);
+        g_ownerHeartbeat.Reset();
+        overlay::GetInputEventBridge().TryDeactivate();
+        if (restoreCursor) {
+            if (binding && binding->cursorChange.Pending() &&
+                !binding->cursorReleasePosted.exchange(true, std::memory_order_acq_rel) &&
+                !PostMessageW(binding->window, ReleaseInputCursorMessage,
+                    static_cast<WPARAM>(binding->generation), 0))
+                binding->cursorReleasePosted.store(false, std::memory_order_release);
+        }
+    }
+
     void RequestOverlayTerminal() noexcept
     {
-        g_overlayInputReady.store(false, std::memory_order_release);
-        g_ownerHeartbeat.Reset();
-        overlay::CloseInputAdmission(g_inputCallbackAdmission,
-            overlay::GetInputEventBridge());
+        g_inputCallbackAdmission.Close();
+        RevokeOverlayInput();
         if (g_callbackDrainEvent &&
             g_inputCallbackAdmission.inFlight() == 0)
             SetEvent(g_callbackDrainEvent);
@@ -223,7 +272,8 @@ namespace
     bool EnqueueOwnerInputCommand(InputWindowBinding* binding, HWND window,
         UINT message, WPARAM wParam, LPARAM lParam,
         bool finishAfterContinuation = false,
-        bool rebindModifierDown = false) noexcept;
+        bool rebindModifierDown = false, std::uint64_t transitionSequence = 0,
+        std::uint64_t inputEpoch = 0) noexcept;
 
     using WaitForCompositorClockFunction = DWORD(WINAPI*)(UINT,
         const HANDLE*, DWORD);
@@ -338,27 +388,10 @@ namespace
         }
     }
 
-    WNDPROC OriginalWindowProc(HWND window) noexcept
-    {
-        auto* binding = static_cast<InputWindowBinding*>(
-            GetPropW(window, InputBindingProperty));
-        return binding ? binding->original.load(std::memory_order_acquire)
-            : nullptr;
-    }
-
-    void ForgetInputWindow(HWND window) noexcept
-    {
-        auto* binding = static_cast<InputWindowBinding*>(
-            GetPropW(window, InputBindingProperty));
-        if (binding) RemovePropW(window, InputBindingProperty);
-    }
-
     void WriteLog(const std::string& message)
     {
-        std::scoped_lock lock{g_logMutex};
-        if (g_log.isOpen()) {
-            g_log.Write(message + "\r\n");
-        }
+        auto logger = g_logStorage.get().logger.load();
+        if (logger) logger->info("{}", message);
     }
 
     void Log(const std::string& message) noexcept
@@ -374,8 +407,7 @@ namespace
     void CloseLog() noexcept
     {
         try {
-            std::scoped_lock lock{g_logMutex};
-            g_log.Close();
+            g_logStorage.get().logger.store({});
         } catch (...) {}
     }
 
@@ -390,9 +422,12 @@ namespace
         const auto separator = logPath.find_last_of(L"\\/");
         if (separator != std::wstring::npos) logPath.resize(separator + 1);
         logPath += L"STALKER2CameraTweaksOverlay.log";
-        std::scoped_lock lock{g_logMutex};
-        if (g_log.Open(logPath.c_str(), true))
-            g_log.Write("OVERLAY_SESSION pid=" + std::to_string(GetCurrentProcessId()) + "\r\n");
+        auto logger = std::make_shared<spdlog::logger>("overlay",
+            std::make_shared<platform::win32::NativeLogSink>(logPath.c_str()));
+        logger->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [pid=" +
+            std::to_string(GetCurrentProcessId()) + " source=overlay] %v");
+        g_logStorage.get().logger.store(logger);
+        logger->info("OVERLAY_SESSION pid={}", GetCurrentProcessId());
         } catch (...) {
             CloseLog();
         }
@@ -636,6 +671,13 @@ namespace
         LONG objectId, LONG childId, DWORD, DWORD)
     {
         if (objectId != OBJID_WINDOW || childId != CHILDID_SELF || !window) return;
+        auto* pending = g_pendingInputBinding.load(std::memory_order_acquire);
+        if (event == EVENT_OBJECT_DESTROY && pending && pending->window == window) {
+            // The HWND may already be invalid when an out-of-context event arrives.
+            pending->install.TryCancel();
+            RequestPresenterRefresh(window, event);
+            return;
+        }
         DWORD ownerProcess{};
         GetWindowThreadProcessId(window, &ownerProcess);
         if (ownerProcess != g_processId ||
@@ -656,6 +698,45 @@ namespace
         return message == WM_KEYDOWN || message == WM_KEYUP ||
             message == WM_SYSKEYDOWN || message == WM_SYSKEYUP ||
             message == WM_CHAR || message == WM_SYSCHAR;
+    }
+
+    UINT KeyScanCode(LPARAM lParam) noexcept
+    {
+        return (static_cast<ULONG_PTR>(lParam) >> 16) & 0x1ffu;
+    }
+
+    PressRoute* MousePressRoute(InputWindowBinding& binding, UINT message,
+        WPARAM wParam) noexcept
+    {
+        auto& presses = binding.mousePresses;
+        switch (message) {
+        case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK: return &presses[0];
+        case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: return &presses[1];
+        case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MBUTTONDBLCLK: return &presses[2];
+        case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
+            if (HIWORD(wParam) == XBUTTON1) return &presses[3];
+            if (HIWORD(wParam) == XBUTTON2) return &presses[4];
+            return nullptr;
+        default: return nullptr;
+        }
+    }
+
+    bool RouteMouseInput(InputWindowBinding& binding, UINT message,
+        WPARAM wParam, LPARAM lParam, bool admitted) noexcept;
+
+    bool BelongsToOverlay(PressRoute route) noexcept
+    {
+        return route == PressRoute::Overlay || route == PressRoute::RetiredOverlay;
+    }
+
+    void RetireRevokedPresses(InputWindowBinding& binding, std::uint64_t epoch) noexcept
+    {
+        if (binding.trackedInputEpoch == epoch) return;
+        binding.trackedInputEpoch = epoch;
+        for (auto& route : binding.mousePresses)
+            if (route == PressRoute::Overlay) route = PressRoute::RetiredOverlay;
+        for (auto& key : binding.keyPresses)
+            if (key.route == PressRoute::Overlay) key.route = PressRoute::RetiredOverlay;
     }
 
     bool QueueOverlayMouseInput(HWND window, UINT message,
@@ -692,12 +773,24 @@ namespace
         case WM_INPUT: {
             RAWINPUT raw{};
             UINT bytes = sizeof(raw);
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+            const UINT copied = g_nativeInputFixture && g_nativeInputFixture->rawInput &&
+                lParam == reinterpret_cast<LPARAM>(g_nativeInputFixture->rawInput)
+                ? (raw = *g_nativeInputFixture->rawInput, sizeof(raw))
+                : GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT,
+                    &raw, &bytes, sizeof(RAWINPUTHEADER));
+#else
             const UINT copied = GetRawInputData(
                 reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT,
                 &raw, &bytes, sizeof(RAWINPUTHEADER));
+#endif
             if (copied != sizeof(RAWINPUT) || raw.header.dwType != RIM_TYPEMOUSE)
                 return false;
-            if (raw.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) return false;
+            // This HRAWINPUT is indivisible at the WndProc boundary. Leave packets
+            // with button/wheel or device-specific data intact for the native owner.
+            if ((raw.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) ||
+                raw.data.mouse.usButtonFlags || raw.data.mouse.ulRawButtons)
+                return false;
             if (!bridge.PushRelativeMouseMotion(raw.data.mouse.lLastX,
                     raw.data.mouse.lLastY)) return false;
             RequestOverlayRedraw();
@@ -709,21 +802,79 @@ namespace
         }
     }
 
-    bool ActivateOverlayInput(HWND window) noexcept
+    bool RouteMouseInput(InputWindowBinding& binding, UINT message,
+        WPARAM wParam, LPARAM lParam, bool admitted) noexcept
     {
-        if (!overlay::GetInputState().ShouldOwnInput()) return false;
-        auto& bridge = overlay::GetInputEventBridge();
-        if (bridge.active()) return true;
-        POINT position{};
-        if (!GetCursorPos(&position) || !ScreenToClient(window, &position))
-            position = {};
-        // This runs on the presenter's PMv2 owner thread, so ScreenToClient
-        // yields the physical client-pixel coordinate used by the surface.
-        if (!bridge.TryActivate(position.x, position.y)) return false;
-        RequestOverlayRedraw();
-        Log("OVERLAY_INPUT_OWNERSHIP=OVERLAY_ACTIVE source=game_hwnd_bridge");
-        SetCursor(nullptr);
-        return true;
+        auto* route = MousePressRoute(binding, message, wParam);
+        const bool release = message == WM_LBUTTONUP || message == WM_RBUTTONUP ||
+            message == WM_MBUTTONUP || message == WM_XBUTTONUP;
+        if (release && route) {
+            const auto previous = std::exchange(*route, PressRoute::Unseen);
+            if (previous == PressRoute::Overlay && admitted)
+                QueueOverlayMouseInput(binding.window, message, wParam, lParam);
+            return BelongsToOverlay(previous);
+        }
+
+        // A game drag keeps receiving motion even when a menu frame becomes ready.
+        const bool nativeGesture = std::ranges::find(binding.mousePresses,
+            PressRoute::Native) != binding.mousePresses.end();
+        const bool captured = !nativeGesture && admitted &&
+            QueueOverlayMouseInput(binding.window, message, wParam, lParam);
+        if (route) *route = captured ? PressRoute::Overlay : PressRoute::Native;
+        return captured;
+    }
+
+    bool HasNativeInputFocus(HWND window) noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return g_nativeInputFixture->focusedWindow == window;
+#endif
+        GUITHREADINFO info{};
+        info.cbSize = sizeof(info);
+        const DWORD thread = GetWindowThreadProcessId(window, nullptr);
+        return GetForegroundWindow() == window && thread &&
+            GetGUIThreadInfo(thread, &info) &&
+            (info.hwndFocus == window || IsChild(window, info.hwndFocus));
+    }
+
+    bool InputPresentationReady(const overlay::Renderer* renderer, HWND window) noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return g_nativeInputFixture->presentationReady;
+#endif
+        return renderer && renderer->OwnsWindow(window) && renderer->InputPresentationReady();
+    }
+
+    HWND CursorWindowAt(POINT point) noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return g_nativeInputFixture->cursorWindow;
+#endif
+        return WindowFromPoint(point);
+    }
+
+    HCURSOR InputCursor() noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return g_nativeInputFixture->cursor;
+#endif
+        return GetCursor();
+    }
+
+    HCURSOR HideInputCursor() noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return std::exchange(g_nativeInputFixture->cursor, nullptr);
+#endif
+        return SetCursor(nullptr);
+    }
+
+    bool IsInputForeground(HWND window) noexcept
+    {
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+        if (g_nativeInputFixture) return g_nativeInputFixture->focusedWindow == window;
+#endif
+        return GetForegroundWindow() == window;
     }
 
     bool ReconcileOverlayInputReadiness() noexcept
@@ -732,27 +883,64 @@ namespace
         auto& input = overlay::GetInputState();
         auto* renderer = g_renderer.load(std::memory_order_acquire);
         const HWND window = g_inputWindow.load(std::memory_order_acquire);
-        const bool ready = renderer && window && input.ShouldOwnInput() &&
-            renderer->OwnsWindow(window) && renderer->InputPresentationReady();
+        auto* binding = g_currentInputBinding.load(std::memory_order_acquire);
+        const auto sequence = binding ? binding->transition.Latest() : 0;
+        const bool ready = renderer && binding && window && binding->window == window &&
+            input.ShouldOwnInput() && binding->transition.Ready(sequence) &&
+            !binding->destroying.load(std::memory_order_acquire) &&
+            !g_presenterRefreshPending.pending() &&
+            !binding->pendingCloseKey.load(std::memory_order_acquire) &&
+            HasNativeInputFocus(window) &&
+            InputPresentationReady(renderer, window);
         if (!ready) {
-            g_overlayInputReady.store(false, std::memory_order_release);
-            g_ownerHeartbeat.Reset();
-            overlay::GetInputEventBridge().TryDeactivate();
+            RevokeOverlayInput();
             return false;
         }
-        if (!ActivateOverlayInput(window)) {
-            g_overlayInputReady.store(false, std::memory_order_release);
-            g_ownerHeartbeat.Reset();
+        auto& bridge = overlay::GetInputEventBridge();
+        if (!bridge.active()) {
+            POINT position{};
+            if (!GetCursorPos(&position) || !ScreenToClient(window, &position))
+                position = {};
+            if (!bridge.TryActivate(position.x, position.y)) {
+                RevokeOverlayInput();
+                return false;
+            }
+            RequestOverlayRedraw();
+            if (diagnostics::Enabled())
+                Log("OVERLAY_INPUT_OWNERSHIP=OVERLAY_ACTIVE source=game_hwnd_bridge");
+        }
+        if (!binding->transition.Ready(sequence) ||
+            !input.ShouldOwnInput() || g_presenterRefreshPending.pending() ||
+            binding->destroying.load(std::memory_order_acquire) ||
+            binding->pendingCloseKey.load(std::memory_order_acquire) ||
+            g_inputCallbackAdmission.closed() ||
+            g_currentInputBinding.load(std::memory_order_acquire) != binding) {
+            RevokeOverlayInput();
             return false;
         }
         g_ownerHeartbeat.Publish(GetTickCount64());
+        binding->admittedTransition.store(sequence, std::memory_order_release);
         g_overlayInputReady.store(true, std::memory_order_release);
         return true;
     }
 
-    bool OverlayOwnerResponsiveForInput() noexcept
+    bool OverlayOwnerResponsiveForInput(const InputWindowBinding& binding) noexcept
     {
-        if (!g_overlayInputReady.load(std::memory_order_acquire)) return false;
+        if (!g_overlayInputReady.load(std::memory_order_acquire) ||
+            binding.pendingCloseKey.load(std::memory_order_acquire) ||
+            !binding.transition.Ready(binding.admittedTransition.load(std::memory_order_acquire)) ||
+            binding.destroying.load(std::memory_order_acquire) ||
+            g_presenterRefreshPending.pending() || !IsInputForeground(binding.window) ||
+            !overlay::GetInputEventBridge().active() || g_inputCallbackAdmission.closed() ||
+            g_currentInputBinding.load(std::memory_order_acquire) != &binding)
+            return false;
+        const HWND focusedWindow =
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+            g_nativeInputFixture ? g_nativeInputFixture->focusedWindow :
+#endif
+            GetFocus();
+        if (focusedWindow != binding.window && !IsChild(binding.window, focusedWindow))
+            return false;
         if (g_ownerHeartbeat.IsFresh(GetTickCount64(),
                 OwnerHeartbeatMaximumAgeMs))
             return true;
@@ -760,41 +948,27 @@ namespace
         return false;
     }
 
-    struct OverlayWindowDecision
-    {
-        bool handled{};
-        LRESULT result{};
-        bool callDefaultProcedure{};
-        bool restoreGameCursor{};
-    };
-
     bool IsAnyImGuiPopupOpen() noexcept
     {
         return g_imguiPopupOpen.load(std::memory_order_acquire);
     }
 
     bool RemoveInputHook() noexcept;
-    void CompletePendingInputBinding();
+    void CompletePendingInputBinding(HWND replacement = nullptr);
 
     void DisableAfterOverlayException() noexcept
     {
         RequestOverlayTerminalWithReason("callback_exception");
     }
 
-    OverlayWindowDecision ProcessOverlayWindowMessage(HWND window,
+    void ProcessOverlayWindowMessage(HWND window,
         UINT message, WPARAM wParam, LPARAM lParam,
         bool rebindModifierDown)
     {
-        OverlayWindowDecision decision{};
         auto& input = overlay::GetInputState();
         if (RendererInstance().disabled() || window !=
                 g_inputWindow.load(std::memory_order_acquire))
-            return decision;
-        if (message == WM_SETCURSOR && input.ShouldOwnInput() &&
-            LOWORD(lParam) == HTCLIENT) {
-            SetCursor(nullptr);
-            return {true, TRUE};
-        }
+            return;
         overlay::HotkeyAction capturedAction{};
         int capturedPreviousKey{};
         const auto captureResult = overlay::InputState::IsRebindMessage(message)
@@ -807,7 +981,7 @@ namespace
             input.PublishCallbackRebindKey(0);
             plugin::SetHotkeyRebindCaptureActive(false);
             RequestOverlayRedraw();
-            return {true, 0};
+            return;
         }
         if (captureResult == overlay::RebindMessageResult::CapturedKey) {
             const int key = static_cast<int>(wParam);
@@ -857,7 +1031,7 @@ namespace
                         plugin::OverlayNotificationKind::PersistenceFailed,
                         notificationAction(), {}, {},
                         plugin::OverlayNotificationStatus::Error);
-                if (!input.TryCommitAcceptedRebind(key)) return decision;
+                if (!input.TryCommitAcceptedRebind(key)) return;
                 input.PublishCallbackRebindKey(0);
                 plugin::SetHotkeyRebindCaptureActive(false);
             } else {
@@ -880,12 +1054,12 @@ namespace
                     plugin::OverlayNotificationStatus::Error);
             }
             RequestOverlayRedraw();
-            return {true, 0};
+            return;
         }
         if (captureResult == overlay::RebindMessageResult::Consumed) {
             if (message == WM_KEYUP || message == WM_SYSKEYUP)
                 plugin::MarkHotkeyRebindKeyConsumed(0);
-            return {true, 0};
+            return;
         }
 
         const bool isEscape = wParam == VK_ESCAPE &&
@@ -909,77 +1083,41 @@ namespace
                 overlay::SynchronizeAutoLanguageOnOverlayOpen(window,
                     input.visible());
             } else {
-                g_overlayInputReady.store(false, std::memory_order_release);
-                g_ownerHeartbeat.Reset();
-                overlay::GetInputEventBridge().TryDeactivate();
-                RequestOverlayRedraw();
-                if (OriginalWindowProc(window)) {
-                    decision.restoreGameCursor = true;
-                    Log("OVERLAY_CURSOR_RESTORE=GAME_WNDPROC");
-                }
+                RevokeOverlayInput();
             }
             Log(std::string("OVERLAY_VISIBILITY=") +
                 (input.visible() ? "VISIBLE" : "HIDDEN"));
-            decision.handled = true;
             RequestOverlayRedraw();
-            return decision;
+            return;
         }
         if (input.ShouldOwnInput()) {
             if (IsKeyboardMessage(message)) {
                 if (!overlay::GetInputEventBridge().PushKeyboardMessage(
-                        message, wParam, lParam)) return decision;
+                        message, wParam, lParam)) return;
                 RequestOverlayRedraw();
             }
-            if (input.ShouldConsumeEscapeFromGame(message, wParam))
-                return {true, 0};
-            if (message == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT) {
-                SetCursor(nullptr);
-                return {true, TRUE};
-            }
-            if (message == WM_INPUT &&
-                QueueOverlayMouseInput(window, message, wParam, lParam))
-                return {true, 0, true};
-            if (IsInputWindowMessage(message)) {
-                if (QueueOverlayMouseInput(window, message, wParam, lParam))
-                    return {true, 0};
-            }
         }
-        if (message == WM_KILLFOCUS ||
-            (message == WM_ACTIVATEAPP && wParam == FALSE)) {
-            const auto activityEvent = message == WM_KILLFOCUS
-                ? overlay::HostDisplayActivityEvent::KeyboardFocusLost
-                : overlay::HostDisplayActivityEvent::ApplicationDeactivated;
-            const auto activityAction =
-                overlay::ResolveHostDisplayActivity(activityEvent);
-            if (activityAction == overlay::HostDisplayActivityAction::Deactivate)
-                RendererInstance().OnHostActivation(window, false);
-            input.PublishCallbackRebindKey(0);
-            input.SetFocused(false);
-            input.ResetEscapeDismissSequence();
-            if (input.visible()) {
-                overlay::GetInputEventBridge().TryDeactivate();
-                RequestOverlayRedraw();
-            }
-            if (!input.TryCancelRebind()) return decision;
-            plugin::SetHotkeyRebindCaptureActive(false);
-        } else if ((message == WM_SETFOCUS ||
-                (message == WM_ACTIVATEAPP && wParam != FALSE))) {
-            const auto activityEvent = message == WM_SETFOCUS
-                ? overlay::HostDisplayActivityEvent::KeyboardFocusGained
-                : overlay::HostDisplayActivityEvent::ApplicationActivated;
-            const auto activityAction =
-                overlay::ResolveHostDisplayActivity(activityEvent);
-            if (activityAction == overlay::HostDisplayActivityAction::Activate)
-                RendererInstance().OnHostActivation(window, true);
-            input.SetFocused(true);
-            if (input.visible()) ActivateOverlayInput(window);
-        }
-        return decision;
     }
 
+    void ReconcileInputAfterNativeTransition(HWND window, bool destroying)
+    {
+        auto& input = overlay::GetInputState();
+        const bool focused = !destroying && HasNativeInputFocus(window);
+        input.SetFocused(focused);
+        if (!focused) {
+            input.PublishCallbackRebindKey(0);
+            input.ResetEscapeDismissSequence();
+            if (input.TryCancelRebind()) plugin::SetHotkeyRebindCaptureActive(false);
+        }
+        // Renderer reads current foreground/visibility, including changes made
+        // by nested window messages during the native call.
+        if (!destroying) RendererInstance().OnHostActivation(window, focused);
+        if (input.visible()) RequestOverlayRedraw();
+    }
     bool EnqueueOwnerInputCommand(InputWindowBinding* binding, HWND window,
         UINT message, WPARAM wParam, LPARAM lParam,
-        bool finishAfterContinuation, bool rebindModifierDown) noexcept
+        bool finishAfterContinuation, bool rebindModifierDown,
+        std::uint64_t transitionSequence, std::uint64_t inputEpoch) noexcept
     {
         if (!binding || binding->window != window ||
             g_currentInputBinding.load(std::memory_order_acquire) != binding ||
@@ -994,6 +1132,8 @@ namespace
         command.bindingIdentity = reinterpret_cast<std::uintptr_t>(binding);
         command.finishAfterContinuation = finishAfterContinuation;
         command.rebindModifierDown = rebindModifierDown;
+        command.transitionSequence = transitionSequence;
+        command.inputEpoch = inputEpoch;
         if (!g_ownerInputCommands.TryPush(command)) {
             RequestOverlayTerminalWithReason("owner_command_rejected");
             return false;
@@ -1056,15 +1196,28 @@ namespace
                     RequestOverlayRedraw();
                     return;
                 }
-                const auto result = ProcessOverlayWindowMessage(command.window,
-                    command.message, command.wParam, command.lParam,
-                    command.rebindModifierDown);
-                if (result.restoreGameCursor)
-                    PostMessageW(command.window, WM_SETCURSOR,
-                        reinterpret_cast<WPARAM>(command.window),
-                        MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+                if (command.inputEpoch &&
+                    command.inputEpoch != binding->inputEpoch.load(std::memory_order_acquire))
+                    return;
+                const bool latest = !command.transitionSequence ||
+                    binding->transition.IsLatest(command.transitionSequence);
+                if (latest) {
+                    if (command.transitionSequence)
+                        ReconcileInputAfterNativeTransition(command.window,
+                            binding->destroying.load(std::memory_order_acquire));
+                    else ProcessOverlayWindowMessage(command.window,
+                        command.message, command.wParam, command.lParam,
+                        command.rebindModifierDown);
+                }
+                if (command.message == WM_KEYUP && command.wParam) {
+                    WPARAM pendingKey = command.wParam;
+                    binding->pendingCloseKey.compare_exchange_strong(pendingKey, 0,
+                        std::memory_order_acq_rel);
+                }
                 if (command.finishAfterContinuation)
                     FinishWindowMessage(command.window, command.message);
+                if (command.transitionSequence && latest)
+                    binding->transition.Observe(command.transitionSequence);
             }, &DisableAfterOverlayException);
             if (decision != overlay::OptionalOverlayWorkResult::Completed) return;
             ReconcileOverlayInputReadiness();
@@ -1077,18 +1230,15 @@ namespace
     {
         auto& input = overlay::GetInputState();
         if (message == WM_DESTROY || message == WM_NCDESTROY) {
-            overlay::GetInputEventBridge().TryDeactivate();
+            RevokeOverlayInput(false);
             if (input.visible()) {
                 input.Toggle();
                 input.TryCancelRebind();
                 plugin::SetHotkeyRebindCaptureActive(false);
                 RendererInstance().SetVisible(false);
-                SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
-                Log("OVERLAY_CURSOR_RESTORE=WINDOW_DESTROY_ARROW");
             }
         }
         if (message == WM_NCDESTROY) {
-            ForgetInputWindow(window);
             if (g_inputWindow.load(std::memory_order_acquire) == window)
                 g_inputWindow.store(nullptr, std::memory_order_release);
             auto* binding = static_cast<InputWindowBinding*>(
@@ -1096,11 +1246,105 @@ namespace
             if (binding && binding->window == window)
                 g_currentInputBinding.store(nullptr, std::memory_order_release);
             RequestPresenterRefresh(window, EVENT_OBJECT_DESTROY);
-        } else if (message == WM_SIZE || message == WM_MOVE ||
-            message == WM_DISPLAYCHANGE || message == WM_DPICHANGED ||
-            message == WM_WINDOWPOSCHANGED) {
-            RequestPresenterRefresh(window, EVENT_OBJECT_LOCATIONCHANGE);
         }
+    }
+
+    LRESULT CALLBACK OverlayWindowProc(HWND, UINT, WPARAM, LPARAM);
+
+    bool IsFocusTransition(UINT message) noexcept
+    {
+        return message == WM_KILLFOCUS || message == WM_SETFOCUS ||
+            message == WM_ACTIVATEAPP || message == WM_ACTIVATE;
+    }
+
+    bool IsGeometryTransition(UINT message) noexcept
+    {
+        return message == WM_SIZE || message == WM_MOVE || message == WM_DISPLAYCHANGE ||
+            message == WM_DPICHANGED || message == WM_WINDOWPOSCHANGED ||
+            message == WM_WINDOWPOSCHANGING;
+    }
+
+    bool IsFocusLoss(UINT message, WPARAM wParam) noexcept
+    {
+        return message == WM_KILLFOCUS || (message == WM_ACTIVATEAPP && !wParam) ||
+            (message == WM_ACTIVATE && LOWORD(wParam) == WA_INACTIVE);
+    }
+
+    void MarkNativeBindingRemoved(InputWindowBinding& binding) noexcept
+    {
+        if (!binding.nativeInstalled) return;
+        binding.nativeInstalled = false;
+        g_installedInputBindings.fetch_sub(1, std::memory_order_release);
+    }
+
+    void RestoreOwnedCursor(InputWindowBinding& binding, WNDPROC original) noexcept
+    {
+        if (!binding.cursorChange.Pending() || binding.returningCursor) return;
+        const HWND window = binding.window;
+        const auto isCurrent = [&]() noexcept {
+            return g_currentInputBinding.load(std::memory_order_acquire) == &binding &&
+                !binding.destroying.load(std::memory_order_acquire) &&
+                GetPropW(window, InputBindingProperty) == &binding;
+        };
+        if (!isCurrent() || InputCursor()) {
+            binding.cursorChange.Release();
+            return;
+        }
+        const auto eligible = [&]() noexcept {
+            HWND capture =
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+                g_nativeInputFixture ? g_nativeInputFixture->captureWindow :
+#endif
+                GetCapture();
+            return binding.transition.Idle() && !capture && HasNativeInputFocus(window) &&
+                !OverlayOwnerResponsiveForInput(binding) && !InputCursor() &&
+                reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC)) ==
+                    &OverlayWindowProc;
+        };
+        POINT point{};
+        if (!eligible() || !GetCursorPos(&point) || CursorWindowAt(point) != window)
+            return;
+        const auto sequence = binding.transition.Latest();
+        const auto revision = binding.cursorRevision;
+        binding.returningCursor = true;
+        struct CursorReturnExit {
+            bool& returning;
+            ~CursorReturnExit() { returning = false; }
+        } returnExit{binding.returningCursor};
+        const auto coordinates = MAKELPARAM(point.x, point.y);
+        const auto hit = CallWindowProcW(original, window, WM_NCHITTEST, 0, coordinates);
+        if (revision != binding.cursorRevision || !binding.cursorChange.Pending()) return;
+        if (!isCurrent() || InputCursor()) {
+            binding.cursorChange.Release();
+            return;
+        }
+        POINT currentPoint{};
+        if (hit != HTCLIENT || !binding.transition.IsLatest(sequence) ||
+            !eligible() || !GetCursorPos(&currentPoint) ||
+            currentPoint.x != point.x || currentPoint.y != point.y ||
+            CursorWindowAt(currentPoint) != window)
+            return;
+        const auto handled = CallWindowProcW(original, window, WM_SETCURSOR,
+            reinterpret_cast<WPARAM>(window), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+        if (revision == binding.cursorRevision &&
+            (handled || InputCursor() || !isCurrent()))
+            binding.cursorChange.Release();
+    }
+
+    LRESULT ForwardOverlayWindowMessage(InputWindowBinding& binding, WNDPROC original,
+        UINT message, WPARAM wParam, LPARAM lParam)
+    {
+        const auto result = CallWindowProcW(original, binding.window, message, wParam, lParam);
+        if (message == WM_SETCURSOR && binding.cursorChange.Pending() &&
+            (result || InputCursor()))
+            binding.cursorChange.Release();
+        if (message == WM_NCDESTROY) {
+            binding.cursorChange.Release();
+            if (GetPropW(binding.window, InputBindingProperty) == &binding)
+                RemovePropW(binding.window, InputBindingProperty);
+            MarkNativeBindingRemoved(binding);
+        }
+        return result;
     }
 
     LRESULT CALLBACK OverlayWindowProc(HWND window, UINT message,
@@ -1113,11 +1357,31 @@ namespace
         if (!binding || binding->window != window || !original)
             return DefWindowProcW(window, message, wParam, lParam);
 
+        if (wParam == static_cast<WPARAM>(binding->generation)) {
+            if (message == ReleaseInputCursorMessage) {
+                binding->cursorReleasePosted.store(false, std::memory_order_release);
+                if (!OverlayOwnerResponsiveForInput(*binding))
+                    RestoreOwnedCursor(*binding, original);
+                return 0;
+            }
+            if (message == RetireInputBindingMessage &&
+                g_currentInputBinding.load(std::memory_order_acquire) != binding) {
+                RestoreOwnedCursor(*binding, original);
+                if (overlay::RemoveGameThreadSubclass(window, InputBindingProperty,
+                        binding, &OverlayWindowProc, original)) {
+                    MarkNativeBindingRemoved(*binding);
+                    if (!g_inputCallbackAdmission.closed())
+                        RequestPresenterRefresh(window, EVENT_OBJECT_LOCATIONCHANGE);
+                }
+                return 0;
+            }
+        }
+
         const bool admitted = g_inputCallbackAdmission.TryEnter();
         if (!admitted || g_currentInputBinding.load(std::memory_order_acquire) != binding) {
             if (admitted && g_inputCallbackAdmission.Leave() && g_callbackDrainEvent)
                 SetEvent(g_callbackDrainEvent);
-            return CallWindowProcW(original, window, message, wParam, lParam);
+            return ForwardOverlayWindowMessage(*binding, original, message, wParam, lParam);
         }
         struct AdmissionExit
         {
@@ -1136,23 +1400,38 @@ namespace
 
         if (g_inputCallbackAdmission.closed()) {
             admission.Release();
-            return CallWindowProcW(original, window, message, wParam, lParam);
+            return ForwardOverlayWindowMessage(*binding, original, message, wParam, lParam);
         }
 
-        const bool ownerResponsive = OverlayOwnerResponsiveForInput();
+        const bool destroying = message == WM_DESTROY || message == WM_NCDESTROY;
+        const bool geometry = IsGeometryTransition(message);
+        const bool cancel = message == WM_CANCELMODE || message == WM_CAPTURECHANGED;
+        if (IsFocusTransition(message) || geometry || cancel || destroying) {
+            binding->transition.Begin();
+            if (destroying) binding->destroying.store(true, std::memory_order_release);
+            RevokeOverlayInput(!destroying);
+            if (cancel || IsFocusLoss(message, wParam)) {
+                for (auto& press : binding->mousePresses)
+                    if (press == PressRoute::Native) press = PressRoute::Unseen;
+            }
+            const auto result = ForwardOverlayWindowMessage(*binding, original,
+                message, wParam, lParam);
+            if (IsFocusLoss(message, wParam) && !HasNativeInputFocus(window))
+                binding->cursorChange.Release();
+            if (geometry) RequestPresenterRefresh(window, EVENT_OBJECT_LOCATIONCHANGE);
+            const auto sequence = binding->transition.Latest();
+            if (binding->transition.Finish() || destroying)
+                EnqueueOwnerInputCommand(binding, window, message, wParam, 0,
+                    destroying, false, sequence);
+            return result;
+        }
+
+        const auto inputEpoch = binding->inputEpoch.load(std::memory_order_acquire);
+        RetireRevokedPresses(*binding, inputEpoch);
+        const bool ownerResponsive = OverlayOwnerResponsiveForInput(*binding);
         if (g_inputCallbackAdmission.closed()) {
             admission.Release();
-            return CallWindowProcW(original, window, message, wParam, lParam);
-        }
-
-        if (message == WM_KILLFOCUS ||
-            (message == WM_ACTIVATEAPP && wParam == FALSE) ||
-            message == WM_SIZE || message == WM_MOVE ||
-            message == WM_DISPLAYCHANGE || message == WM_DPICHANGED ||
-            message == WM_WINDOWPOSCHANGED || message == WM_NCDESTROY) {
-            g_overlayInputReady.store(false, std::memory_order_release);
-            g_ownerHeartbeat.Reset();
-            overlay::GetInputEventBridge().TryDeactivate();
+            return ForwardOverlayWindowMessage(*binding, original, message, wParam, lParam);
         }
 
         bool consume{};
@@ -1166,88 +1445,94 @@ namespace
                 message == overlay::StartupGameDataProbeMessage);
         } else if (IsKeyboardMessage(message)) {
             auto& input = overlay::GetInputState();
-            const bool overlayOwnsKeyboard = input.ShouldOwnInput() &&
-                ownerResponsive;
-            const bool rebindActive = input.rebindActive();
-            const bool rebindModifiersDown =
-                (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 ||
+            const bool overlayOwnsKeyboard = input.ShouldOwnInput() && ownerResponsive;
+            const auto scan = KeyScanCode(lParam);
+            const bool down = overlay::InputState::IsRebindKeyDownMessage(message);
+            const bool up = message == WM_KEYUP || message == WM_SYSKEYUP;
+            auto* key = (down || up) && wParam < binding->keyPresses.size()
+                ? &binding->keyPresses[wParam] : nullptr;
+            const bool repeat = down && (lParam & (1LL << 30)) != 0;
+            if (key && down && !repeat) *key = {};
+            const auto route = key ? key->route : PressRoute::Unseen;
+            const bool overlayPress = BelongsToOverlay(route);
+            const bool characterOfOverlayPress = !key && scan &&
+                std::ranges::any_of(binding->keyPresses, [scan](const KeyPress& press) {
+                    return press.scanCode == scan && BelongsToOverlay(press.route);
+                });
+            const bool rebindActive = overlayOwnsKeyboard && input.rebindActive();
+            const bool newPress = key && down && !repeat;
+            const bool rebindModifiersDown = rebindActive && newPress &&
+                overlay::InputState::IsSupportedBindingKey(static_cast<int>(wParam)) &&
+                ((GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 ||
                 (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0 ||
-                (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+                (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
             const bool isToggle = message == WM_KEYUP &&
                 !rebindActive &&
                 wParam == static_cast<WPARAM>(g_overlayToggleKey.load(
                     std::memory_order_acquire));
-            if (isToggle && ownerResponsive) {
+            if (isToggle && ownerResponsive && !overlayPress) {
                 // Revoke capture before the owner processes a close request.
                 // Opening remains fail-open until a visible frame is accepted.
-                g_overlayInputReady.store(false, std::memory_order_release);
-                g_ownerHeartbeat.Reset();
-                overlay::GetInputEventBridge().TryDeactivate();
+                binding->pendingCloseKey.store(wParam, std::memory_order_release);
+                RevokeOverlayInput();
             }
-            const bool isRebindKeyDown = rebindActive &&
-                overlay::InputState::IsRebindKeyDownMessage(message) &&
+            const bool isRebindKeyDown = rebindActive && newPress &&
                 (wParam == VK_ESCAPE ||
                     (overlay::InputState::IsSupportedBindingKey(
                         static_cast<int>(wParam)) &&
                         !rebindModifiersDown));
-            const bool isCapturedRebindKeyUp = rebindActive &&
-                (message == WM_KEYUP || message == WM_SYSKEYUP) &&
-                input.callbackRebindKey() ==
-                    static_cast<int>(wParam);
-            const bool escape = overlayOwnsKeyboard && wParam == VK_ESCAPE &&
-                (message == WM_KEYDOWN || message == WM_KEYUP ||
-                    message == WM_SYSKEYDOWN || message == WM_SYSKEYUP);
-            const bool queued = (overlayOwnsKeyboard || isToggle) &&
+            const bool isCapturedRebindKeyUp = up && route == PressRoute::Overlay &&
+                input.callbackRebindKey() == static_cast<int>(wParam);
+            const bool startsOverlayPress = overlayOwnsKeyboard && newPress &&
+                (isRebindKeyDown || wParam == VK_ESCAPE);
+            const bool activeOverlayPress = route == PressRoute::Overlay && overlayOwnsKeyboard;
+            const bool toggle = isToggle && !overlayPress;
+            const bool queueToOverlay = overlayOwnsKeyboard && !characterOfOverlayPress &&
+                route != PressRoute::RetiredOverlay &&
+                (!overlayPress || activeOverlayPress) &&
+                (wParam != VK_ESCAPE || startsOverlayPress || activeOverlayPress) &&
+                (!rebindActive || !down || isRebindKeyDown || activeOverlayPress);
+            const bool queued = (queueToOverlay || toggle) &&
                 EnqueueOwnerInputCommand(binding, window, message,
-                    wParam, lParam, false, rebindModifiersDown);
+                    wParam, lParam, false, rebindModifiersDown, 0,
+                    toggle ? 0 : inputEpoch);
+            if (!queued && toggle)
+                binding->pendingCloseKey.store(0, std::memory_order_release);
             if (queued && isRebindKeyDown && wParam != VK_ESCAPE)
                 input.PublishCallbackRebindKey(static_cast<int>(wParam));
             if (queued && isCapturedRebindKeyUp)
                 input.PublishCallbackRebindKey(0);
-            consume = queued && overlayOwnsKeyboard && (isToggle ||
-                isRebindKeyDown || isCapturedRebindKeyUp || escape);
-            if (queued && message == WM_CHAR && !overlayOwnsKeyboard)
-                consume = false;
-            if (!queued && (isToggle || isRebindKeyDown ||
-                    isCapturedRebindKeyUp || escape) &&
-                g_inputCallbackAdmission.closed()) {
-                consume = false;
-            }
+            if (key && down && (newPress || route == PressRoute::Unseen))
+                *key = {queued && startsOverlayPress ? PressRoute::Overlay : PressRoute::Native,
+                    scan};
+            if (key && up) *key = {};
+            consume = overlayPress || (queued && startsOverlayPress) || characterOfOverlayPress;
         } else if (ownerResponsive && message == WM_SETCURSOR &&
             overlay::GetInputState().ShouldOwnInput() &&
-            LOWORD(lParam) == HTCLIENT) {
-            consume = EnqueueOwnerInputCommand(binding, window, message,
-                wParam, lParam);
-        } else if (ownerResponsive &&
-            overlay::GetInputState().ShouldOwnInput() &&
-            (message == WM_INPUT || IsInputWindowMessage(message))) {
-            consume = QueueOverlayMouseInput(window, message, wParam, lParam);
-            if (!consume && !overlay::GetInputEventBridge().active())
-                RequestOverlayTerminalWithReason("input_bridge_unavailable");
-        } else if (message == WM_KILLFOCUS ||
-            (message == WM_ACTIVATEAPP && wParam == FALSE) ||
-            message == WM_SETFOCUS ||
-            (message == WM_ACTIVATEAPP && wParam != FALSE)) {
-            if (message == WM_KILLFOCUS ||
-                (message == WM_ACTIVATEAPP && wParam == FALSE)) {
-                overlay::GetInputState().PublishCallbackRebindKey(0);
-                overlay::GetInputEventBridge().TryDeactivate();
+            reinterpret_cast<HWND>(wParam) == window && LOWORD(lParam) == HTCLIENT) {
+            if (const auto previous = HideInputCursor()) {
+                ++binding->cursorRevision;
+                binding->cursorChange.RecordHide(previous);
             }
-            EnqueueOwnerInputCommand(binding, window, message, wParam, lParam);
+            if (OverlayOwnerResponsiveForInput(*binding))
+                return overlay::ConsumedWindowInputResult(message);
+            // Revocation can race between admission and the native write.
+            // Schedule the now-recorded obligation on the HWND thread.
+            RevokeOverlayInput();
+        } else if (message == WM_INPUT || IsInputWindowMessage(message) ||
+            MousePressRoute(*binding, message, wParam)) {
+            const bool mouseAdmitted = ownerResponsive && overlay::GetInputState().ShouldOwnInput();
+            consume = RouteMouseInput(*binding, message, wParam, lParam, mouseAdmitted);
+            if (mouseAdmitted && !overlay::GetInputEventBridge().active() &&
+                binding->inputEpoch.load(std::memory_order_acquire) == inputEpoch)
+                RequestOverlayTerminalWithReason("input_bridge_unavailable");
         }
 
-        const bool finishAfterContinuation = message == WM_DESTROY ||
-            message == WM_NCDESTROY || message == WM_SIZE ||
-            message == WM_MOVE || message == WM_DISPLAYCHANGE ||
-            message == WM_DPICHANGED || message == WM_WINDOWPOSCHANGED;
+        if (consume && message == WM_INPUT && GET_RAWINPUT_CODE_WPARAM(wParam) == RIM_INPUT)
+            DefWindowProcW(window, message, wParam, lParam);
         const LRESULT result = consume
-            ? (message == WM_INPUT ? DefWindowProcW(window, message, wParam, lParam) : 0)
-            : CallWindowProcW(original, window, message, wParam, lParam);
-        if (!g_inputCallbackAdmission.closed() && finishAfterContinuation)
-            // WINDOWPOS belongs to this native call only. The owner needs the
-            // notification, not a dangling pointer; it observes current HWNDs.
-            EnqueueOwnerInputCommand(binding, window, message, wParam,
-                message == WM_WINDOWPOSCHANGED ? 0 : lParam, true);
+            ? overlay::ConsumedWindowInputResult(message)
+            : ForwardOverlayWindowMessage(*binding, original, message, wParam, lParam);
         admission.Release();
         return result;
     }
@@ -1261,22 +1546,20 @@ namespace
             auto* message = reinterpret_cast<MSG*>(parameter);
             if (binding && message && message->hwnd == binding->window &&
                 message->message == InstallInputBindingMessage &&
+                message->wParam == static_cast<WPARAM>(binding->generation) &&
                 !g_inputCallbackAdmission.closed()) {
-                auto expected = InputWindowBinding::InstallState::Pending;
-                if (binding->installState.compare_exchange_strong(expected,
-                        InputWindowBinding::InstallState::Installing)) {
+                if (binding->install.TryBegin()) {
                     const bool installed = overlay::InstallGameThreadSubclass(
                         binding->window, InputBindingProperty,
                         reinterpret_cast<HANDLE>(binding), &OverlayWindowProc,
                         binding->original);
                     if (installed) {
+                        binding->nativeInstalled = true;
+                        g_installedInputBindings.fetch_add(1, std::memory_order_release);
                         g_currentInputBinding.store(binding, std::memory_order_release);
                         g_inputWindow.store(binding->window, std::memory_order_release);
                     }
-                    binding->installState.store(installed
-                        ? InputWindowBinding::InstallState::Installed
-                        : InputWindowBinding::InstallState::Failed,
-                        std::memory_order_release);
+                    binding->install.Complete(installed);
                     message->message = WM_NULL;
                     RequestOverlayRedraw();
                 }
@@ -1325,7 +1608,12 @@ namespace
         g_bindingInstallHook = SetWindowsHookExW(WH_GETMESSAGE,
             &InstallInputBindingOnGameThread, g_module, windowThread);
         if (!g_bindingInstallHook ||
-            !PostMessageW(window, InstallInputBindingMessage, 0, 0)) {
+            !PostMessageW(window, InstallInputBindingMessage,
+                static_cast<WPARAM>(binding->generation), 0)) {
+            if (!IsWindow(window)) {
+                CompletePendingInputBinding();
+                return false;
+            }
             RequestOverlayTerminal();
             return false;
         }
@@ -1333,20 +1621,24 @@ namespace
         return true;
     }
 
-    void CompletePendingInputBinding()
+    void CompletePendingInputBinding(HWND replacement)
     {
         auto* binding = g_pendingInputBinding.load(std::memory_order_acquire);
         if (!binding) return;
-        const auto state = binding->installState.load(std::memory_order_acquire);
-        if (state == InputWindowBinding::InstallState::Pending ||
-            state == InputWindowBinding::InstallState::Installing) return;
+        const bool superseded = (replacement && replacement != binding->window) ||
+            !IsWindow(binding->window);
+        if (superseded) binding->install.TryCancel();
+        using State = overlay::InputSubclassInstallState;
+        const auto state = binding->install.State();
+        if (state == State::Pending || state == State::Installing) return;
         if (g_bindingInstallHook && !UnhookWindowsHookEx(g_bindingInstallHook)) {
             RequestOverlayTerminal();
             return;
         }
         g_bindingInstallHook = nullptr;
         g_pendingInputBinding.store(nullptr, std::memory_order_release);
-        if (state != InputWindowBinding::InstallState::Installed ||
+        if (superseded || state == State::Cancelled) return;
+        if (state != State::Installed ||
             !RendererInstance().OwnsWindow(binding->window)) {
             RequestOverlayTerminal();
             return;
@@ -1363,43 +1655,14 @@ namespace
 
     bool RemoveInputHook() noexcept
     {
-        const HWND window = g_inputWindow.load(std::memory_order_acquire);
-        if (!window) return true;
-        auto* binding = static_cast<InputWindowBinding*>(
-            GetPropW(window, InputBindingProperty));
-        const WNDPROC original = OriginalWindowProc(window);
-        if (!original) {
-            g_inputWindow.store(nullptr, std::memory_order_release);
-            return false;
-        }
-        bool removed = true;
-        if (IsWindow(window) && reinterpret_cast<WNDPROC>(GetWindowLongPtrW(
-                window, GWLP_WNDPROC)) == &OverlayWindowProc) {
-            SetLastError(0);
-            const auto previous = SetWindowLongPtrW(window, GWLP_WNDPROC,
-                reinterpret_cast<LONG_PTR>(original));
-            if (!previous && GetLastError() != 0) {
-                removed = false;
-                try {
-                    Log("OVERLAY_INPUT_HOOK_REMOVE_FAILED error=" +
-                        std::to_string(GetLastError()));
-                } catch (...) {}
-            } else {
-                ForgetInputWindow(window);
-            }
-        } else if (IsWindow(window)) {
-            try {
-                Log("OVERLAY_INPUT_CHAIN_RETAINED foreign_subclass_after_us=1");
-            } catch (...) {}
-            removed = false;
-        } else {
-            ForgetInputWindow(window);
-        }
-        if (g_currentInputBinding.load(std::memory_order_acquire) == binding)
-            g_currentInputBinding.store(nullptr, std::memory_order_release);
+        RevokeOverlayInput();
+        auto* binding = g_currentInputBinding.exchange(nullptr, std::memory_order_acq_rel);
         g_inputWindow.store(nullptr, std::memory_order_release);
-        overlay::GetInputEventBridge().Deactivate();
-        return removed;
+        if (binding && GetPropW(binding->window, InputBindingProperty) == binding &&
+            !PostMessageW(binding->window, RetireInputBindingMessage,
+                static_cast<WPARAM>(binding->generation), 0))
+            Log("OVERLAY_INPUT_RETIRE_POST_FAILED continuation=passive");
+        return g_installedInputBindings.load(std::memory_order_acquire) == 0;
     }
 
     void UpdateRenderTimer()
@@ -1521,13 +1784,9 @@ namespace
                     width, height);
             }
         } else if (route == overlay::PresenterRoute::RebindWindow) {
-            if (g_pendingInputBinding.load(std::memory_order_acquire)) {
-                RequestOverlayTerminal();
-                return;
-            }
-            g_overlayInputReady.store(false, std::memory_order_release);
-            g_ownerHeartbeat.Reset();
-            overlay::GetInputEventBridge().TryDeactivate();
+            CompletePendingInputBinding(candidate);
+            if (g_inputCallbackAdmission.closed() ||
+                g_pendingInputBinding.load(std::memory_order_acquire)) return;
             RemoveInputHook();
             if (RendererInstance().RebindWindow(candidate, width, height, dpi) &&
                 InstallInputHook(candidate))
@@ -1537,10 +1796,16 @@ namespace
             if (minimized) {
                 RendererInstance().OnWindowGeometry(candidate, width, height, true, dpi);
             } else if (RendererInstance().OnWindowGeometry(candidate, width, height, false, dpi)) {
-                Log("OVERLAY_WINDOW_GEOMETRY_UPDATED width=" +
-                    std::to_string(width) + " height=" + std::to_string(height));
+                if (diagnostics::Enabled())
+                    Log("OVERLAY_WINDOW_GEOMETRY_UPDATED width=" +
+                        std::to_string(width) + " height=" + std::to_string(height));
             }
         }
+        if ((route == overlay::PresenterRoute::Idle ||
+                route == overlay::PresenterRoute::UpdateGeometry) &&
+            !minimized && !g_inputWindow.load(std::memory_order_acquire) &&
+            !g_pendingInputBinding.load(std::memory_order_acquire))
+            InstallInputHook(candidate);
         ReconcileTerminalInputOwnership();
         UpdateRenderTimer();
         ReconcileOverlayInputReadiness();
@@ -1935,6 +2200,152 @@ namespace
     }
 }
 
+#if defined(OVERLAY_WNDPROC_TEST_SEAM)
+namespace overlay::test
+{
+    void SetNativeInputFixture(NativeInputFixture* fixture) noexcept
+    {
+        g_nativeInputFixture = fixture;
+        g_renderer.store(fixture ? &g_inputFixtureRenderer : nullptr, std::memory_order_release);
+    }
+
+    bool ReconcileProductionInput() noexcept
+    {
+        return ReconcileOverlayInputReadiness();
+    }
+
+    void ProcessProductionInputCommands() noexcept
+    {
+        ProcessOwnerInputCommands();
+    }
+
+    void DispatchProductionCursorReturn(HWND window) noexcept
+    {
+        const auto* binding = static_cast<InputWindowBinding*>(GetPropW(window, InputBindingProperty));
+        if (binding) SendMessageW(window, ReleaseInputCursorMessage,
+            static_cast<WPARAM>(binding->generation), 0);
+    }
+
+    bool InstallProductionInputBinding(HWND window, WNDPROC predecessor,
+        bool makeCurrent) noexcept
+    {
+        if (!window || !predecessor ||
+            GetWindowThreadProcessId(window, nullptr) != GetCurrentThreadId() ||
+            reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC)) !=
+                predecessor)
+            return false;
+        for (auto& slot : g_inputWindowProcTestSlots) {
+            if (slot.used) continue;
+            auto& binding = slot.binding;
+            binding.window = window;
+            binding.generation = g_nextInputBindingGeneration.fetch_add(1,
+                std::memory_order_relaxed);
+            binding.original.store(nullptr, std::memory_order_relaxed);
+            binding.cursorReleasePosted.store(false, std::memory_order_relaxed);
+            binding.pendingCloseKey.store(0, std::memory_order_relaxed);
+            binding.nativeInstalled = false;
+            if (!overlay::InstallGameThreadSubclass(window, InputBindingProperty,
+                    reinterpret_cast<HANDLE>(&binding), &OverlayWindowProc,
+                    binding.original))
+                return false;
+            binding.nativeInstalled = true;
+            slot.used = true;
+            g_installedInputBindings.fetch_add(1, std::memory_order_release);
+            if (makeCurrent && !SelectProductionInputBinding(window)) {
+                overlay::RemoveGameThreadSubclass(window, InputBindingProperty,
+                    &binding, &OverlayWindowProc,
+                    binding.original.load(std::memory_order_acquire));
+                binding.nativeInstalled = false;
+                slot.used = false;
+                g_installedInputBindings.fetch_sub(1, std::memory_order_release);
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    bool SelectProductionInputBinding(HWND window) noexcept
+    {
+        if (!window) {
+            g_currentInputBinding.store(nullptr, std::memory_order_release);
+            g_inputWindow.store(nullptr, std::memory_order_release);
+            return true;
+        }
+        for (auto& slot : g_inputWindowProcTestSlots) {
+            if (!slot.used || slot.binding.window != window ||
+                !slot.binding.nativeInstalled ||
+                GetPropW(window, InputBindingProperty) !=
+                    reinterpret_cast<HANDLE>(&slot.binding))
+                continue;
+            g_currentInputBinding.store(
+                &slot.binding,
+                std::memory_order_release);
+            g_inputWindow.store(window, std::memory_order_release);
+            return true;
+        }
+        return false;
+    }
+
+    void SetProductionOverlayMenuState(bool visible, bool focused) noexcept
+    {
+        auto& input = overlay::GetInputState();
+        input.Close();
+        if (visible) input.Toggle();
+        input.SetFocused(focused);
+    }
+
+    bool ProductionInputCaptureReady() noexcept
+    {
+        return g_overlayInputReady.load(std::memory_order_acquire);
+    }
+
+    bool ProductionCursorOwnershipPending(HWND window) noexcept
+    {
+        for (const auto& slot : g_inputWindowProcTestSlots)
+            if (slot.used && slot.binding.window == window)
+                return slot.binding.cursorChange.Pending();
+        return false;
+    }
+
+    bool ResetProductionInputFixture() noexcept
+    {
+        SetProductionOverlayMenuState(false, false);
+        overlay::GetInputEventBridge().TryDeactivate();
+        g_overlayInputReady.store(false, std::memory_order_release);
+        g_ownerHeartbeat.Reset();
+        bool clean = true;
+        for (auto& slot : g_inputWindowProcTestSlots) {
+            if (!slot.used) continue;
+            auto& binding = slot.binding;
+            if (binding.nativeInstalled) {
+                const auto original = binding.original.load(std::memory_order_acquire);
+                if (IsWindow(binding.window) &&
+                    !overlay::RemoveGameThreadSubclass(binding.window,
+                        InputBindingProperty, reinterpret_cast<HANDLE>(&binding),
+                        &OverlayWindowProc, original)) {
+                    clean = false;
+                    continue;
+                }
+                binding.nativeInstalled = false;
+                g_installedInputBindings.fetch_sub(1, std::memory_order_release);
+            }
+            binding.window = nullptr;
+            binding.generation = 0;
+            binding.original.store(nullptr, std::memory_order_relaxed);
+            binding.cursorReleasePosted.store(false, std::memory_order_relaxed);
+            binding.pendingCloseKey.store(0, std::memory_order_relaxed);
+            slot.used = false;
+        }
+        if (clean) {
+            g_currentInputBinding.store(nullptr, std::memory_order_release);
+            g_inputWindow.store(nullptr, std::memory_order_release);
+        }
+        return clean;
+    }
+}
+#endif
+
 extern "C" void PublishOverlayPopupState(bool open) noexcept
 {
     g_imguiPopupOpen.store(open, std::memory_order_release);
@@ -1995,6 +2406,11 @@ extern "C" void NotifyOverlayCameraCoreReady()
     diagnostics::startup_journal::Flush();
 #endif
     RequestOverlayRedraw();
+}
+
+extern "C" void NotifyOverlayCameraCoreFailed() noexcept
+{
+    RequestOverlayTerminalWithReason("camera_core_initialization_failed");
 }
 
 extern "C" void NotifyOverlayCameraStatePublished() noexcept

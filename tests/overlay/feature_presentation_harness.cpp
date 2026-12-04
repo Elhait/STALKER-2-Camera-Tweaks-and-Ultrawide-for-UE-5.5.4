@@ -44,6 +44,29 @@ namespace
 int main()
 {
     bool pass = true;
+    auto diagnostics = overlay::ProjectDiagnosticsPresentation(false, false, false);
+    pass &= Check(diagnostics.kind == overlay::FeatureStatusKind::Disabled &&
+        diagnostics.label.path == "common.disabled" &&
+        diagnostics.detail.path == "status.detail.diagnostics_disabled",
+        "diagnostics_off_saved_off_is_disabled");
+    diagnostics = overlay::ProjectDiagnosticsPresentation(true, false, false);
+    pass &= Check(diagnostics.kind == overlay::FeatureStatusKind::Ready &&
+        diagnostics.detail.path == "status.detail.diagnostics_enable_after_restart",
+        "diagnostics_off_saved_on_waits_for_restart");
+    diagnostics = overlay::ProjectDiagnosticsPresentation(true, true, true);
+    pass &= Check(diagnostics.kind == overlay::FeatureStatusKind::Active &&
+        diagnostics.detail.path == "status.detail.diagnostics_active",
+        "diagnostics_on_saved_on_is_active");
+    diagnostics = overlay::ProjectDiagnosticsPresentation(false, true, true);
+    pass &= Check(diagnostics.kind == overlay::FeatureStatusKind::Ready &&
+        diagnostics.detail.path == "status.detail.diagnostics_disable_after_restart",
+        "diagnostics_on_saved_off_waits_for_restart");
+    diagnostics = overlay::ProjectDiagnosticsPresentation(true, true, false);
+    pass &= Check(diagnostics.kind == overlay::FeatureStatusKind::Unavailable &&
+        diagnostics.tone == overlay::FeatureStatusTone::Error &&
+        diagnostics.detail.path == "status.detail.diagnostics_runtime_unavailable",
+        "diagnostics_initialization_failure_never_claims_active");
+
     auto snapshot = BaseSnapshot();
     auto status = overlay::ProjectGameplayPresentation(snapshot);
     pass &= Check(status.kind == overlay::FeatureStatusKind::Active &&
@@ -83,10 +106,14 @@ int main()
     status = overlay::ProjectGameplayPresentation(snapshot);
     pass &= Check(status.kind == overlay::FeatureStatusKind::Waiting,
         "runtime_combine_without_confirmed_aspect_is_waiting");
+    pass &= Check(status.detail.path == "status.detail.runtime_combine_waiting",
+        "runtime_combine_waiting_describes_aspect_synchronization");
     snapshot.cameraState.evidence.runtimeCombineConfirmed = true;
     status = overlay::ProjectGameplayPresentation(snapshot);
     pass &= Check(status.kind == overlay::FeatureStatusKind::Active,
         "runtime_combine_active_requires_confirmed_aspect");
+    pass &= Check(status.detail.path == "status.detail.runtime_combine_active",
+        "runtime_combine_active_describes_combined_behavior");
     snapshot.gameplayMode.value = config::GameplayMode::HorPlus;
     snapshot.cameraStateValid = false;
     snapshot.gameplayHookAvailable.value = false;

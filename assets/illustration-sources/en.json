@@ -1,0 +1,20 @@
+{
+  "16-overlay-v2.0.0": {
+    "category": "ARCHIVE · OVERLAY V2.0.0",
+    "title": "Settings and Camera State in One Window",
+    "subtitle": "Screenshot from the v2.0.0 release, with labels outside the image.",
+    "description": "The v2.0.0 overlay shows settings on the left and camera diagnostics on the right.",
+    "footer": "Settings on the left control the mod. Diagnostics on the right show the current camera state.",
+    "label-004": "Left column",
+    "label-005": "Gameplay",
+    "label-006": "Cinematics",
+    "label-007": "Dialogue",
+    "label-009": "Overlay",
+    "label-010": "Hotkeys",
+    "label-011": "Right column",
+    "label-012": "Runtime",
+    "label-013": "Camera Integration",
+    "label-014": "Expandable",
+    "label-015": "Camera State"
+  }
+}

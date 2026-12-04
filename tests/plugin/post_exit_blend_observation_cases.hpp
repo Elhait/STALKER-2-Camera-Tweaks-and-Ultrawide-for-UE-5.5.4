@@ -167,7 +167,9 @@ void PostExitBlendObservationCases()
         UnchangedContext(registers, context);
     }
     FinishPostExitBlendObservation("stress_end");
-    g_logger->sinks().pop_back(); sink.reset();
+    g_logger->sinks().pop_back();
+    Check(sink->StopForTesting(3000), "Blend log worker did not stop");
+    sink.reset();
     std::ifstream recorded(path, std::ios::binary);
     std::size_t lines{}; std::string line;
     while (std::getline(recorded, line)) ++lines;

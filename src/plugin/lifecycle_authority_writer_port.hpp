@@ -63,25 +63,25 @@ namespace plugin::lifecycle_authority
             return Process(event, argument, engine);
         }
 
-        bool Observe(const WriterReadback& input) const
+        bool Observe(const WriterReadback& input) const noexcept
         {
             if (!gate_->IsHeldByCurrentThread() ||
                 (input.boundary != FovBoundary::PostStore && input.boundary != FovBoundary::PostHelper) ||
                 !plugin::IsValidCameraWriterFov(input.value)) return false;
-            const auto found = owner_->state_.observations.find(input.observationId);
-            if (found == owner_->state_.observations.end()) return false;
+            const auto* found = owner_->FindOptionalObservation(input.observationId);
+            if (!found) return false;
             auto facts = ObservationFacts(input, EventKind::EffectObserved);
             facts.fovProvenance = FovProvenance::EffectiveReadback;
             facts.evidence.effectBoundaryCorrelated = true;
-            facts.effectResult = std::fabs(found->second.plannedOutputFov - input.value) <= 0.001
+            facts.effectResult = std::fabs(found->plannedOutputFov - input.value) <= 0.001
                 ? EffectResult::Applied : EffectResult::Partial;
-            return owner_->Accept(facts).accepted;
+            return owner_->ApplyOptionalObservation(facts);
         }
 
-        bool Close(const WriterReadback& input) const
+        bool Close(const WriterReadback& input) const noexcept
         {
-            return gate_->IsHeldByCurrentThread() && owner_->state_.observations.contains(input.observationId) &&
-                owner_->Accept(ObservationFacts(input, EventKind::EffectClosed)).accepted;
+            return gate_->IsHeldByCurrentThread() &&
+                owner_->ApplyOptionalObservation(ObservationFacts(input, EventKind::EffectClosed));
         }
 
         WriterPortResult Process(const WriterEvent& input, float& nativeArgument,
@@ -114,7 +114,7 @@ namespace plugin::lifecycle_authority
         }
 
     private:
-        static EventFacts ObservationFacts(const WriterReadback& input, EventKind kind)
+        static EventFacts ObservationFacts(const WriterReadback& input, EventKind kind) noexcept
         {
             EventFacts facts;
             facts.kind = kind;

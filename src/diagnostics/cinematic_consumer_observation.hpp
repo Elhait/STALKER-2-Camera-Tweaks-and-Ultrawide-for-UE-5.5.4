@@ -14,20 +14,31 @@ public:
     ManualU2Controls& operator=(const ManualU2Controls&) = delete;
     ~ManualU2Controls() { Close(); }
     bool Initialize(DWORD pid) noexcept {
-        if(event_) return false;
+        if (event_.load(std::memory_order_acquire)) return false;
         wchar_t name[96]{};
         swprintf_s(name,L"Local\\STALKER2CameraTweaks.U2Control.%lu",pid);
-        event_=CreateEventW(nullptr,FALSE,FALSE,name);
-        if(event_ && GetLastError()==ERROR_ALREADY_EXISTS) { Close(); return false; }
-        return event_!=nullptr;
+        const HANDLE event = CreateEventW(nullptr, FALSE, FALSE, name);
+        if (!event) return false;
+        if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            CloseHandle(event);
+            return false;
+        }
+        event_.store(event, std::memory_order_release);
+        return true;
     }
     unsigned Consume() noexcept {
-        if(!event_ || phases_>=2 || WaitForSingleObject(event_,0)!=WAIT_OBJECT_0) return 0;
+        const HANDLE event = event_.load(std::memory_order_acquire);
+        if (!event || phases_ >= 2 || WaitForSingleObject(event, 0) != WAIT_OBJECT_0)
+            return 0;
         return ++phases_;
     }
-    void Close() noexcept { if(event_){CloseHandle(event_);event_=nullptr;} }
+    // Runtime closes the control before Dialogue install or after callback drain.
+    void Close() noexcept {
+        if (const HANDLE event = event_.exchange(nullptr, std::memory_order_acq_rel))
+            CloseHandle(event);
+    }
 private:
-    HANDLE event_{};
+    std::atomic<HANDLE> event_{};
     unsigned phases_{};
 };
 class ManualFovCapture {

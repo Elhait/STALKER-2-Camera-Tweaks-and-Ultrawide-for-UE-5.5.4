@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Runtime settings", "camera_transition": "Camera Transition",
     "gameplay": "Gameplay", "cinematics": "Cinematics", "dialogue": "Dialogue",
-    "overlay": "Overlay", "hotkeys": "Hotkeys", "runtime": "Runtime",
+    "overlay": "Overlay", "hotkeys": "Hotkeys", "diagnostics": "Diagnostics", "runtime": "Runtime",
     "camera_integration": "Camera Integration", "camera_state": "Camera State",
     "presentation": "Presentation", "zoom": "Zoom", "fov": "FOV",
     "sources": "Sources", "generation": "Generation"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Gameplay Mode", "cinematic_aspect": "Cinematic Aspect",
     "cinematic_fov": "Cinematic FOV", "dialogue_zoom": "Dialogue Zoom",
     "overlay_toggle": "Overlay Toggle", "language": "Language", "font_size": "Text size", "mode": "Mode",
-    "cinematic_framing": "Framing", "fov_mode": "FOV Mode", "zoom": "Zoom"
+    "cinematic_framing": "Framing", "fov_mode": "FOV Mode", "zoom": "Zoom",
+    "diagnostics": "Diagnostics"
   },
   "notice": { "mouse_capture": "Mouse input is captured while this window is open. Press {key} to return mouse control to the game, or press Esc to close the overlay." },
   "rebind": { "press_key": "Press key" },
@@ -47,7 +48,9 @@
     "gameplay_disabled": "Gameplay correction is disabled.",
     "gameplay_context_unavailable": "Gameplay camera information is not available.",
     "horplus_waiting": "Waiting for Gameplay camera data before HorPlus can become active.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "Gameplay HorPlus is enabled, its baseline is usable, and the coordinator is in Gameplay.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "The game's native camera adjustment is enabled.",
     "cinematic_incomplete": "Cinematic status is not available yet.",
     "cinematic_unavailable": "Cinematic camera integration is unavailable.", "cinematic_disabled": "Cinematic corrections are disabled; the game’s native camera output is used.",
@@ -70,9 +73,15 @@
     "dialogue_ending": "Dialogue camera is returning to Gameplay.",
     "dialogue_recovery_waiting": "Dialogue handling will be available again after camera recovery.",
     "dialogue_state_unknown": "Dialogue camera state is unknown.",
-    "runtime_unavailable": "Runtime status is not available."
+    "runtime_unavailable": "Runtime status is not available.",
+    "diagnostics_disabled": "Diagnostics are off.",
+    "diagnostics_active": "Detailed diagnostics are active for this game session.",
+    "diagnostics_enable_after_restart": "Diagnostics will be enabled after restarting the game.",
+    "diagnostics_disable_after_restart": "Diagnostics will be disabled after restarting the game.",
+    "diagnostics_runtime_unavailable": "Diagnostics were requested, but initialization is incomplete or unavailable. Check the log."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Enables detailed diagnostic logging for problem analysis and technical support. Restart the game for changes to take effect."},
     "gameplay": {
       "enabled": "Enable the selected Gameplay correction.",
       "disabled": "Stop further Gameplay correction and leave the game's original camera/aspect behavior in control. The result of a native camera recalculation may persist until the game or save is reloaded.",
@@ -193,6 +202,7 @@
     "conflict_value": "{key} is already assigned to {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Press {key} to open the overlay",
-    "persistence_failed": "The change is active but was not saved. The previous value will return when the game restarts."
+    "persistence_failed": "The change is active but was not saved. The previous value will return when the game restarts.",
+    "diagnostics_persistence_failed": "Could not save Diagnostics.Enabled. The current session is unchanged; retry or edit the INI before restarting."
   }
 }

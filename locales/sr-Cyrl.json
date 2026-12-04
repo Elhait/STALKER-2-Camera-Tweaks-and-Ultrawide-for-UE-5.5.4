@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Подешавања током игре", "camera_transition": "Прелаз камере",
     "gameplay": "Игра", "cinematics": "Филмске сцене", "dialogue": "Дијалози",
-    "overlay": "Преклопни слој", "hotkeys": "Пречице на тастатури", "runtime": "Тренутно стање",
+    "overlay": "Преклопни слој", "hotkeys": "Пречице на тастатури", "diagnostics": "Дијагностика", "runtime": "Тренутно стање",
     "camera_integration": "Интеграција камере", "camera_state": "Стање камере",
     "presentation": "Приказ", "zoom": "Зум", "fov": "FOV",
     "sources": "Извори", "generation": "Генерација"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Режим игре", "cinematic_aspect": "Однос страница филмских сцена",
     "cinematic_fov": "FOV филмских сцена", "dialogue_zoom": "Зум дијалога",
     "overlay_toggle": "Прикажи/сакриј преклопни слој", "language": "Језик", "font_size": "Величина текста", "mode": "Режим",
-    "cinematic_framing": "Кадрирање", "fov_mode": "FOV режим", "zoom": "Зум"
+    "cinematic_framing": "Кадрирање", "fov_mode": "FOV режим", "zoom": "Зум",
+    "diagnostics": "Дијагностика"
   },
   "notice": { "mouse_capture": "Унос миша је преузет док је овај прозор отворен. Притисните {key} да вратите контролу миша игри или Esc да затворите преклопни слој." },
   "rebind": { "press_key": "Притисните тастер" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "Корекција игре је искључена.",
     "gameplay_context_unavailable": "Подаци о камери игре нису доступни.",
     "horplus_waiting": "Чекају се подаци камере игре да би се HorPlus активирао.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus подешава FOV игре у реалном времену.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "Изворно подешавање камере игре је укључено.",
     "cinematic_incomplete": "Стање филмске сцене још није доступно.",
     "cinematic_unavailable": "Интеграција камере филмских сцена није доступна.", "cinematic_disabled": "Корекције филмских сцена су искључене; користи се изворни излаз камере игре.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "Камера дијалога се враћа у игру.",
     "dialogue_recovery_waiting": "Обрада дијалога биће поново доступна након опоравка камере.",
     "dialogue_state_unknown": "Стање камере дијалога је непознато.",
-    "runtime_unavailable": "Тренутно стање није доступно."
+    "runtime_unavailable": "Тренутно стање није доступно.",
+    "diagnostics_disabled": "Дијагностика је искључена.",
+    "diagnostics_active": "Детаљна дијагностика је активна у овој сесији игре.",
+    "diagnostics_enable_after_restart": "Дијагностика ће бити укључена након поновног покретања игре.",
+    "diagnostics_disable_after_restart": "Дијагностика ће бити искључена након поновног покретања игре.",
+    "diagnostics_runtime_unavailable": "Дијагностика је затражена, али иницијализација није потпуна или није доступна. Проверите дневник."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Укључује детаљно дијагностичко бележење ради анализе проблема и техничке подршке. Промене се примењују након поновног покретања игре."},
     "gameplay": {
       "enabled": "Укључује изабрану корекцију игре.",
       "disabled": "Зауставља даље корекције игре. Резултат изворног поновног прорачуна камере може да остане док се игра не покрене поново или док се сачувана позиција поново не учита.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} је већ додељен за {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Притисните {key} да отворите преклапање",
-    "persistence_failed": "Промена је активна, али није сачувана. Претходна вредност ће се вратити након поновног покретања игре."
+    "persistence_failed": "Промена је активна, али није сачувана. Претходна вредност ће се вратити након поновног покретања игре.",
+    "diagnostics_persistence_failed": "Није могуће сачувати Diagnostics.Enabled. Тренутна сесија остаје непромењена; покушајте поново или уредите INI пре поновног покретања."
   }
 }

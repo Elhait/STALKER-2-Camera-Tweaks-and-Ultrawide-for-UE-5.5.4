@@ -1,0 +1,63 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="573" viewBox="27 19 1146 573" role="img" aria-labelledby="title desc">
+<title id="title">Від ручного кроку до першого ASI</title>
+<desc id="desc">V0.1.0 · ASPECTRECALCULATION. Обидва шляхи запускали нативний перерахунок кадрування.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="639" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">V0.1.0 · ASPECTRECALCULATION</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Від ручного кроку до першого ASI</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Обидва шляхи запускали нативний перерахунок кадрування.</text>
+<text id="label-004" x="48" y="195" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Ручний спосіб у меню</text>
+
+<rect x="48.0" y="213" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-005" x="224.66666666666666" y="255.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">16:9 + Letterbox</text>
+
+<polyline points="404.3333333333333,248.0 420.3333333333333,248.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,243.0 420.3333333333333,248.0 412.3333333333333,253.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="213" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-006" x="600.0" y="255.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Застосувати</text>
+
+<polyline points="779.6666666666666,248.0 795.6666666666666,248.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,243.0 795.6666666666666,248.0 787.6666666666666,253.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="213" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-007" x="975.3333333333333" y="255.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Повернути Auto</text>
+
+<text id="label-008" x="48" y="343" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Два оновлення стану камери в ASI</text>
+
+<rect x="48.0" y="361" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-009" x="224.66666666666666" y="389.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Вхід · 32:9 · 0x4</text>
+
+<text id="label-010" x="224.66666666666666" y="416.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Без обмеження кадру</text>
+
+<polyline points="404.3333333333333,396.0 420.3333333333333,396.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="412.3333333333333,391.0 420.3333333333333,396.0 412.3333333333333,401.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="423.3333333333333" y="361" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-011" x="600.0" y="389.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Запис 1 · 32:9 · 0x5</text>
+
+<text id="label-012" x="600.0" y="416.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">З обмеженням кадру</text>
+
+<polyline points="779.6666666666666,396.0 795.6666666666666,396.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="787.6666666666666,391.0 795.6666666666666,396.0 787.6666666666666,401.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="798.6666666666666" y="361" width="353.3333333333333" height="70" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-013" x="975.3333333333333" y="389.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Запис 2 · 16:9 · 0x4</text>
+
+<text id="label-014" x="975.3333333333333" y="416.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Без обмеження кадру</text>
+
+<polyline points="48,512 1152,512" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-015" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="539" font-size="20" aria-label="0x4 і 0x5 — службові позначки стану обмеження кадру. Екран лишається широким, а гра зберігає вибраний гравцем кут огляду."><tspan x="48" y="539">0x4 і 0x5 — службові позначки стану обмеження кадру. Екран лишається широким, а гра зберігає вибраний гравцем</tspan> <tspan x="48" y="567">кут огляду.</tspan></text>
+</g>
+</svg>

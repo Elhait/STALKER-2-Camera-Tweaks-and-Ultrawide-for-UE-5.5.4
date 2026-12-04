@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "إعدادات أثناء اللعب", "camera_transition": "انتقال الكاميرا",
     "gameplay": "اللعب", "cinematics": "المشاهد السينمائية", "dialogue": "الحوار",
-    "overlay": "الطبقة العلوية", "hotkeys": "مفاتيح الاختصار", "runtime": "وقت التشغيل",
+    "overlay": "الطبقة العلوية", "hotkeys": "مفاتيح الاختصار", "diagnostics": "التشخيص", "runtime": "وقت التشغيل",
     "camera_integration": "تكامل الكاميرا", "camera_state": "حالة الكاميرا",
     "presentation": "العرض", "zoom": "التقريب", "fov": "FOV",
     "sources": "المصادر", "generation": "الجيل"
@@ -20,7 +20,8 @@
     "gameplay_mode": "وضع اللعب", "cinematic_aspect": "نسبة عرض المشاهد السينمائية",
     "cinematic_fov": "FOV المشاهد السينمائية", "dialogue_zoom": "تقريب الحوار",
     "overlay_toggle": "تبديل الطبقة العلوية", "language": "اللغة", "font_size": "حجم النص", "mode": "الوضع",
-    "cinematic_framing": "التأطير", "fov_mode": "وضع FOV", "zoom": "التقريب"
+    "cinematic_framing": "التأطير", "fov_mode": "وضع FOV", "zoom": "التقريب",
+    "diagnostics": "التشخيص"
   },
   "notice": { "mouse_capture": "يتم التقاط إدخال الفأرة أثناء فتح هذه النافذة. اضغط {key} لإعادة التحكم بالفأرة إلى اللعبة، أو اضغط Esc لإغلاق التراكب." },
   "rebind": { "press_key": "اضغط مفتاحاً" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "تصحيح اللعب معطّل.",
     "gameplay_context_unavailable": "معلومات كاميرا اللعب غير متاحة.",
     "horplus_waiting": "بانتظار بيانات كاميرا اللعب قبل تفعيل HorPlus.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "يضبط HorPlus مجال الرؤية FOV أثناء اللعب في الوقت الفعلي.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "ضبط الكاميرا الأصلي في اللعبة مفعّل.",
     "cinematic_incomplete": "حالة المشهد السينمائي غير متاحة بعد.",
     "cinematic_unavailable": "تكامل كاميرا المشاهد السينمائية غير متاح.", "cinematic_disabled": "تصحيحات المشاهد متوقفة؛ يُستخدم إخراج الكاميرا الأصلي للعبة.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "تعود كاميرا الحوار إلى اللعب.",
     "dialogue_recovery_waiting": "ستتوفر معالجة الحوار مجدداً بعد استعادة الكاميرا.",
     "dialogue_state_unknown": "حالة كاميرا الحوار غير معروفة.",
-    "runtime_unavailable": "حالة وقت التشغيل غير متاحة."
+    "runtime_unavailable": "حالة وقت التشغيل غير متاحة.",
+    "diagnostics_disabled": "التشخيص متوقف.",
+    "diagnostics_active": "التشخيص المفصل نشط في جلسة اللعب الحالية.",
+    "diagnostics_enable_after_restart": "سيُفعّل التشخيص بعد إعادة تشغيل اللعبة.",
+    "diagnostics_disable_after_restart": "سيُعطّل التشخيص بعد إعادة تشغيل اللعبة.",
+    "diagnostics_runtime_unavailable": "طُلب التشخيص، لكن تهيئته غير مكتملة أو غير متاحة. راجع السجل."
   } },
   "tooltip": {
+    "diagnostics": {"description": "يفعّل التسجيل التشخيصي المفصل لتحليل المشكلات والدعم الفني. تُطبّق التغييرات بعد إعادة تشغيل اللعبة."},
     "gameplay": {
       "enabled": "يفعّل تصحيح اللعب المحدد.",
       "disabled": "يوقف أي تصحيح إضافي للعب. قد تستمر نتيجة إعادة حساب الكاميرا الأصلية إلى أن تُعاد اللعبة أو يُحمّل الحفظ من جديد.",
@@ -191,6 +200,7 @@
     "conflict_value": "المفتاح {key} معيّن بالفعل إلى {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "اضغط {key} لفتح التراكب",
-    "persistence_failed": "التغيير نشط لكنه لم يُحفظ. سيعود إلى قيمته السابقة عند إعادة تشغيل اللعبة."
+    "persistence_failed": "التغيير نشط لكنه لم يُحفظ. سيعود إلى قيمته السابقة عند إعادة تشغيل اللعبة.",
+    "diagnostics_persistence_failed": "تعذر حفظ Diagnostics.Enabled. لم تتغير الجلسة الحالية؛ أعد المحاولة أو عدّل ملف INI قبل إعادة التشغيل."
   }
 }

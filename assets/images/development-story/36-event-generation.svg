@@ -1,0 +1,183 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="789" viewBox="27 19 1146 789" role="img" aria-labelledby="title desc">
+<title id="title">Генерувати події, а не готові сцени</title>
+<desc id="desc">ГЕНЕРАТИВНЕ ТЕСТУВАННЯ. Рушій може чергувати Writer і setter у межах того самого переходу.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="855" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">ГЕНЕРАТИВНЕ ТЕСТУВАННЯ</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Як перевірити різний порядок подій</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Під час переходу гра може кілька разів задати чи оновити кут огляду.</text>
+<text id="label-004" x="48" y="189" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Фіксований порядок у двох різних сценаріях</text>
+
+<rect x="48.0" y="207" width="203.2" height="48" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-005" x="149.6" y="238.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Діалог A</text>
+
+<polyline points="254.2,231.0 270.2,231.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="262.2,226.0 270.2,231.0 262.2,236.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="273.2" y="207" width="203.2" height="48" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-006" x="374.79999999999995" y="238.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<polyline points="479.4,231.0 495.4,231.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="487.4,226.0 495.4,231.0 487.4,236.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="498.4" y="207" width="203.2" height="48" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-007" x="600.0" y="238.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<polyline points="704.5999999999999,231.0 720.5999999999999,231.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="712.5999999999999,226.0 720.5999999999999,231.0 712.5999999999999,236.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="723.5999999999999" y="207" width="203.2" height="48" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-008" x="825.1999999999999" y="238.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<polyline points="929.8,231.0 945.8,231.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="937.8,226.0 945.8,231.0 937.8,236.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="948.8" y="207" width="203.2" height="48" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-009" x="1050.3999999999999" y="238.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Гра триває</text>
+
+<rect x="48.0" y="264" width="203.2" height="48" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-010" x="149.6" y="295.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Діалог B</text>
+
+<polyline points="255.0,288 269.0,288" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="261.0,283.0 269.0,288 261.0,293.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="273.2" y="264" width="203.2" height="48" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-011" x="374.79999999999995" y="295.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<polyline points="480.2,288 494.2,288" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="486.2,283.0 494.2,288 486.2,293.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="498.4" y="264" width="203.2" height="48" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-012" x="600.0" y="295.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<polyline points="705.4,288 719.4,288" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="711.4,283.0 719.4,288 711.4,293.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="723.5999999999999" y="264" width="203.2" height="48" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-013" x="825.1999999999999" y="295.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<polyline points="930.5999999999999,288 944.5999999999999,288" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="936.5999999999999,283.0 944.5999999999999,288 936.5999999999999,293.0" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="948.8" y="264" width="203.2" height="48" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-014" x="1050.3999999999999" y="295.14" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Гра триває</text>
+
+<text id="label-015" x="48" y="370" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Змінний порядок · повторні оновлення кута</text>
+
+<rect x="48.0" y="388" width="203.2" height="55" rx="10" fill="#26323B" stroke="#8BE5B0" stroke-width="2" />
+
+<text id="label-016" x="149.6" y="422.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Діалог</text>
+
+<polyline points="254.2,415.5 270.2,415.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="262.2,410.5 270.2,415.5 262.2,420.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="273.2" y="388" width="203.2" height="55" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-017" x="374.79999999999995" y="422.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<polyline points="479.4,415.5 495.4,415.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="487.4,410.5 495.4,415.5 487.4,420.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="498.4" y="388" width="203.2" height="55" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-018" x="600.0" y="422.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<polyline points="704.5999999999999,415.5 720.5999999999999,415.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="712.5999999999999,410.5 720.5999999999999,415.5 712.5999999999999,420.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="723.5999999999999" y="388" width="203.2" height="55" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-019" x="825.1999999999999" y="422.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<polyline points="929.8,415.5 945.8,415.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="937.8,410.5 945.8,415.5 937.8,420.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="948.8" y="388" width="203.2" height="55" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-020" x="1050.3999999999999" y="422.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Задати кут</text>
+
+<text id="label-021" x="48" y="515" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">Змінний порядок · швидкий перехід</text>
+
+<rect x="48.0" y="533" width="203.2" height="55" rx="10" fill="#192026" stroke="#8496A3" stroke-width="2" />
+
+<text id="label-022" x="149.6" y="567.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Кінець катсцени</text>
+
+<polyline points="254.2,560.5 270.2,560.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="262.2,555.5 270.2,560.5 262.2,565.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="273.2" y="533" width="203.2" height="55" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-023" x="374.79999999999995" y="567.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Початок катсцени</text>
+
+<polyline points="479.4,560.5 495.4,560.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="487.4,555.5 495.4,560.5 487.4,565.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="498.4" y="533" width="203.2" height="55" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-024" x="600.0" y="567.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Підготовка кадру</text>
+
+<polyline points="704.5999999999999,560.5 720.5999999999999,560.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="712.5999999999999,555.5 720.5999999999999,560.5 712.5999999999999,565.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="723.5999999999999" y="533" width="203.2" height="55" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-025" x="825.1999999999999" y="567.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<polyline points="929.8,560.5 945.8,560.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<polyline points="937.8,555.5 945.8,560.5 937.8,565.5" fill="none" stroke="#8496A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+<rect x="948.8" y="533" width="203.2" height="55" rx="10" fill="#26323B" stroke="#FFD080" stroke-width="2" />
+
+<text id="label-026" x="1050.3999999999999" y="567.64" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">Оновити кут</text>
+
+<circle cx="149.6" cy="462" r="5" fill="#8BE5B0" />
+
+<circle cx="374.79999999999995" cy="462" r="5" fill="#8BE5B0" />
+
+<circle cx="600.0" cy="462" r="5" fill="#8BE5B0" />
+
+<circle cx="825.1999999999999" cy="462" r="5" fill="#8BE5B0" />
+
+<circle cx="1050.3999999999999" cy="462" r="5" fill="#8BE5B0" />
+
+<circle cx="149.6" cy="607" r="5" fill="#8BE5B0" />
+
+<circle cx="374.79999999999995" cy="607" r="5" fill="#8BE5B0" />
+
+<circle cx="600.0" cy="607" r="5" fill="#8BE5B0" />
+
+<circle cx="825.1999999999999" cy="607" r="5" fill="#8BE5B0" />
+
+<circle cx="1050.3999999999999" cy="607" r="5" fill="#8BE5B0" />
+
+<polyline points="48,728 1152,728" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-027" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="755" font-size="20" aria-label="Зелені точки — після кожної події тест перевіряє кут огляду та активну камеру. Короткі послідовності перебираються, довші можна точно повторити."><tspan x="48" y="755">Зелені точки — після кожної події тест перевіряє кут огляду та активну камеру. Короткі послідовності</tspan> <tspan x="48" y="783">перебираються, довші можна точно повторити.</tspan></text>
+</g>
+</svg>

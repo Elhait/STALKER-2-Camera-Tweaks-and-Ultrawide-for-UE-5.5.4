@@ -6,7 +6,7 @@
 
 Committed base: `54212ee8bb94f451d9ff5c45a2b97bf23b757c2e`, `release: prepare v3.2.2`. Під **HEAD** нижче мається на увазі саме цей commit. **Index** — staged snapshot; **working tree** включає також unstaged та untracked файли. **Effective current source** — код, який звичайний production build бере з цього working tree. Це не твердження про побайтову тотожність уже встановленого ASI цьому дереву.
 
-До аналізу виконано `git status --short --untracked-files=all`, `git diff`, `git diff --cached`, `git diff HEAD`, інвентаризацію untracked `src` та історію camera-related commits. Повні результати до створення цього документа збережено у workspace: [current-architecture-audit-20261112](../../02-Research/evidence/current-architecture-audit-20261112/git-status.txt), з файлами `unstaged.diff`, `staged.diff`, `effective-vs-head.diff` та `source-hashes.json`. Ці посилання на evidence поза Git repository доступні у локальному workspace.
+До аналізу виконано `git status --short --untracked-files=all`, `git diff`, `git diff --cached`, `git diff HEAD`, інвентаризацію untracked `src` та історію camera-related commits. Повні результати до створення цього документа збережено у workspace: [current-architecture-audit-20261112](../../../../02-Research/evidence/current-architecture-audit-20261112/git-status.txt), з файлами `unstaged.diff`, `staged.diff`, `effective-vs-head.diff` та `source-hashes.json`. Ці посилання на evidence поза Git repository доступні у локальному workspace.
 
 Git index, branch та commits не змінювалися. Production-код, build inputs, INI й ASI не змінювалися. Нових тестів, збірок, запусків гри, debugger або native analysis tools у цьому аудиті не було. Історичні PASS і runtime captures нижче мають власні межі; вони не оголошуються перевіркою всієї поточної сукупності змін.
 
@@ -18,16 +18,16 @@ Git index, branch та commits не змінювалися. Production-код, b
 
 | Компонент | Власність і призначення | Source |
 | --- | --- | --- |
-| Private `plugin::detail::RuntimeState` | Selected/active settings, capabilities, hook handles, coordinator, baseline, cinematic association/recovery, Dialogue phases, snapshots, diagnostics | [runtime.cpp:178](src/plugin/runtime.cpp#L178), instance на [403](src/plugin/runtime.cpp#L403) |
-| `CameraCorrectionGate` | Серіалізує модові camera callbacks та camera-setting commits; transaction перевіряє володіння gate | [camera_correction_gate.hpp:13](src/plugin/camera_correction_gate.hpp#L13) |
-| `ProcessCameraWriter` | Основний shared writer transaction: observation/association, retirement, exclusion, recovery, cinematic policy, Gameplay policy | [camera_writer_transaction.hpp:1291](src/plugin/camera_writer_transaction.hpp#L1291) |
-| `ProcessAcceptedCinematicEnter/Exit` | Прийнята generation, settings snapshot, target, continuation і передавання recovery authority | [cinematic_lifecycle_transaction.hpp:161](src/plugin/cinematic_lifecycle_transaction.hpp#L161), [378](src/plugin/cinematic_lifecycle_transaction.hpp#L378) |
-| `CinematicWriterAssociation` | Source association поточної generation, latest writer, initial establishment, per-invocation admitted output | [cinematic_fov.cpp:24](src/cinematics/cinematic_fov.cpp#L24) |
-| `CinematicRecoveryOwner` | Source/generation authority для post-EXIT recovery; destination — історична metadata | [cinematic_fov.cpp:247](src/cinematics/cinematic_fov.cpp#L247) |
-| `ProcessDialogueBoundary` | Незалежний Dialogue classifier і correction lifecycle | [dialogue_boundary_transaction.hpp:119](src/plugin/dialogue_boundary_transaction.hpp#L119) |
-| `camera::HorPlus`, `cinematics::*`, `dialogue::*` | Domain math/policies; самі не володіють global Runtime lifecycle | [horplus.cpp:7](src/camera/horplus.cpp#L7), [cinematic_fov.cpp:354](src/cinematics/cinematic_fov.cpp#L354), [dialogue_fov.cpp:8](src/dialogue/dialogue_fov.cpp#L8) |
-| Runtime settings API | Перевіряє mutation, змінює effective selection, віддає readback; persistence відокремлена від фізичної camera mutation | [runtime_settings.hpp](src/plugin/runtime_settings.hpp), [runtime_settings.cpp:26](src/plugin/runtime_settings.cpp#L26) |
-| Camera State publication | Спостережувана проєкція фактів із provenance/freshness; не authority cinematic baseline | [camera_state_publication.hpp:193](src/camera/camera_state_publication.hpp#L193) |
+| Private `plugin::detail::RuntimeState` | Selected/active settings, capabilities, hook handles, coordinator, baseline, cinematic association/recovery, Dialogue phases, snapshots, diagnostics | [runtime.cpp:178](../../src/plugin/runtime.cpp#L178), instance на [403](../../src/plugin/runtime.cpp#L403) |
+| `CameraCorrectionGate` | Серіалізує модові camera callbacks та camera-setting commits; transaction перевіряє володіння gate | [camera_correction_gate.hpp:13](../../src/plugin/camera_correction_gate.hpp#L13) |
+| `ProcessCameraWriter` | Основний shared writer transaction: observation/association, retirement, exclusion, recovery, cinematic policy, Gameplay policy | [camera_writer_transaction.hpp:1291](../../src/plugin/camera_writer_transaction.hpp#L1291) |
+| `ProcessAcceptedCinematicEnter/Exit` | Прийнята generation, settings snapshot, target, continuation і передавання recovery authority | [cinematic_lifecycle_transaction.hpp:161](../../src/plugin/cinematic_lifecycle_transaction.hpp#L161), [378](../../src/plugin/cinematic_lifecycle_transaction.hpp#L378) |
+| `CinematicWriterAssociation` | Source association поточної generation, latest writer, initial establishment, per-invocation admitted output | [cinematic_fov.cpp:24](../../src/cinematics/cinematic_fov.cpp#L24) |
+| `CinematicRecoveryOwner` | Source/generation authority для post-EXIT recovery; destination — історична metadata | [cinematic_fov.cpp:247](../../src/cinematics/cinematic_fov.cpp#L247) |
+| `ProcessDialogueBoundary` | Незалежний Dialogue classifier і correction lifecycle | [dialogue_boundary_transaction.hpp:119](../../src/plugin/dialogue_boundary_transaction.hpp#L119) |
+| `camera::HorPlus`, `cinematics::*`, `dialogue::*` | Domain math/policies; самі не володіють global Runtime lifecycle | [horplus.cpp:7](../../src/camera/horplus.cpp#L7), [cinematic_fov.cpp:354](../../src/cinematics/cinematic_fov.cpp#L354), [dialogue_fov.cpp:8](../../src/dialogue/dialogue_fov.cpp#L8) |
+| Runtime settings API | Перевіряє mutation, змінює effective selection, віддає readback; persistence відокремлена від фізичної camera mutation | [runtime_settings.hpp](../../src/plugin/runtime_settings.hpp), [runtime_settings.cpp:26](../../src/plugin/runtime_settings.cpp#L26) |
+| Camera State publication | Спостережувана проєкція фактів із provenance/freshness; не authority cinematic baseline | [camera_state_publication.hpp:193](../../src/camera/camera_state_publication.hpp#L193) |
 
 RuntimeState має process lifetime (`*new RuntimeState{}`). `g_*` references у runtime.cpp переважно є aliases на його поля, а не окремими lifecycle owners. Mutex/gate захищає взаємодію мода; він не заморожує engine-owned пам'ять між SafeRead.
 
@@ -44,13 +44,13 @@ RuntimeState має process lifetime (`*new RuntimeState{}`). `g_*` references �
 | Поточний POST-store observer | Читає `[RBX+0x30]` одразу після store, bounded 8 samples/generation | Не є спостереженням full-writer return/projection |
 | Поточні blend activation/post-setter observers | Читають start/target/receiver/epochs та setter readback | Не надають correction authority |
 
-Посилання: [writer resolver](src/gameplay/gameplay_camera.cpp#L49), [writer callback](src/plugin/runtime.cpp#L5217), [ENTER](src/plugin/runtime.cpp#L3519), [EXIT](src/plugin/runtime.cpp#L3746), [aspect](src/plugin/runtime.cpp#L2495), [Dialogue](src/plugin/runtime.cpp#L4202), [Zoom](src/plugin/runtime.cpp#L5914).
+Посилання: [writer resolver](../../src/gameplay/gameplay_camera.cpp#L49), [writer callback](../../src/plugin/runtime.cpp#L5217), [ENTER](../../src/plugin/runtime.cpp#L3519), [EXIT](../../src/plugin/runtime.cpp#L3746), [aspect](../../src/plugin/runtime.cpp#L2495), [Dialogue](../../src/plugin/runtime.cpp#L4202), [Zoom](../../src/plugin/runtime.cpp#L5914).
 
-Точність offsets: production `kAspectOffset=0x254`, `kFlagsOffset=0x259`, `kCameraWorldFovOffset=0x230` ([runtime.cpp:153](src/plugin/runtime.cpp#L153)). Logged source flags `0x4/0x5` походять із **+0x259**. Це інший byte, ніж **+0x262**, який наявний native disassembly використовує для вибору alternate FOV та інших view metadata. Порівнювати logged `0x4→0x5` безпосередньо з bit-test на +0x262 некоректно; цей аудит не використовує такого прирівнювання.
+Точність offsets: production `kAspectOffset=0x254`, `kFlagsOffset=0x259`, `kCameraWorldFovOffset=0x230` ([runtime.cpp:153](../../src/plugin/runtime.cpp#L153)). Logged source flags `0x4/0x5` походять із **+0x259**. Це інший byte, ніж **+0x262**, який наявний native disassembly використовує для вибору alternate FOV та інших view metadata. Порівнювати logged `0x4→0x5` безпосередньо з bit-test на +0x262 некоректно; цей аудит не використовує такого прирівнювання.
 
-Ordinary startup має `cinematicRequested=true`, `dialogueRequested=true`, `nonNativeDialogueRequested=true` ([runtime.cpp:7232](src/plugin/runtime.cpp#L7232)). Компоненти встановлюються для спостереження й подальшого runtime enabling, навіть якщо feature зараз Disabled. Gameplay writer також намагається встановитися незалежно від Gameplay.Enabled. Cinematic aspect/ENTER/EXIT commit transactional; невдалий компонент відкочується. Non-Native Dialogue потребує cinematic lifecycle та Gameplay recovery observation capability. Успіх hook installation не означає ввімкнену correction.
+Ordinary startup має `cinematicRequested=true`, `dialogueRequested=true`, `nonNativeDialogueRequested=true` ([runtime.cpp:7232](../../src/plugin/runtime.cpp#L7232)). Компоненти встановлюються для спостереження й подальшого runtime enabling, навіть якщо feature зараз Disabled. Gameplay writer також намагається встановитися незалежно від Gameplay.Enabled. Cinematic aspect/ENTER/EXIT commit transactional; невдалий компонент відкочується. Non-Native Dialogue потребує cinematic lifecycle та Gameplay recovery observation capability. Успіх hook installation не означає ввімкнену correction.
 
-Звичайний build визначає `NDEBUG`, `OVERLAY_*`, а у working tree також `POST_EXIT_BLEND_OBSERVATION` ([CMakeLists.txt:205](CMakeLists.txt#L205)). Observer-код є у звичайному ASI, його додаткові hooks/read/log paths gated Diagnostics при startup. Compatibility profile `diagnostic` лишається окремим output name; він не є єдиним носієм runtime diagnostics.
+Звичайний build визначає `NDEBUG`, `OVERLAY_*`, а у working tree також `POST_EXIT_BLEND_OBSERVATION` ([CMakeLists.txt:205](../../CMakeLists.txt#L205)). Observer-код є у звичайному ASI, його додаткові hooks/read/log paths gated Diagnostics при startup. Compatibility profile `diagnostic` лишається окремим output name; він не є єдиним носієм runtime diagnostics.
 
 ## 3. Native input, сховища та output
 
@@ -81,19 +81,19 @@ Ordinary startup має `cinematicRequested=true`, `dialogueRequested=true`, `no
 | `CameraStateSnapshot` native/target/output facts | Transaction/full-writer observations зі freshness | UI та diagnostics | Independently retained facts не дорівнюють atomic rendered camera state |
 | PRE/POST/NEXT TLS trace | Bounded invocation/source/output pairing | Перевірка store та зміни між calls | NEXT не виключає проміжні writes |
 
-Структури: [fov_observation.hpp](src/camera/fov_observation.hpp), [fov_observation.cpp:46](src/camera/fov_observation.cpp#L46), [gameplay_baseline.cpp:19](src/camera/gameplay_baseline.cpp#L19), [gameplay_aspect_restoration.cpp](src/camera/gameplay_aspect_restoration.cpp), [RuntimeState](src/plugin/runtime.cpp#L178).
+Структури: [fov_observation.hpp](../../src/camera/fov_observation.hpp), [fov_observation.cpp:46](../../src/camera/fov_observation.cpp#L46), [gameplay_baseline.cpp:19](../../src/camera/gameplay_baseline.cpp#L19), [gameplay_aspect_restoration.cpp](../../src/camera/gameplay_aspect_restoration.cpp), [RuntimeState](../../src/plugin/runtime.cpp#L178).
 
 ### 3.2. Lifecycle GameplayBaseline
 
 `IsEligibleObservation` приймає caller-provided Gameplay eligibility, boundary CameraWriter, valid native input provenance, finite transformed або pass-through result, aspect/source та publication sequence. `Project` копіює input у `nativeFov`; `horPlusFov` заповнює тільки для transformed result. Invalid/ineligible observation утримує попередній snapshot.
 
-Ordinary HorPlus/RuntimeCombine передає `coordinator == Gameplay` ([transaction:1114](src/plugin/camera_writer_transaction.hpp#L1114)). AspectRecalculation публікує native pass-through, виключивши власні completed/pending auto-restore observations ([1229](src/plugin/camera_writer_transaction.hpp#L1229)). У recovery hold intermediate samples не проходять ordinary Gameplay publication. Після mod recovery completion coordinator може бути Gameplay, хоча native blend продовжується.
+Ordinary HorPlus/RuntimeCombine передає `coordinator == Gameplay` ([transaction:1114](../../src/plugin/camera_writer_transaction.hpp#L1114)). AspectRecalculation публікує native pass-through, виключивши власні completed/pending auto-restore observations ([1229](../../src/plugin/camera_writer_transaction.hpp#L1229)). У recovery hold intermediate samples не проходять ordinary Gameplay publication. Після mod recovery completion coordinator може бути Gameplay, хоча native blend продовжується.
 
 Це навмисно не multi-sample neutral classifier. В admission немає незалежного Dialogue/Zoom exclusion, доведення native conversation state або physical-store readback. Native dialogue/blend FOV може стати latest Gameplay reference, якщо callback отримав відповідний mod context. Поточний контракт цього не забороняє; сам факт не доводить помилку реалізації сховища.
 
-Знайдений explicit `Invalidate()` production call — enabled switch у AspectRecalculation ([runtime.cpp:6531](src/plugin/runtime.cpp#L6531)); новий RuntimeState починає з invalid. Cinematic ENTER не очищає baseline, а читає coherent snapshot. Disabled mode selection early-return не виконує це invalidation; source/read failure не є автоматичним clearing останнього reference. `IsUsableGameplayBaseline` перевіряє native validity/range та aspect, але не neutral state, timestamp або current native allocation lifetime.
+Знайдений explicit `Invalidate()` production call — enabled switch у AspectRecalculation ([runtime.cpp:6531](../../src/plugin/runtime.cpp#L6531)); новий RuntimeState починає з invalid. Cinematic ENTER не очищає baseline, а читає coherent snapshot. Disabled mode selection early-return не виконує це invalidation; source/read failure не є автоматичним clearing останнього reference. `IsUsableGameplayBaseline` перевіряє native validity/range та aspect, але не neutral state, timestamp або current native allocation lifetime.
 
-Neutral Camera State reference має інший контракт: Gameplay presentation, Dialogue inactive, no recovery/mode-pending, Zoom capability і known inactive observation, matching source та три stable samples ([camera_state_publication.hpp:218](src/camera/camera_state_publication.hpp#L218)). Ці умови не керують `GameplayBaselineStore`.
+Neutral Camera State reference має інший контракт: Gameplay presentation, Dialogue inactive, no recovery/mode-pending, Zoom capability і known inactive observation, matching source та три stable samples ([camera_state_publication.hpp:218](../../src/camera/camera_state_publication.hpp#L218)). Ці умови не керують `GameplayBaselineStore`.
 
 ## 4. Data-flow та формули режимів
 
@@ -103,7 +103,7 @@ Neutral Camera State reference має інший контракт: Gameplay pres
 H(f,A) = 2*atan(P(f)*(A/N))
 ```
 
-Primitive [camera::HorPlus](src/camera/horplus.cpp#L7) не володіє settings/lifecycle. Його callers визначають eligibility та простір input.
+Primitive [camera::HorPlus](../../src/camera/horplus.cpp#L7) не володіє settings/lifecycle. Його callers визначають eligibility та простір input.
 
 ### 4.1. Gameplay: спільний маршрут
 
@@ -120,29 +120,29 @@ native XMM0/RSI/RBX
  → native MOVSS у output+0x30
 ```
 
-Код: [ReplayManualTransition](src/plugin/runtime.cpp#L5217), [ProcessCameraWriter](src/plugin/camera_writer_transaction.hpp#L1291). Observation як **capture input** передує transform; publication типізованого observation відбувається після обчислення result. Це різні операції.
+Код: [ReplayManualTransition](../../src/plugin/runtime.cpp#L5217), [ProcessCameraWriter](../../src/plugin/camera_writer_transaction.hpp#L1291). Observation як **capture input** передує transform; publication типізованого observation відбувається після обчислення result. Це різні операції.
 
-**AspectRecalculation** ([1133](src/plugin/camera_writer_transaction.hpp#L1133)). Input XMM0 зберігається. Для ultrawide aspect із flags `0x5` source aspect нормалізується до N зі збереженням `0x5`. У `WaitingForAutomaticUpdate`, ultrawide+flags `0x4` викликає write N/`0x4`; success позначає replay Complete і фіксує source. Native engine має виконати свою aspect-related поведінку. Це не програмний HorPlus над XMM0.
+**AspectRecalculation** ([1133](../../src/plugin/camera_writer_transaction.hpp#L1133)). Input XMM0 зберігається. Для ultrawide aspect із flags `0x5` source aspect нормалізується до N зі збереженням `0x5`. У `WaitingForAutomaticUpdate`, ultrawide+flags `0x4` викликає write N/`0x4`; success позначає replay Complete і фіксує source. Native engine має виконати свою aspect-related поведінку. Це не програмний HorPlus над XMM0.
 
-**HorPlus** ([937](src/plugin/camera_writer_transaction.hpp#L937)). Після settings/enable/mode transition guard читає current source aspect/flags. `EvaluateHorPlus` допускає finite `1<f<179`, `A>N+0.001`, flags рівно `0x4` або `0x5`; invalid output повертає input ([horplus_gameplay.cpp:13](src/gameplay/horplus_gameplay.cpp#L13)). Ordinary mode не синхронізує aspect із viewport; pending transition може спочатку відновити cached aspect.
+**HorPlus** ([937](../../src/plugin/camera_writer_transaction.hpp#L937)). Після settings/enable/mode transition guard читає current source aspect/flags. `EvaluateHorPlus` допускає finite `1<f<179`, `A>N+0.001`, flags рівно `0x4` або `0x5`; invalid output повертає input ([horplus_gameplay.cpp:13](../../src/gameplay/horplus_gameplay.cpp#L13)). Ordinary mode не синхронізує aspect із viewport; pending transition може спочатку відновити cached aspect.
 
-**RuntimeCombine** використовує той самий HorPlus primitive, але іншу aspect authority. Runtime читає usable client viewport aspect; `SynchronizeRuntimeCombineAspect` порівнює його з source field, за mismatch >0.001 записує **лише aspect**, зберігаючи flags, та перевіряє readback. За already-matching aspect достатньо початкового read. Ordinary HorPlus mutation дозволена лише після confirmation; invalid viewport/sync failure дає pass-through ([transaction:408](src/plugin/camera_writer_transaction.hpp#L408), [viewport.cpp:19](src/platform/win32/viewport.cpp#L19)). Цей viewport reader не має display fallback; cinematic Auto resolver має окремий fallback path.
+**RuntimeCombine** використовує той самий HorPlus primitive, але іншу aspect authority. Runtime читає usable client viewport aspect; `SynchronizeRuntimeCombineAspect` порівнює його з source field, за mismatch >0.001 записує **лише aspect**, зберігаючи flags, та перевіряє readback. За already-matching aspect достатньо початкового read. Ordinary HorPlus mutation дозволена лише після confirmation; invalid viewport/sync failure дає pass-through ([transaction:408](../../src/plugin/camera_writer_transaction.hpp#L408), [viewport.cpp:19](../../src/platform/win32/viewport.cpp#L19)). Цей viewport reader не має display fallback; cinematic Auto resolver має окремий fallback path.
 
 ### 4.2. Publication не завжди дорівнює mutation
 
-`ProcessGameplayHorPlusWriter` обчислює result, публікує observation та baseline, а outer `ProcessCameraWriter` пізніше задає `mutateFov = applied && !modeTransitionPending` ([1081](src/plugin/camera_writer_transaction.hpp#L1081), [1728](src/plugin/camera_writer_transaction.hpp#L1728)).
+`ProcessGameplayHorPlusWriter` обчислює result, публікує observation та baseline, а outer `ProcessCameraWriter` пізніше задає `mutateFov = applied && !modeTransitionPending` ([1081](../../src/plugin/camera_writer_transaction.hpp#L1081), [1728](../../src/plugin/camera_writer_transaction.hpp#L1728)).
 
 За coherent незмінних reads pending зазвичай або завершується, або aspect лишається неeligible. Але code-permitted sequence «перша transition-read невдала, друга ordinary-read успішна й ultrawide» може опублікувати transformed policy result із veto actual mutation. Це статично встановлена межа семантики publication; runtime-випадок у наявному capture не доведений. Split уже є в HEAD. Normal RuntimeCombine selection очищає pending, тому цей вузький сценарій не переноситься автоматично на default RuntimeCombine.
 
 ### 4.3. Cinematic ENTER та target
 
-ENTER gate перевіряє stopping/capability, читає selected settings і `PrepareCinematicEnter` створює generation тільки за відсутності valid active selection. [ProcessAcceptedCinematicEnter](src/plugin/cinematic_lifecycle_transaction.hpp#L161) фіксує settings, authored FOV, baseline, effective aspect і target.
+ENTER gate перевіряє stopping/capability, читає selected settings і `PrepareCinematicEnter` створює generation тільки за відсутності valid active selection. [ProcessAcceptedCinematicEnter](../../src/plugin/cinematic_lifecycle_transaction.hpp#L161) фіксує settings, authored FOV, baseline, effective aspect і target.
 
 - NativeHorPlus: `targetBaseline=authoredEnterFov`.
 - GameplayHorPlus: `targetBaseline=GameplayBaseline.nativeFov`, коли usable; інакше authored fallback.
 - Optional `GameplayBaseline.horPlusFov` не береться як native target baseline.
 
-`TryTransformCinematicFov` ([354](src/cinematics/cinematic_fov.cpp#L354)):
+`TryTransformCinematicFov` ([354](../../src/cinematics/cinematic_fov.cpp#L354)):
 
 ```text
 matchedNative = 2*atan(P(cinematicFov)*P(targetBaseline)/P(cinematicReference))
@@ -151,17 +151,17 @@ output = H(matchedNative, effectiveCinematicAspect)
 
 На ENTER `cinematicFov == cinematicReference == authored`, отже target дорівнює HorPlus обраного baseline. Подальша correction не складається з безумовного HorPlus кожного cinematic writer sample.
 
-Aspect policy latch окрема від FOV mode: Auto — current client/display viewport із native fallback; Forced16x9=N, Forced21x9=`3440/1440`, Forced32x9=`32/9`; Native відключає override і cinematic transform. [cinematic_aspect.cpp:66](src/cinematics/cinematic_aspect.cpp#L66), [cinematic_aspect.hpp:12](src/cinematics/cinematic_aspect.hpp#L12).
+Aspect policy latch окрема від FOV mode: Auto — current client/display viewport із native fallback; Forced16x9=N, Forced21x9=`3440/1440`, Forced32x9=`32/9`; Native відключає override і cinematic transform. [cinematic_aspect.cpp:66](../../src/cinematics/cinematic_aspect.cpp#L66), [cinematic_aspect.hpp:12](../../src/cinematics/cinematic_aspect.hpp#L12).
 
 ### 4.4. Cinematic writer retention та continuation
 
 На прийнятому aspect store target object стає source evidence. Writer association утворюється за exact RSI==aspect target у чинній generation. У current source destination RBX admission є per invocation/sequence; source association зберігається при A→B→A output cycling.
 
-Initial establishment retention потребує active correction, target/generation, source association та admitted output. Writer input має відповідати authored baseline за semantic tolerance ±1° або source-bound Gameplay baseline за stricter ±0.05°. Відхід припиняє initial establishment для generation ([cinematic_fov.cpp:171](src/cinematics/cinematic_fov.cpp#L171)).
+Initial establishment retention потребує active correction, target/generation, source association та admitted output. Writer input має відповідати authored baseline за semantic tolerance ±1° або source-bound Gameplay baseline за stricter ±0.05°. Відхід припиняє initial establishment для generation ([cinematic_fov.cpp:171](../../src/cinematics/cinematic_fov.cpp#L171)).
 
-`ResolveCinematicWriterSample` ([286](src/cinematics/cinematic_fov.cpp#L286)) повертає retain cached transformed target, retain continuation target або pass-through. Він не трансформує вже cached target повторно. Continuation використовує source/endpoint/range evidence; initial establishment і continuation не одна й та сама policy.
+`ResolveCinematicWriterSample` ([286](../../src/cinematics/cinematic_fov.cpp#L286)) повертає retain cached transformed target, retain continuation target або pass-through. Він не трансформує вже cached target повторно. Continuation використовує source/endpoint/range evidence; initial establishment і continuation не одна й та сама policy.
 
-Важлива точність current code: найсильніший new output-admission guard continuation є у гілці `gameplayBaselineContinuation` ([transaction:1656](src/plugin/camera_writer_transaction.hpp#L1656)). Older authored continuation route має власні source/range checks, але не універсально вимагає `cinematicOutputAdmitted`. Коментар про спільний admission не можна поширювати на всі routes.
+Важлива точність current code: найсильніший new output-admission guard continuation є у гілці `gameplayBaselineContinuation` ([transaction:1656](../../src/plugin/camera_writer_transaction.hpp#L1656)). Older authored continuation route має власні source/range checks, але не універсально вимагає `cinematicOutputAdmitted`. Коментар про спільний admission не можна поширювати на всі routes.
 
 ### 4.5. Dialogue correction
 
@@ -185,11 +185,11 @@ Dialogue не виконує HorPlus/aspect conversion. Він змінює zoom
 - Disabled zoom target: B.
 - Native/Enabled=false: correction не виконується.
 
-Active mapping бере projection progress від B до native70 і відображає його від B до обраного target; input поза відповідним interval із allowance0.25° проходить native. Exiting mapping бере progress від записаного incoming exit-start до B і відображає його від corrected target до B. Invalid finite/range result не записується. [dialogue_fov.cpp](src/dialogue/dialogue_fov.cpp), [ProcessDialogueBoundary](src/plugin/dialogue_boundary_transaction.hpp#L119).
+Active mapping бере projection progress від B до native70 і відображає його від B до обраного target; input поза відповідним interval із allowance0.25° проходить native. Exiting mapping бере progress від записаного incoming exit-start до B і відображає його від corrected target до B. Invalid finite/range result не записується. [dialogue_fov.cpp](../../src/dialogue/dialogue_fov.cpp), [ProcessDialogueBoundary](../../src/plugin/dialogue_boundary_transaction.hpp#L119).
 
 ### 4.6. EXIT recovery та atomic handoff
 
-Прийнятий EXIT захоплює generation/source recovery owner **до** інвалідації association, зберігає native target і already-transformed cinematic endpoint, очищає active selection/target та arms Dialogue exclusion ([lifecycle:378](src/plugin/cinematic_lifecycle_transaction.hpp#L378)). Без shared recovery observation наступний coordinator — Gameplay; за його наявності — CinematicExiting. AspectRecalculation додатково arms atomic aspect handoff, коли Gameplay enabled.
+Прийнятий EXIT захоплює generation/source recovery owner **до** інвалідації association, зберігає native target і already-transformed cinematic endpoint, очищає active selection/target та arms Dialogue exclusion ([lifecycle:378](../../src/plugin/cinematic_lifecycle_transaction.hpp#L378)). Без shared recovery observation наступний coordinator — Gameplay; за його наявності — CinematicExiting. AspectRecalculation додатково arms atomic aspect handoff, коли Gameplay enabled.
 
 У CinematicExiting writer перевіряє authority/source. Непідтверджені/foreign calls не отримують correction. RSI change, прив'язаний до попереднього owner, retire recovery; RBX-only change не є source retirement. Без owner transaction очищає auxiliary state і повертає поточний sample native, перш ніж дозволити подальший ordinary Gameplay шлях на майбутніх calls.
 
@@ -200,15 +200,15 @@ p = clamp((C-input)/(C-T), 0, 1)
 output = C + (H(T,policyAspect)-C)*p
 ```
 
-C не трансформується вдруге. За unclassified sample — native hold/pass-through. Source-owned endpoint із flags0x4 і tolerance0.01° дозволяє ResumeGameplay; ordinary Gameplay HorPlus може застосуватися в тому самому callback. RuntimeCombine має окрему aspect synchronization у recovery; за unconfirmed sync може утримати cached cinematic endpoint без нового HorPlus. Тому правило «unconfirmed sync завжди означає незмінний XMM0» справедливе не для всіх recovery routes. [gameplay_state.cpp:55](src/gameplay/gameplay_state.cpp#L55), [horplus_gameplay.cpp:37](src/gameplay/horplus_gameplay.cpp#L37), [transaction:1511](src/plugin/camera_writer_transaction.hpp#L1511), [1859](src/plugin/camera_writer_transaction.hpp#L1859).
+C не трансформується вдруге. За unclassified sample — native hold/pass-through. Source-owned endpoint із flags0x4 і tolerance0.01° дозволяє ResumeGameplay; ordinary Gameplay HorPlus може застосуватися в тому самому callback. RuntimeCombine має окрему aspect synchronization у recovery; за unconfirmed sync може утримати cached cinematic endpoint без нового HorPlus. Тому правило «unconfirmed sync завжди означає незмінний XMM0» справедливе не для всіх recovery routes. [gameplay_state.cpp:55](../../src/gameplay/gameplay_state.cpp#L55), [horplus_gameplay.cpp:37](../../src/gameplay/horplus_gameplay.cpp#L37), [transaction:1511](../../src/plugin/camera_writer_transaction.hpp#L1511), [1859](../../src/plugin/camera_writer_transaction.hpp#L1859).
 
-Atomic AspectRecalculation handoff — інший механізм: на source-owned downward sample вище native target виконує узгоджений write source aspect=N, flags0x4; він не додає scalar FOV interpolation. Active Dialogue, coordinator/source mismatch, invalid fields або write failure мають власні cancellation/refusal paths ([transaction:1756](src/plugin/camera_writer_transaction.hpp#L1756)).
+Atomic AspectRecalculation handoff — інший механізм: на source-owned downward sample вище native target виконує узгоджений write source aspect=N, flags0x4; він не додає scalar FOV interpolation. Active Dialogue, coordinator/source mismatch, invalid fields або write failure мають власні cancellation/refusal paths ([transaction:1756](../../src/plugin/camera_writer_transaction.hpp#L1756)).
 
 ## 5. State machine і transition matrix
 
 ### 5.1. Це кілька state machines, а не один enum
 
-Global coordinator має **лише Gameplay, CinematicActive, CinematicExiting** ([presentation_state.hpp:7](src/camera/presentation_state.hpp#L7)). Dialogue не є четвертим global state. Його фази працюють під Gameplay coordinator. Додатково існують Gameplay ReplayState, cinematic generation/initial establishment, continuation і independent Dialogue exclusion.
+Global coordinator має **лише Gameplay, CinematicActive, CinematicExiting** ([presentation_state.hpp:7](../../src/camera/presentation_state.hpp#L7)). Dialogue не є четвертим global state. Його фази працюють під Gameplay coordinator. Додатково існують Gameplay ReplayState, cinematic generation/initial establishment, continuation і independent Dialogue exclusion.
 
 ```mermaid
 stateDiagram-v2
@@ -258,11 +258,11 @@ stateDiagram-v2
 | RBX change, RSI незмінний | Current association | Per-invocation admission | Source association зберігається; identityEpoch може змінитися як metadata |
 | Gameplay source/FOV context change | Gameplay context classifier | Source change або same-source jump>5° | Reset non-Inactive Dialogue; це не universal native camera-mode detector |
 
-Candidate точність: кожен негативний delta накопичує descent і скидає stable counter, навіть менший за0.01°. Dialogue rearm completion є target-based; nearby stable counting не є умовою completion. [dialogue_state.cpp:62](src/dialogue/dialogue_state.cpp#L62), [198](src/dialogue/dialogue_state.cpp#L198).
+Candidate точність: кожен негативний delta накопичує descent і скидає stable counter, навіть менший за0.01°. Dialogue rearm completion є target-based; nearby stable counting не є умовою completion. [dialogue_state.cpp:62](../../src/dialogue/dialogue_state.cpp#L62), [198](../../src/dialogue/dialogue_state.cpp#L198).
 
 ## 6. Налаштування, activation та deferred behavior
 
-Canonical defaults: Gameplay Enabled=true, Mode=RuntimeCombine; Cinematics Enabled=true, AspectPolicy=Auto, FovMode=GameplayHorPlus; Dialogue Enabled=true, Mode=Adaptive; Diagnostics=false. RuntimeState initializer HorPlus не є effective default після завантаження config. [FeatureConfig](src/config/feature_config.hpp#L76).
+Canonical defaults: Gameplay Enabled=true, Mode=RuntimeCombine; Cinematics Enabled=true, AspectPolicy=Auto, FovMode=GameplayHorPlus; Dialogue Enabled=true, Mode=Adaptive; Diagnostics=false. RuntimeState initializer HorPlus не є effective default після завантаження config. [FeatureConfig](../../src/config/feature_config.hpp#L76).
 
 | Параметр | Фактичний вплив |
 | --- | --- |
@@ -282,7 +282,7 @@ Canonical defaults: Gameplay Enabled=true, Mode=RuntimeCombine; Cinematics Enabl
 | Hotkeys.Enabled / Overlay | Frontends до Runtime settings; Overlay Delete не залежить від глобального Hotkeys.Enabled |
 | Native game FOV option | Мод отримує результуючий native writer input; окремого загального числового FOV override у цих feature modes немає |
 
-Мутації: [ApplyCameraSetting](src/plugin/camera_writer_transaction.hpp#L118), [SelectGameplayMode](src/plugin/runtime.cpp#L6494), [Runtime API](src/plugin/runtime_settings.hpp), [parsers](src/config/feature_config.cpp), [canonical INI](src/config/config_template.cpp).
+Мутації: [ApplyCameraSetting](../../src/plugin/camera_writer_transaction.hpp#L118), [SelectGameplayMode](../../src/plugin/runtime.cpp#L6494), [Runtime API](../../src/plugin/runtime_settings.hpp), [parsers](../../src/config/feature_config.cpp), [canonical INI](../../src/config/config_template.cpp).
 
 Gameplay mode switch: no-op не змінює state; while disabled змінює selection без physical write; enabled AspectRecalculation→HorPlus arms pending restoration; switch у AspectRecalculation очищує replay/context/restoration/baseline; switch у RuntimeCombine прибирає HorPlus pending. RuntimeCombine→HorPlus не arms той самий restoration шлях. Physical enable/disable defer за non-Gameplay coordinator. Enable pending clearance не є доказом `applied=true` або confirmed RuntimeCombine output.
 
@@ -324,7 +324,7 @@ Commit фіксує появу коду, а датований task record мо�
 
 Git: coherent baseline міститься в `9e8ebdc` (2026-09-21); association/shared transactions — у `db67e4d` (2026-10-09); recovery interpolation — `c844d2e` (2026-09-29). Релізні commits агрегують значні етапи, тому не встановлюють точний день кожного експерименту.
 
-Документальні джерела: [baseline native coverage](research/reports/GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md), [ENTER cutover](research/reports/GAMEPLAY_BASELINE_BATCH2B_ENTER_CUTOVER.md), [unified baseline](research/reports/CINEMATIC_FOV_UNIFIED_BASELINE_IMPLEMENTATION.md), [ownership remediation](research/completed/CAMERA_MODULE_REMEDIATION_F1_F8_TASK_PLAN.md), [output ownership task](research/plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md), [historical tasklog](backlog/TASKLOG_PREVIOUS.md).
+Документальні джерела: [baseline native coverage](GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md), [ENTER cutover](GAMEPLAY_BASELINE_BATCH2B_ENTER_CUTOVER.md), [unified baseline](CINEMATIC_FOV_UNIFIED_BASELINE_IMPLEMENTATION.md), [ownership remediation](../completed/CAMERA_MODULE_REMEDIATION_F1_F8_TASK_PLAN.md), [output ownership task](../plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md), [historical tasklog](../../backlog/TASKLOG_PREVIOUS.md).
 
 ## 9. Uncommitted Changes Audit
 
@@ -345,32 +345,32 @@ Staged та unstaged `runtime.cpp` розглянуто окремо, а не л
 
 | Зміна | Початкова мета | Фактичний вплив, provenance і ризик | Докази | Оцінка |
 | --- | --- | --- | --- | --- |
-| **Staged** `cinematic_fov.cpp/.hpp`: ObserveWriter, AdmittedWriterOutput | Прибрати terminal association conflict від same-RSI/new-RBX | Зберігає source association; destination admitted per sequence. Має можливість коригувати samples, які HEAD пропускав після conflict; HorPlus formula не змінена | HEAD diff; current [131](src/cinematics/cinematic_fov.cpp#L131)/[148](src/cinematics/cinematic_fov.cpp#L148); primitive/adapter A→B→A cases | Потрібна для встановленої output-cycling задачі; visual acceptance ширша за static proof |
-| **Staged** initial authorization/EXIT capture | Узгодити establishment і recovery із admitted invocation | Новий output/sequence check, last-admitted output стає historical metadata. Може змінити доступність recovery/exclusion після EXIT | [171](src/cinematics/cinematic_fov.cpp#L171), [228](src/cinematics/cinematic_fov.cpp#L228), ownership harness/plan | Потрібна для тієї самої зміни; admission не означає успішну numeric correction |
-| **Staged** `camera_writer_transaction.hpp` cinematic branch | Використати admission у shared transaction | Не змінює ordinary Gameplay math, baseline admission або recovery formula. Посилює Gameplay-baseline continuation. Older authored continuation має інший gate | [1634](src/plugin/camera_writer_transaction.hpp#L1634), [1656](src/plugin/camera_writer_transaction.hpp#L1656), diff | Потрібна integration; обсяг коментаря про universal admission ширший за всі code routes |
-| **Staged** `zoom_transition_resolver.hpp` + runtime Zoom pair | Усунути SHA-only rejection і partial observation | Unique bounded structural resolver, pair-created disabled hooks, commit capability лише після обох enable. Callback admission закрита до commit/після reset. XMM/FOV math не змінює | Resolver, [InstallZoomTransitionObservation](src/plugin/runtime.cpp#L6001), ON/OFF/rollback tests | Потрібна compatibility/capability correction |
-| **Staged** `camera_state_publication.hpp` | Unknown Zoom не має означати inactive | Neutral UI Gameplay evidence потребує capability+validity; перший known OUT дозволяє qualification. Не змінює GameplayBaselineStore або cinematic target formula | [220](src/camera/camera_state_publication.hpp#L220), snapshot harness | Потрібна semantic publication; можливе більше Unavailable evidence, це не scalar FOV regression |
-| **Staged** Diagnostics status у runtime init | Відділити Diagnostics.Enabled від успіху Zoom observer | Summary більше не вимикає загальну diagnostics через один missing observer | [7241](src/plugin/runtime.cpp#L7241), init diff | Потрібна status correction |
-| **Staged** `writer_diagnostic_aggregation.hpp` і runtime logging | RBX cycling спричиняв тисячі повторних records | Агрегує output transitions і числові samples; source/lifecycle/policy-decision зміни лишаються видимі. Не змінює production identity epochs або output рішення | Header, [1053](src/plugin/runtime.cpp#L1053), 10k callback regression evidence | Потрібна для logging scope; не нова camera correction |
-| **Unstaged** CMake `POST_EXIT_BLEND_OBSERVATION` | Повернути useful observer у звичайний ASI під INI | Observer-код компілюється у production; diagnostics додає native hooks. Register/math не повинні змінюватися, але timing і hook surface відрізняються від HEAD | [CMake:218](CMakeLists.txt#L218), code-gated installs, historical focused ON/OFF | Потрібна діагностична можливість; повний current-tree runtime equivalence не доведений |
+| **Staged** `cinematic_fov.cpp/.hpp`: ObserveWriter, AdmittedWriterOutput | Прибрати terminal association conflict від same-RSI/new-RBX | Зберігає source association; destination admitted per sequence. Має можливість коригувати samples, які HEAD пропускав після conflict; HorPlus formula не змінена | HEAD diff; current [131](../../src/cinematics/cinematic_fov.cpp#L131)/[148](../../src/cinematics/cinematic_fov.cpp#L148); primitive/adapter A→B→A cases | Потрібна для встановленої output-cycling задачі; visual acceptance ширша за static proof |
+| **Staged** initial authorization/EXIT capture | Узгодити establishment і recovery із admitted invocation | Новий output/sequence check, last-admitted output стає historical metadata. Може змінити доступність recovery/exclusion після EXIT | [171](../../src/cinematics/cinematic_fov.cpp#L171), [228](../../src/cinematics/cinematic_fov.cpp#L228), ownership harness/plan | Потрібна для тієї самої зміни; admission не означає успішну numeric correction |
+| **Staged** `camera_writer_transaction.hpp` cinematic branch | Використати admission у shared transaction | Не змінює ordinary Gameplay math, baseline admission або recovery formula. Посилює Gameplay-baseline continuation. Older authored continuation має інший gate | [1634](../../src/plugin/camera_writer_transaction.hpp#L1634), [1656](../../src/plugin/camera_writer_transaction.hpp#L1656), diff | Потрібна integration; обсяг коментаря про universal admission ширший за всі code routes |
+| **Staged** `zoom_transition_resolver.hpp` + runtime Zoom pair | Усунути SHA-only rejection і partial observation | Unique bounded structural resolver, pair-created disabled hooks, commit capability лише після обох enable. Callback admission закрита до commit/після reset. XMM/FOV math не змінює | Resolver, [InstallZoomTransitionObservation](../../src/plugin/runtime.cpp#L6001), ON/OFF/rollback tests | Потрібна compatibility/capability correction |
+| **Staged** `camera_state_publication.hpp` | Unknown Zoom не має означати inactive | Neutral UI Gameplay evidence потребує capability+validity; перший known OUT дозволяє qualification. Не змінює GameplayBaselineStore або cinematic target formula | [220](../../src/camera/camera_state_publication.hpp#L220), snapshot harness | Потрібна semantic publication; можливе більше Unavailable evidence, це не scalar FOV regression |
+| **Staged** Diagnostics status у runtime init | Відділити Diagnostics.Enabled від успіху Zoom observer | Summary більше не вимикає загальну diagnostics через один missing observer | [7241](../../src/plugin/runtime.cpp#L7241), init diff | Потрібна status correction |
+| **Staged** `writer_diagnostic_aggregation.hpp` і runtime logging | RBX cycling спричиняв тисячі повторних records | Агрегує output transitions і числові samples; source/lifecycle/policy-decision зміни лишаються видимі. Не змінює production identity epochs або output рішення | Header, [1053](../../src/plugin/runtime.cpp#L1053), 10k callback regression evidence | Потрібна для logging scope; не нова camera correction |
+| **Unstaged** CMake `POST_EXIT_BLEND_OBSERVATION` | Повернути useful observer у звичайний ASI під INI | Observer-код компілюється у production; diagnostics додає native hooks. Register/math не повинні змінюватися, але timing і hook surface відрізняються від HEAD | [CMake:218](../../CMakeLists.txt#L218), code-gated installs, historical focused ON/OFF | Потрібна діагностична можливість; повний current-tree runtime equivalence не доведений |
 | **Untracked** `post_exit_blend_observation.hpp` | Bounded tick/writer correlation | Fixed four pairs, session record cap192, callback cap4096; power-of-two samples. Немає dereference/correction authority всередині model | Header та runtime RAII captures | Потрібна observer scope; кореляція не гарантує causal writer identity |
 | **Untracked** `post_exit_blend_activation_observation.hpp` | Відрізнити rearm одного component | Bounded8 epochs, generation retirement, exact start/target bit comparison; addresses metadata | Header; activation cases; runtime capture | Потрібна для evidence; epoch не є production camera owner |
 | **Untracked** `post_exit_blend_setter_pairing.hpp` | Зв'язати pre-call і post-setter invocation | TLS LIFO capacity8, thread/stack/component match; mismatch/overflow очищують pending. Не змінює setter argument | Header, runtime post-setter path, adapter cases | Потрібна для readback; не гарантує відсутності intervening writes |
 | **Untracked** activation resolver + **unstaged** signature definitions/HookSet | Знайти start capture без fixed RVA/hash | Unique executable span і instruction/operand validation; hook після native start store | `post_exit_blend_activation_resolver.hpp`, `signature_definitions.hpp`, runtime install | Потрібна observer hook; додатковий native patch surface, не correction formula |
-| **Untracked** post-setter resolver + **unstaged** HookSet/runtime | Readback після camera setter | Unique call/return instruction contract, optional hook availability незалежна від camera policy success | `post_exit_blend_post_setter_resolver.hpp`, [runtime:4350](src/plugin/runtime.cpp#L4350) | Потрібна observer hook; невідомі простір FOV і exact EXIT caller не маскуються |
+| **Untracked** post-setter resolver + **unstaged** HookSet/runtime | Readback після camera setter | Unique call/return instruction contract, optional hook availability незалежна від camera policy success | `post_exit_blend_post_setter_resolver.hpp`, [runtime:4350](../../src/plugin/runtime.cpp#L4350) | Потрібна observer hook; невідомі простір FOV і exact EXIT caller не маскуються |
 | **Unstaged** `gameplay_camera.cpp/.hpp` optional post-store resolution | Перевірити фактичний native MOVSS store | Основний writer contract не послаблено; додатково валідовано наступний MOVSS із source+0x254. Missing optional site не відхиляє primary writer | Resolver diff | Потрібна для POST trace, не нова output correction |
-| **Unstaged** runtime POST PRE/POST/NEXT + HookSet | Capture actual output field | TLS invocation pairing, 8 samples/generation, reads only; install тільки за nonoverlap primary span5. Не додає повторного FOV store | [4569](src/plugin/runtime.cpp#L4569), [4645](src/plugin/runtime.cpp#L4645), [7277](src/plugin/runtime.cpp#L7277), runtime POST evidence | Потрібна instrumentation; POST stage раніше native full-writer completion |
+| **Unstaged** runtime POST PRE/POST/NEXT + HookSet | Capture actual output field | TLS invocation pairing, 8 samples/generation, reads only; install тільки за nonoverlap primary span5. Не додає повторного FOV store | [4569](../../src/plugin/runtime.cpp#L4569), [4645](../../src/plugin/runtime.cpp#L4645), [7277](../../src/plugin/runtime.cpp#L7277), runtime POST evidence | Потрібна instrumentation; POST stage раніше native full-writer completion |
 | **Unstaged** runtime blend installs/reset/captures | Під'єднати untracked observers | Вмикає/вимикає observer capability та bounded records; обгортає Dialogue/writer callbacks, не є новим recovery policy | Combined/unstaged diff, headers, current callback references | Потрібна для instrumentation; без timing-equivalence доказу |
-| Observation-only Dialogue startup `else` branch | Незалежне tracing за disabled Dialogue | У normal startup `dialogueRequested=true`, тому цей else недосяжний. Header/branch існує, але не означає друге normal correction виконання | [7232](src/plugin/runtime.cpp#L7232), [7359](src/plugin/runtime.cpp#L7359) | Потенційно зайва для цього startup route; це не дозвіл видаляти |
+| Observation-only Dialogue startup `else` branch | Незалежне tracing за disabled Dialogue | У normal startup `dialogueRequested=true`, тому цей else недосяжний. Header/branch існує, але не означає друге normal correction виконання | [7232](../../src/plugin/runtime.cpp#L7232), [7359](../../src/plugin/runtime.cpp#L7359) | Потенційно зайва для цього startup route; це не дозвіл видаляти |
 
 Усі п'ять untracked production headers перевірені: три observation models та два native resolvers. Вони включаються з runtime.cpp через compile definition; те, що їх не було в `git diff HEAD`, не робить їх неефективними для build. Решта untracked files — evidence/plans/reports/tests/історія, а не нові compiled production implementations. CMake source registry не підключає research tools як production translation units.
 
 ### 9.3. Тести та наявні runtime докази
 
 - Staged tests змінюють колишню characterization `same RSI + new RBX fails closed`: новий oracle перевіряє A→B→A, zero-output rejection без втрати admitted evidence, source conflicts, EXIT на B та recovery на іншому current destination. Це зміна очікуваного ownership контракту, а не лише перейменування прапорців.
-- Zoom records: 17 focused invocations та окремий canonical62/62 для зафіксованого тодішнього source/artifact; aggregation records: 11 focused і canonical62/62, 10k callbacks/9999 output transitions aggregated. Джерела: [Zoom validation JSON](research/evidence/zoom-compatibility-2026-11-11/validation-summary.json), [aggregation JSON](research/evidence/cinematic-diagnostics-aggregation-2026-11-11/validation-summary.json).
-- Ownership task record має 14 focused passes і canonical interruption на hardlink fixture; це не full current-tree PASS. [Ownership plan](research/plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md).
-- Activation observer record має canonical interruption на test10/62 через Win32 error5; focused ON/OFF passed. Production-profile correction post-setter observer має окремі focused ON/OFF та runtime equality setter-argument/readback. [Activation report](research/reports/POST_EXIT_BLEND_ACTIVATION_OBSERVATION_2026-11-12.md), [post-setter report](research/reports/POST_EXIT_BLEND_POST_SETTER_OBSERVATION_2026-11-12.md).
+- Zoom records: 17 focused invocations та окремий canonical62/62 для зафіксованого тодішнього source/artifact; aggregation records: 11 focused і canonical62/62, 10k callbacks/9999 output transitions aggregated. Джерела: [Zoom validation JSON](../evidence/zoom-compatibility-2026-11-11/validation-summary.json), [aggregation JSON](../evidence/cinematic-diagnostics-aggregation-2026-11-11/validation-summary.json).
+- Ownership task record має 14 focused passes і canonical interruption на hardlink fixture; це не full current-tree PASS. [Ownership plan](../plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md).
+- Activation observer record має canonical interruption на test10/62 через Win32 error5; focused ON/OFF passed. Production-profile correction post-setter observer має окремі focused ON/OFF та runtime equality setter-argument/readback. [Activation report](POST_EXIT_BLEND_ACTIVATION_OBSERVATION_2026-11-12.md), [post-setter report](POST_EXIT_BLEND_POST_SETTER_OBSERVATION_2026-11-12.md).
 - Поточний manual capture mod SHA `43EDA375…14C08B`, game SHA `2BD3F115…EE5479` зафіксував generation4 baseline70, target108.941 та 8 POST stores108.941. Він також має EXIT writer discontinuity. Це runtime boundary evidence, не final-view proof і не незалежний доказ whole-source/build provenance current checkout.
 - Дослідницькі 11/11 Python model checks із попереднього аудиту не є production C++ regression й не підтверджують реалізацію запропонованих трьох станів.
 
@@ -405,7 +405,7 @@ Committed система також не прийнята автоматично
 
 ## 11. Legacy, експериментальні шляхи та невстановлені факти
 
-`ApplyHorPlusGameplay` у [runtime.cpp:6079](src/plugin/runtime.cpp#L6079) має схожу стару math/publication реалізацію, але callers у перевіреному source відсутні і в HEAD, і в current tree. Це не другий ordinary HorPlus pass.
+`ApplyHorPlusGameplay` у [runtime.cpp:6079](../../src/plugin/runtime.cpp#L6079) має схожу стару math/publication реалізацію, але callers у перевіреному source відсутні і в HEAD, і в current tree. Це не другий ordinary HorPlus pass.
 
 `ReplayManualTransitionOriginal` та його sole call — під `POST_CINEMATIC_GAMEPLAY_REPLAY_DEFER_TEST`; default production його не визначає. Аналогічні compile-gated trace/diagnostic paths не можна включати до normal pipeline лише через наявність коду. Звичайний hook явно встановлює `ReplayManualTransition`. Збережені research plans/proposals не створюють executable authority.
 
@@ -428,7 +428,7 @@ Committed система також не прийнята автоматично
 
 ### 12.1. Джерело та межі зіставлення
 
-Незмінний збережений журнал: [STALKER2CameraTweaks.snapshot.log](../../02-Research/evidence/cinematic-generation4-20261112/STALKER2CameraTweaks.snapshot.log), SHA-256 `E823EB2EC315C59B2501C76E85CAB724758257A4F08279EC079B9D1D821086F0`. Номери рядків нижче відносяться саме до цього файла. Конфігурація: Gameplay RuntimeCombine; Cinematics Auto / GameplayHorPlus; Dialogue Enabled / Reduced; Diagnostics Enabled. Це наявний runtime capture, зіставлений із поточним source, а не нова перевірка відповідності всього installed binary working tree.
+Незмінний збережений журнал: [STALKER2CameraTweaks.snapshot.log](../../../../02-Research/evidence/cinematic-generation4-20261112/STALKER2CameraTweaks.snapshot.log), SHA-256 `E823EB2EC315C59B2501C76E85CAB724758257A4F08279EC079B9D1D821086F0`. Номери рядків нижче відносяться саме до цього файла. Конфігурація: Gameplay RuntimeCombine; Cinematics Auto / GameplayHorPlus; Dialogue Enabled / Reduced; Diagnostics Enabled. Це наявний runtime capture, зіставлений із поточним source, а не нова перевірка відповідності всього installed binary working tree.
 
 Спільний writer source — `0x17563f440c0`, output — `0x17590690360`. Native lifecycle ENTER має інший RSI; рівність усіх camera-related pointers тут не припускається.
 
@@ -449,32 +449,32 @@ Committed система також не прийнята автоматично
 | 18:38:58.290 | `Post-cinematic Dialogue exclusion cleared: reason=new-cinematic-enter` — рядок 1652 | Exclusion пережив інтервал до другого ENTER |
 | 18:38:58.325 | Writer native `70`, corrected XMM0 `108.941`; POST output field `108.941` — рядки 1664–1673 | На цій boundary вибір baseline реалізовано в output store |
 
-Передостанній log UPDATE `70.0007` не є останнім оновленням store. `GAMEPLAY_BASELINE_PROJECTION` друкується в `TraceHorPlusFovState()` під `nativeChanged`, де поріг зміни становить `0.01°` ([runtime.cpp:5111](src/plugin/runtime.cpp#L5111), [5163](src/plugin/runtime.cpp#L5163)). Зміна `70.0007 → 70` не зобов'язана породжувати новий такий рядок. Реальна публікація виконується незалежно від цього log filter.
+Передостанній log UPDATE `70.0007` не є останнім оновленням store. `GAMEPLAY_BASELINE_PROJECTION` друкується в `TraceHorPlusFovState()` під `nativeChanged`, де поріг зміни становить `0.01°` ([runtime.cpp:5111](../../src/plugin/runtime.cpp#L5111), [5163](../../src/plugin/runtime.cpp#L5163)). Зміна `70.0007 → 70` не зобов'язана породжувати новий такий рядок. Реальна публікація виконується незалежно від цього log filter.
 
-Baseline sequence просунувся з `27896` до `33729`. Це publication sequence спостережень, а не кількість надрукованих рядків і не окремий доказ кількості baseline updates. Сильнішим свідченням актуальності є зв'язок останнього baseline publication із writer sequence `39030`, який одночасно є останнім pre-ENTER writer. Capture цього зв'язку робиться при `Updated` disposition ([runtime.cpp:1438](src/plugin/runtime.cpp#L1438)). За записаними QPC останній writer спостерігався приблизно за **1.281 мс** до ENTER: `(37959093967 - 37959081161) / 10000000`.
+Baseline sequence просунувся з `27896` до `33729`. Це publication sequence спостережень, а не кількість надрукованих рядків і не окремий доказ кількості baseline updates. Сильнішим свідченням актуальності є зв'язок останнього baseline publication із writer sequence `39030`, який одночасно є останнім pre-ENTER writer. Capture цього зв'язку робиться при `Updated` disposition ([runtime.cpp:1438](../../src/plugin/runtime.cpp#L1438)). За записаними QPC останній writer спостерігався приблизно за **1.281 мс** до ENTER: `(37959093967 - 37959081161) / 10000000`.
 
 ### 12.3. Чому Dialogue Reduced не зупинив цю послідовність
 
 Потрібно розрізняти розмову в сюжеті та прийнятий lifecycle модового Dialogue classifier. У наведеному інтервалі source-change записи writer прямо показують `dialoguePhase=Inactive`; прийнятого `Dialogue lifecycle started` між EXIT generation 3 та ENTER generation 4 у capture немає.
 
-Позитивний доказ блокування — exclusion залишається active після завершення recovery й очищується саме новим ENTER. У [ProcessDialogueBoundary:155](src/plugin/dialogue_boundary_transaction.hpp#L155) active exclusion викликає `resetState()` та ранній `ExclusionReset`, **до** вибору/застосування Dialogue policy. Тому сама конфігурація `Enabled=true / Reduced` не означає, що Reduced застосовувався до цього blend.
+Позитивний доказ блокування — exclusion залишається active після завершення recovery й очищується саме новим ENTER. У [ProcessDialogueBoundary:155](../../src/plugin/dialogue_boundary_transaction.hpp#L155) active exclusion викликає `resetState()` та ранній `ExclusionReset`, **до** вибору/застосування Dialogue policy. Тому сама конфігурація `Enabled=true / Reduced` не означає, що Reduced застосовувався до цього blend.
 
-[PostCinematicRecoveryExclusion::ObserveValidated:255](src/dialogue/dialogue_state.cpp#L255) вимагає спочатку відходу від EXIT target, а потім повернення до нього для normal release. Перша зустріч target не завершує exclusion. Це пояснює допустиме співіснування coordinator `Gameplay` та active exclusion. Native траєкторія `90.3115 → 70` відходить від target `90.3115` і не повертається до нього до наступного ENTER; журнал узгоджується з цією реалізацією. Конкретний native caller, який запустив цей blend, досі не встановлений.
+[PostCinematicRecoveryExclusion::ObserveValidated:255](../../src/dialogue/dialogue_state.cpp#L255) вимагає спочатку відходу від EXIT target, а потім повернення до нього для normal release. Перша зустріч target не завершує exclusion. Це пояснює допустиме співіснування coordinator `Gameplay` та active exclusion. Native траєкторія `90.3115 → 70` відходить від target `90.3115` і не повертається до нього до наступного ENTER; журнал узгоджується з цією реалізацією. Конкретний native caller, який запустив цей blend, досі не встановлений.
 
-Мітка `owner=Recovery` у `CINEMATIC_FOV_CHANGE` не доводить виконання recovery interpolation протягом усього інтервалу: [ResolveHorPlusTelemetryOwner:5056](src/plugin/runtime.cpp#L5056) віддає цю telemetry-мітку за active exclusion, навіть коли coordinator вже Gameplay. У capture writer при цьому застосовує RuntimeCombine / HorPlus.
+Мітка `owner=Recovery` у `CINEMATIC_FOV_CHANGE` не доводить виконання recovery interpolation протягом усього інтервалу: [ResolveHorPlusTelemetryOwner:5056](../../src/plugin/runtime.cpp#L5056) віддає цю telemetry-мітку за active exclusion, навіть коли coordinator вже Gameplay. У capture writer при цьому застосовує RuntimeCombine / HorPlus.
 
 ### 12.4. Як актуальні 70° стають cinematic target
 
 Причинний ланцюжок у перевіреному коді:
 
-1. [ProcessGameplayHorPlusWriter:1081](src/plugin/camera_writer_transaction.hpp#L1081) формує typed observation: incoming `result.inputFov` зберігається як native register input, обчислений результат — окремо.
-2. На [1114](src/plugin/camera_writer_transaction.hpp#L1114) eligibility для baseline projection передається як `coordinator == Gameplay`. Перевірки Dialogue phase або active exclusion тут немає.
-3. [GameplayBaselineStore::Project:51](src/camera/gameplay_baseline.cpp#L51) замінює coherent snapshot придатним observation. Native input `70` та HorPlus result `108.941` не змішуються.
-4. [TraceCinematicEnter:3579](src/plugin/runtime.cpp#L3579) читає store; [SelectCinematicBaseline:345](src/cinematics/cinematic_fov.cpp#L345) для GameplayHorPlus обирає `nativeFov.value`, якщо snapshot usable.
-5. [ProcessAcceptedCinematicEnter:180](src/plugin/cinematic_lifecycle_transaction.hpp#L180) обчислює target, використовуючи authored `90` як поточний cinematic operand і reference та `70` як target baseline. На ENTER однакові authored operand/reference взаємно скорочуються в projection-space matching, тому target — `HorPlus(70, 3.55556) ≈ 108.941`, а не `HorPlus(90, 3.55556)`.
+1. [ProcessGameplayHorPlusWriter:1081](../../src/plugin/camera_writer_transaction.hpp#L1081) формує typed observation: incoming `result.inputFov` зберігається як native register input, обчислений результат — окремо.
+2. На [1114](../../src/plugin/camera_writer_transaction.hpp#L1114) eligibility для baseline projection передається як `coordinator == Gameplay`. Перевірки Dialogue phase або active exclusion тут немає.
+3. [GameplayBaselineStore::Project:51](../../src/camera/gameplay_baseline.cpp#L51) замінює coherent snapshot придатним observation. Native input `70` та HorPlus result `108.941` не змішуються.
+4. [TraceCinematicEnter:3579](../../src/plugin/runtime.cpp#L3579) читає store; [SelectCinematicBaseline:345](../../src/cinematics/cinematic_fov.cpp#L345) для GameplayHorPlus обирає `nativeFov.value`, якщо snapshot usable.
+5. [ProcessAcceptedCinematicEnter:180](../../src/plugin/cinematic_lifecycle_transaction.hpp#L180) обчислює target, використовуючи authored `90` як поточний cinematic operand і reference та `70` як target baseline. На ENTER однакові authored operand/reference взаємно скорочуються в projection-space matching, тому target — `HorPlus(70, 3.55556) ≈ 108.941`, а не `HorPlus(90, 3.55556)`.
 6. Наступний cinematic writer утримує цей cached target за наявності source/output admission. Це не повторне застосування HorPlus до `108.941`.
 
-Вибір `70` відповідає реалізованому контракту latest eligible native sample. Документ [native coverage](research/reports/GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md#ads-like-transient-samples) прямо зберігає legacy admission проміжних Gameplay samples без stable-endpoint/ZOOM classifier. Тест [transient_gameplay_matches_legacy_retention](tests/camera/gameplay_baseline_harness.cpp#L83) також закріплює приймання transient sample. Це підтверджує задум store, але не встановлює правильне кадрування конкретного переходу. Тести в цьому проході лише прочитані.
+Вибір `70` відповідає реалізованому контракту latest eligible native sample. Документ [native coverage](GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md#ads-like-transient-samples) прямо зберігає legacy admission проміжних Gameplay samples без stable-endpoint/ZOOM classifier. Тест [transient_gameplay_matches_legacy_retention](../../tests/camera/gameplay_baseline_harness.cpp#L83) також закріплює приймання transient sample. Це підтверджує задум store, але не встановлює правильне кадрування конкретного переходу. Тести в цьому проході лише прочитані.
 
 ### 12.5. Відповідь на цільове питання
 

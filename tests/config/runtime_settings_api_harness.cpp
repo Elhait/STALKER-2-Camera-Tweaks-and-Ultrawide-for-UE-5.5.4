@@ -31,6 +31,12 @@ namespace
             g_snapshot.cinematicsEnabled = std::get<bool>(mutation.value);
             return {true, true};
         }
+        if (mutation.kind == plugin::RuntimeSettingKind::DiagnosticsEnabled) {
+            const bool value = std::get<bool>(mutation.value);
+            const bool changed = g_snapshot.diagnosticsEnabled != value;
+            g_snapshot.diagnosticsEnabled = value;
+            return {true, changed};
+        }
         if (mutation.kind == plugin::RuntimeSettingKind::OverlayLocaleCode) {
             g_snapshot.overlayLocaleCode = std::get<std::string>(mutation.value);
             const auto* locale = localization::FindLocaleDescriptor(
@@ -129,6 +135,8 @@ int main()
 
     plugin::RuntimeSettingsSnapshot snapshot{};
     plugin::OverlaySemanticSnapshot semanticSnapshot{};
+    g_snapshot.diagnosticsRuntimeEnabled = true;
+    g_snapshot.diagnosticsRuntimeAvailable = true;
     pass &= Check(!api.Snapshot(snapshot) && !api.SemanticSnapshot(semanticSnapshot) &&
         !api.Persist(plugin::RuntimeSettingMutation::GameplayEnabled(false)),
         "all_consumers_fail_closed_before_publication");
@@ -144,6 +152,18 @@ int main()
     pass &= Check(api.Snapshot(snapshot) &&
         snapshot.gameplayMode == config::GameplayMode::AspectRecalculation,
         "coherent_snapshot_reads_effective_value");
+    auto diagnosticsSetting = api.ApplyAndPersist(
+        plugin::RuntimeSettingMutation::DiagnosticsEnabled(false));
+    pass &= Check(diagnosticsSetting.mutation.accepted && diagnosticsSetting.persisted &&
+        api.Snapshot(snapshot) && !snapshot.diagnosticsEnabled &&
+        snapshot.diagnosticsRuntimeEnabled && snapshot.diagnosticsRuntimeAvailable,
+        "diagnostics_setting_persists_without_changing_session_runtime");
+    diagnosticsSetting = api.ApplyAndPersist(
+        plugin::RuntimeSettingMutation::DiagnosticsEnabled(true));
+    pass &= Check(diagnosticsSetting.mutation.accepted && diagnosticsSetting.persisted &&
+        api.Snapshot(snapshot) && snapshot.diagnosticsEnabled &&
+        snapshot.diagnosticsRuntimeEnabled && snapshot.diagnosticsRuntimeAvailable,
+        "diagnostics_roundtrip_restores_saved_value_without_restart");
     const auto cinematicsOff = api.Apply(
         plugin::RuntimeSettingMutation::CinematicsEnabled(false));
     pass &= Check(cinematicsOff.accepted && cinematicsOff.changed &&
@@ -152,9 +172,9 @@ int main()
     pass &= Check(!api.SemanticSnapshot(semanticSnapshot),
         "unavailable_semantic_reader_fails_closed_after_publication");
     pass &= Check(api.Persist(plugin::RuntimeSettingMutation::GameplayEnabled(false)) &&
-        g_persistCalls == 1, "typed_persistence_reaches_handler");
+        g_persistCalls == 3, "typed_persistence_reaches_handler");
     pass &= Check(api.Persist(plugin::RuntimeSettingMutation::GameplayHotkey(VK_F6)) &&
-        g_persistCalls == 2, "hotkey_persistence_reaches_handler");
+        g_persistCalls == 4, "hotkey_persistence_reaches_handler");
     pass &= Check(api.Apply(plugin::RuntimeSettingMutation::GameplayEnabled(false)).accepted,
         "typed_bool_mutation_is_accepted");
     pass &= Check(api.Apply(plugin::RuntimeSettingMutation::GameplayHotkey(VK_F6)).accepted,
@@ -179,7 +199,7 @@ int main()
     const plugin::RuntimeSettingMutation invalid{
         plugin::RuntimeSettingKind::GameplayMode,
         config::CinematicFovMode::NativeHorPlus};
-    pass &= Check(!api.Apply(invalid).accepted && calls == 9,
+    pass &= Check(!api.Apply(invalid).accepted && calls == 11,
         "mismatched_value_rejected");
     const auto runtimeCombine = api.Apply(plugin::RuntimeSettingMutation::Gameplay(
         config::GameplayMode::RuntimeCombine));

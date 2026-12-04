@@ -81,21 +81,25 @@ namespace dialogue
     }
 
     CandidateDecision CandidateTracker::Observe(float sample, float reversalEpsilon,
-        float stabilityEpsilon, std::uint32_t stableSampleLimit) noexcept
+        float stabilityEpsilon, std::uint32_t stableSampleLimit,
+        CandidateCancellation* cancellation) noexcept
     {
+        const auto cancel = [&](CandidateCancellation reason) {
+            if (cancellation) *cancellation = reason;
+            Reset();
+            return CandidateDecision::Cancel;
+        };
+        if (cancellation) *cancellation = CandidateCancellation::None;
         if (!pending_ || !std::isfinite(sample) || !std::isfinite(previous_) ||
             !std::isfinite(reversalEpsilon) || !std::isfinite(stabilityEpsilon) ||
             reversalEpsilon < 0.0f || stabilityEpsilon < 0.0f ||
             stableSampleLimit == 0) {
-            Reset();
-            return CandidateDecision::Cancel;
+            return cancel(CandidateCancellation::InvalidSample);
         }
 
         const float delta = sample - previous_;
-        if (delta > reversalEpsilon) {
-            Reset();
-            return CandidateDecision::Cancel;
-        }
+        if (delta > reversalEpsilon)
+            return cancel(CandidateCancellation::Reversed);
         if (delta < 0.0f) {
             cumulativeDescent_ += -delta;
             stableSamples_ = 0;
@@ -110,24 +114,27 @@ namespace dialogue
             pending_ = false;
             return CandidateDecision::Activate;
         }
-        if (stableSamples_ >= stableSampleLimit) {
-            Reset();
-            return CandidateDecision::Cancel;
-        }
+        if (stableSamples_ >= stableSampleLimit)
+            return cancel(CandidateCancellation::StableSampleLimit);
         return CandidateDecision::Pending;
     }
 
     CandidateDecision CandidateTracker::Observe(float sample, std::uintptr_t source,
         float nativeTarget, float reversalEpsilon,
-        float stabilityEpsilon, std::uint32_t stableSampleLimit) noexcept
+        float stabilityEpsilon, std::uint32_t stableSampleLimit,
+        CandidateCancellation* cancellation) noexcept
     {
         if (!pending_ || source_ == 0 || source != source_ ||
             !std::isfinite(nativeTarget_) || !std::isfinite(nativeTarget) ||
             !camera::AreFovValuesSemanticallyEquivalent(nativeTarget, nativeTarget_)) {
+            if (cancellation)
+                *cancellation = !pending_ ? CandidateCancellation::InvalidSample :
+                    source_ == 0 || source != source_ ? CandidateCancellation::SourceChanged :
+                    CandidateCancellation::TargetChanged;
             Reset();
             return CandidateDecision::Cancel;
         }
-        return Observe(sample, reversalEpsilon, stabilityEpsilon, stableSampleLimit);
+        return Observe(sample, reversalEpsilon, stabilityEpsilon, stableSampleLimit, cancellation);
     }
 
     bool CandidateTracker::IsPending() const noexcept

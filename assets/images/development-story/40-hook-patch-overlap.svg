@@ -1,0 +1,99 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="547" viewBox="27 19 1146 547" role="img" aria-labelledby="title desc">
+<title id="title">Різні точки входу, спільні байти</title>
+<desc id="desc">V4.0.1 · NATIVE SAFETY. Умовні адреси. Перевірка враховує повний діапазон, потрібний хуку.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="585" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">V4.0.1 · NATIVE SAFETY</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Різні точки входу, спільні байти</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">Умовні адреси. Перевірка враховує повний діапазон, потрібний хуку.</text>
+<text id="label-004" x="48" y="197" fill="#F08080" font-weight="700" text-anchor="start" font-size="24">Конфлікт · діапазони перетинаються</text>
+
+<rect x="338" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-005" x="387" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x10</text>
+
+<rect x="438" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-006" x="487" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x11</text>
+
+<rect x="538" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-007" x="587" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x12</text>
+
+<rect x="638" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-008" x="687" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x13</text>
+
+<rect x="738" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-009" x="787" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x14</text>
+
+<rect x="744" y="224" width="86" height="3" rx="0" fill="#F08080" stroke="none" stroke-width="2" />
+
+<rect x="838" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-010" x="887" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x15</text>
+
+<rect x="938" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-011" x="987" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x16</text>
+
+<rect x="1038" y="222" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-012" x="1087" y="250" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x17</text>
+
+<polyline points="438,275 835,275" fill="none" stroke="#79C7FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-013" x="278" y="280" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="18">Хук A</text>
+
+<polyline points="738,297 1035,297" fill="none" stroke="#FFD080" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-014" x="278" y="302" fill="#FFD080" font-weight="700" text-anchor="start" font-size="18">Хук B</text>
+
+<text id="label-015" x="48" y="353" fill="#8BE5B0" font-weight="700" text-anchor="start" font-size="24">Окремі діапазони · конфлікту немає</text>
+
+<rect x="338" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-016" x="387" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x10</text>
+
+<rect x="438" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-017" x="487" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x11</text>
+
+<rect x="538" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-018" x="587" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x12</text>
+
+<rect x="638" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-019" x="687" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x13</text>
+
+<rect x="738" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-020" x="787" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x14</text>
+
+<rect x="838" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-021" x="887" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x15</text>
+
+<rect x="938" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-022" x="987" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x16</text>
+
+<rect x="1038" y="378" width="98" height="42" rx="6" fill="#26323B" stroke="#3B505E" stroke-width="2" />
+
+<text id="label-023" x="1087" y="406" fill="#B5C7D3" font-weight="600" text-anchor="middle" font-size="20">0x17</text>
+
+<polyline points="438,431 735,431" fill="none" stroke="#79C7FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-024" x="278" y="436" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="18">Хук A</text>
+
+<polyline points="838,453 1135,453" fill="none" stroke="#FFD080" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+<text id="label-025" x="278" y="458" fill="#FFD080" font-weight="700" text-anchor="start" font-size="18">Хук B</text>
+
+<polyline points="48,514 1152,514" fill="none" stroke="#3B505E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="label-026" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="541" font-size="20">Якщо діапазони перетинаються, небезпечну комбінацію відхиляють до ввімкнення.</text>
+</g>
+</svg>

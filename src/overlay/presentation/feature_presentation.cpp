@@ -65,10 +65,10 @@ namespace overlay
                 !evidence.runtimeCombineConfirmed || !snapshot.coordinator.valid ||
                 snapshot.coordinator.value != plugin::OverlayCoordinatorState::Gameplay) {
                 return Make(FeatureStatusKind::Waiting, FeatureStatusTone::Warning,
-                    loc::common::Waiting, loc::status::HorPlusWaiting);
+                    loc::common::Waiting, loc::status::RuntimeCombineWaiting);
             }
             return Make(FeatureStatusKind::Active, FeatureStatusTone::Positive,
-                loc::common::Active, loc::status::HorPlusActive);
+                loc::common::Active, loc::status::RuntimeCombineActive);
         }
         return Make(FeatureStatusKind::EnabledStateful, FeatureStatusTone::Warning,
             loc::common::Applying, loc::status::NativeRecalculationEnabled);
@@ -190,5 +190,24 @@ namespace overlay
         }
         return Make(FeatureStatusKind::CannotAssess, FeatureStatusTone::Neutral,
             loc::common::CannotAssess, loc::status::DialogueStateUnknown);
+    }
+
+    FeaturePresentation ProjectDiagnosticsPresentation(bool savedEnabled,
+        bool runtimeEnabled, bool runtimeAvailable) noexcept
+    {
+        if (runtimeEnabled && !runtimeAvailable)
+            return Make(FeatureStatusKind::Unavailable, FeatureStatusTone::Error,
+                loc::common::Unavailable, loc::status::DiagnosticsRuntimeUnavailable);
+        if (savedEnabled != runtimeEnabled) {
+            return Make(FeatureStatusKind::Ready, FeatureStatusTone::Warning,
+                loc::common::Pending, savedEnabled
+                    ? loc::status::DiagnosticsEnableAfterRestart
+                    : loc::status::DiagnosticsDisableAfterRestart);
+        }
+        if (runtimeEnabled)
+            return Make(FeatureStatusKind::Active, FeatureStatusTone::Positive,
+                loc::common::Active, loc::status::DiagnosticsActive);
+        return Make(FeatureStatusKind::Disabled, FeatureStatusTone::Neutral,
+            loc::common::Disabled, loc::status::DiagnosticsDisabled);
     }
 }

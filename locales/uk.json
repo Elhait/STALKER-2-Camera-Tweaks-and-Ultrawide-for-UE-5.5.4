@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Налаштування гри", "camera_transition": "Перехід камери",
     "gameplay": "Ігровий процес", "cinematics": "Катсцени", "dialogue": "Діалоги",
-    "overlay": "Оверлей", "hotkeys": "Гарячі клавіші", "runtime": "Поточний стан",
+    "overlay": "Оверлей", "hotkeys": "Гарячі клавіші", "diagnostics": "Діагностика", "runtime": "Поточний стан",
     "camera_integration": "Інтеграція камери", "camera_state": "Стан камери",
     "presentation": "Режим відображення", "zoom": "Масштабування", "fov": "FOV",
     "sources": "Джерела", "generation": "Генерація"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Режим ігрового процесу", "cinematic_aspect": "Формат кадру катсцен",
     "cinematic_fov": "FOV катсцен", "dialogue_zoom": "Масштаб діалогів",
     "overlay_toggle": "Перемикач оверлею", "language": "Мова", "font_size": "Розмір тексту", "mode": "Режим",
-    "cinematic_framing": "Кадрування", "fov_mode": "Режим FOV", "zoom": "Масштаб"
+    "cinematic_framing": "Кадрування", "fov_mode": "Режим FOV", "zoom": "Масштаб",
+    "diagnostics": "Діагностика"
   },
   "notice": { "mouse_capture": "Оверлей перехоплює мишу. Натисніть {key}, щоб повернути керування грою, або Esc, щоб закрити оверлей." },
   "rebind": { "press_key": "Натисніть клавішу" },
@@ -47,7 +48,9 @@
     "gameplay_disabled": "Корекцію ігрового процесу вимкнено.",
     "gameplay_context_unavailable": "Дані камери ігрового процесу недоступні.",
     "horplus_waiting": "Очікування даних камери ігрового процесу для активації HorPlus.",
+    "runtime_combine_waiting": "Очікування синхронізації аспекту камери Gameplay перед корекцією FOV у режимі RuntimeCombine за принципом HorPlus.",
     "horplus_active": "Gameplay HorPlus увімкнено, базове значення придатне, координатор перебуває в Gameplay.",
+    "runtime_combine_active": "RuntimeCombine синхронізував аспект камери Gameplay із вікном і підтвердив корекцію FOV за принципом HorPlus.",
     "native_recalculation_enabled": "Увімкнено перерахунок камери засобами гри.",
     "cinematic_incomplete": "Дані про стан катсцени ще неповні.",
     "cinematic_unavailable": "Інтеграція з камерою катсцен недоступна.", "cinematic_disabled": "Корекції катсцен вимкнено; використовується оригінальний вивід ігрової камери.",
@@ -70,9 +73,15 @@
     "dialogue_ending": "Камера діалогу повертається до ігрового процесу.",
     "dialogue_recovery_waiting": "Обробка діалогів знову стане доступною після відновлення камери.",
     "dialogue_state_unknown": "Стан камери діалогу невідомий.",
-    "runtime_unavailable": "Поточний стан недоступний."
+    "runtime_unavailable": "Поточний стан недоступний.",
+    "diagnostics_disabled": "Діагностику вимкнено.",
+    "diagnostics_active": "Розширене журналювання працює в цій ігровій сесії.",
+    "diagnostics_enable_after_restart": "Діагностику буде ввімкнено після перезапуску гри.",
+    "diagnostics_disable_after_restart": "Діагностику буде вимкнено після перезапуску гри.",
+    "diagnostics_runtime_unavailable": "Діагностику запущено не повністю або вона недоступна. Перевірте журнал."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Вмикає докладне діагностичне журналювання для аналізу проблем і технічної підтримки. Зміни застосуються після перезапуску гри."},
     "gameplay": {
       "enabled": "Увімкнути вибрану корекцію ігрового процесу.",
       "disabled": "Припинити подальшу корекцію ігрового процесу. Результат перерахунку камери грою може зберігатися, доки гру або збереження не буде перезавантажено.",
@@ -193,6 +202,7 @@
     "conflict_value": "Клавішу {key} уже призначено для дії «{setting}»",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Щоб відкрити оверлей, натисніть {key}",
-    "persistence_failed": "Зміну застосовано, але не збережено. Після перезапуску гри повернеться попереднє значення."
+    "persistence_failed": "Зміну застосовано, але не збережено. Після перезапуску гри повернеться попереднє значення.",
+    "diagnostics_persistence_failed": "Не вдалося зберегти Diagnostics.Enabled. Поточна сесія не зміниться; повторіть спробу або відредагуйте INI перед перезапуском."
   }
 }

@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Nastavení za běhu", "camera_transition": "Přechod kamery",
     "gameplay": "Hra", "cinematics": "Filmové sekvence", "dialogue": "Dialogy",
-    "overlay": "Překryvné rozhraní", "hotkeys": "Klávesové zkratky", "runtime": "Běhový stav",
+    "overlay": "Překryvné rozhraní", "hotkeys": "Klávesové zkratky", "diagnostics": "Diagnostika", "runtime": "Běhový stav",
     "camera_integration": "Integrace kamery", "camera_state": "Stav kamery",
     "presentation": "Zobrazení", "zoom": "Zoom", "fov": "FOV",
     "sources": "Zdroje", "generation": "Generace"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Režim hry", "cinematic_aspect": "Poměr stran sekvencí",
     "cinematic_fov": "FOV sekvencí", "dialogue_zoom": "Zoom dialogů",
     "overlay_toggle": "Přepnout rozhraní", "language": "Jazyk", "font_size": "Velikost textu", "mode": "Režim",
-    "cinematic_framing": "Kompozice", "fov_mode": "Režim FOV", "zoom": "Zoom"
+    "cinematic_framing": "Kompozice", "fov_mode": "Režim FOV", "zoom": "Zoom",
+    "diagnostics": "Diagnostika"
   },
   "notice": { "mouse_capture": "Dokud je toto okno otevřené, zachytává vstup myši. Stisknutím {key} vrátíte ovládání myši hře, nebo stisknutím Esc překryv zavřete." },
   "rebind": { "press_key": "Stiskněte klávesu" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "Korekce hry je vypnutá.",
     "gameplay_context_unavailable": "Informace o herní kameře nejsou dostupné.",
     "horplus_waiting": "Čekání na údaje herní kamery, než se aktivuje HorPlus.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus upravuje FOV hry v reálném čase.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "Nativní úprava kamery hry je zapnutá.",
     "cinematic_incomplete": "Stav filmové sekvence zatím není dostupný.",
     "cinematic_unavailable": "Integrace kamery filmových sekvencí není dostupná.", "cinematic_disabled": "Korekce filmových sekvencí je vypnutá; používá se nativní výstup kamery hry.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "Dialogová kamera se vrací do hry.",
     "dialogue_recovery_waiting": "Ovládání dialogů bude znovu dostupné po obnovení kamery.",
     "dialogue_state_unknown": "Stav dialogové kamery není známý.",
-    "runtime_unavailable": "Běhový stav není dostupný."
+    "runtime_unavailable": "Běhový stav není dostupný.",
+    "diagnostics_disabled": "Diagnostika je vypnutá.",
+    "diagnostics_active": "Podrobná diagnostika je v této herní relaci aktivní.",
+    "diagnostics_enable_after_restart": "Diagnostika se zapne po restartu hry.",
+    "diagnostics_disable_after_restart": "Diagnostika se vypne po restartu hry.",
+    "diagnostics_runtime_unavailable": "Diagnostika byla požadována, ale její inicializace není úplná nebo není dostupná. Zkontrolujte protokol."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Zapne podrobné diagnostické protokolování pro analýzu problémů a technickou podporu. Změny se projeví po restartu hry."},
     "gameplay": {
       "enabled": "Zapne vybranou korekci hry.",
       "disabled": "Zastaví další korekce hry. Výsledek nativního přepočtu kamery může přetrvat do restartu hry nebo opětovného načtení uložené pozice.",
@@ -190,6 +199,7 @@
     "conflict_value": "Klávesa {key} je již přiřazena k akci {setting}",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Stisknutím {key} otevřete překryvné okno",
-    "persistence_failed": "Změna je aktivní, ale nebyla uložena. Po restartu hry se obnoví předchozí hodnota."
+    "persistence_failed": "Změna je aktivní, ale nebyla uložena. Po restartu hry se obnoví předchozí hodnota.",
+    "diagnostics_persistence_failed": "Nepodařilo se uložit Diagnostics.Enabled. Aktuální relace se nezmění; před restartem to zkuste znovu nebo upravte INI."
   }
 }

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-art-height="880">
+<g>
+<polyline points="62,205 62,610" fill="none" stroke="@info" stroke-width="@emphasis-line" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="62" cy="205" r="8" fill="@info" />
+<text id="label-004" x="90" y="211" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-005" x="392" y="210" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-006" x="392" y="239" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<circle cx="62" cy="285" r="8" fill="@info" />
+<text id="label-007" x="90" y="291" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-008" x="392" y="290" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-009" x="392" y="319" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<circle cx="62" cy="365" r="8" fill="@info" />
+<text id="label-010" x="90" y="371" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-011" x="392" y="370" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-012" x="392" y="399" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<circle cx="62" cy="445" r="8" fill="@info" />
+<text id="label-013" x="90" y="451" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-014" x="392" y="450" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-015" x="392" y="479" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<circle cx="62" cy="525" r="8" fill="@info" />
+<text id="label-016" x="90" y="531" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-017" x="392" y="530" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-018" x="392" y="559" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<circle cx="62" cy="605" r="8" fill="@info" />
+<text id="label-019" x="90" y="611" fill="@info" font-weight="700" text-anchor="start" data-width="302.0" data-style="subheading" />
+<text id="label-020" x="392" y="610" fill="@heading" font-weight="700" text-anchor="start" data-width="760.0" data-style="section" />
+<text id="label-021" x="392" y="639" fill="@body" font-weight="400" text-anchor="start" data-width="760.0" data-style="copy" />
+<rect x="48" y="725" width="258" height="93" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-022" x="177.0" y="764.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<text id="label-023" x="177.0" y="793.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<rect x="330" y="725" width="258" height="93" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-024" x="459.0" y="764.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<text id="label-025" x="459.0" y="793.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<rect x="612" y="725" width="258" height="93" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-026" x="741.0" y="764.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<text id="label-027" x="741.0" y="793.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<rect x="894" y="725" width="258" height="93" rx="@chip-radius" fill="@panel" stroke="@info" stroke-width="@line" />
+<text id="label-028" x="1023.0" y="764.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+<text id="label-029" x="1023.0" y="793.82" fill="@heading" font-weight="600" text-anchor="middle" data-width="234.0" data-style="copy" />
+</g>
+</svg>

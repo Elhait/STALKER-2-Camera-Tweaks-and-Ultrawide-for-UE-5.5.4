@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "Laufzeiteinstellungen", "camera_transition": "Kameraübergang",
     "gameplay": "Spiel", "cinematics": "Zwischensequenzen", "dialogue": "Dialoge",
-    "overlay": "Overlay", "hotkeys": "Tastenkürzel", "runtime": "Laufzeit",
+    "overlay": "Overlay", "hotkeys": "Tastenkürzel", "diagnostics": "Diagnose", "runtime": "Laufzeit",
     "camera_integration": "Kameraintegration", "camera_state": "Kamerastatus",
     "presentation": "Darstellung", "zoom": "Zoom", "fov": "FOV",
     "sources": "Quellen", "generation": "Generation"
@@ -20,7 +20,8 @@
     "gameplay_mode": "Spielmodus", "cinematic_aspect": "Format der Zwischensequenzen",
     "cinematic_fov": "FOV der Zwischensequenzen", "dialogue_zoom": "Dialogzoom",
     "overlay_toggle": "Overlay umschalten", "language": "Sprache", "font_size": "Textgröße", "mode": "Modus",
-    "cinematic_framing": "Bildausschnitt", "fov_mode": "FOV-Modus", "zoom": "Zoom"
+    "cinematic_framing": "Bildausschnitt", "fov_mode": "FOV-Modus", "zoom": "Zoom",
+    "diagnostics": "Diagnose"
   },
   "notice": { "mouse_capture": "Die Mauseingabe wird erfasst, solange dieses Fenster geöffnet ist. Drücke {key}, um die Maussteuerung an das Spiel zurückzugeben, oder Esc, um das Overlay zu schließen." },
   "rebind": { "press_key": "Taste drücken" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "Die Spielkorrektur ist deaktiviert.",
     "gameplay_context_unavailable": "Informationen zur Spielkamera sind nicht verfügbar.",
     "horplus_waiting": "Warten auf Spielkameradaten, bevor HorPlus aktiviert werden kann.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus passt das Spiel-FOV in Echtzeit an.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "Die native Kameraanpassung des Spiels ist aktiviert.",
     "cinematic_incomplete": "Der Status der Zwischensequenz ist noch nicht verfügbar.",
     "cinematic_unavailable": "Die Kameraintegration für Zwischensequenzen ist nicht verfügbar.", "cinematic_disabled": "Korrekturen für Zwischensequenzen sind deaktiviert; die native Kameraausgabe des Spiels wird verwendet.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "Die Dialogkamera kehrt zum Spiel zurück.",
     "dialogue_recovery_waiting": "Die Dialogverarbeitung ist nach der Kamerawiederherstellung wieder verfügbar.",
     "dialogue_state_unknown": "Der Status der Dialogkamera ist unbekannt.",
-    "runtime_unavailable": "Der Laufzeitstatus ist nicht verfügbar."
+    "runtime_unavailable": "Der Laufzeitstatus ist nicht verfügbar.",
+    "diagnostics_disabled": "Diagnose ist ausgeschaltet.",
+    "diagnostics_active": "Die ausführliche Diagnose ist in dieser Spielsitzung aktiv.",
+    "diagnostics_enable_after_restart": "Die Diagnose wird nach einem Neustart des Spiels aktiviert.",
+    "diagnostics_disable_after_restart": "Die Diagnose wird nach einem Neustart des Spiels deaktiviert.",
+    "diagnostics_runtime_unavailable": "Die Diagnose wurde angefordert, aber nicht vollständig initialisiert oder ist nicht verfügbar. Protokoll prüfen."
   } },
   "tooltip": {
+    "diagnostics": {"description": "Aktiviert detaillierte Diagnoseprotokolle zur Problemanalyse und für den technischen Support. Änderungen werden nach einem Neustart des Spiels wirksam."},
     "gameplay": {
       "enabled": "Aktiviert die ausgewählte Spielkorrektur.",
       "disabled": "Verhindert weitere Spielkorrekturen. Das Ergebnis einer nativen Kameraneuberechnung kann bis zum Neustart des Spiels oder zum erneuten Laden des Spielstands bestehen bleiben.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} ist bereits {setting} zugewiesen",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "Drücke {key}, um das Overlay zu öffnen",
-    "persistence_failed": "Die Änderung ist aktiv, wurde aber nicht gespeichert. Nach einem Neustart des Spiels gilt wieder der vorherige Wert."
+    "persistence_failed": "Die Änderung ist aktiv, wurde aber nicht gespeichert. Nach einem Neustart des Spiels gilt wieder der vorherige Wert.",
+    "diagnostics_persistence_failed": "Diagnostics.Enabled konnte nicht gespeichert werden. Die aktuelle Sitzung bleibt unverändert; erneut versuchen oder vor dem Neustart die INI bearbeiten."
   }
 }

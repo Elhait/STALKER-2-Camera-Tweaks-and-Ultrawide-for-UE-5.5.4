@@ -1,0 +1,86 @@
+<svg xml:lang="uk" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1146" height="820" viewBox="27 19 1146 820" role="img" aria-labelledby="title desc">
+<title id="title">Від ultrawide fix до Camera Tweaks</title>
+<desc id="desc">STALKER 2 CAMERA TWEAKS · 2026. 22 серпня — 27 листопада. Шість етапів розробки мода.</desc>
+
+<g font-family="Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="880" fill="#212830" stroke="none"/>
+<text id="label-001" x="48" fill="#79C7FF" font-weight="700" text-anchor="start" y="52" font-size="18">STALKER 2 CAMERA TWEAKS · 2026</text>
+<text id="label-002" x="48" fill="#D5DDE3" font-weight="700" text-anchor="start" y="102" font-size="42">Від ultrawide fix до Camera Tweaks</text>
+<text id="label-003" x="48" fill="#B5C7D3" font-weight="400" text-anchor="start" y="142" font-size="23">22 серпня — 27 листопада. Шість етапів розробки мода.</text>
+<polyline points="62,205 62,610" fill="none" stroke="#79C7FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+
+<circle cx="62" cy="205" r="8" fill="#79C7FF" />
+
+<text id="label-004" x="90" y="211" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">22–25 серпня</text>
+
+<text id="label-005" x="392" y="210" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">0.1.0–0.1.2 · Перший ultrawide fix</text>
+
+<text id="label-006" x="392" y="239" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Ручне відкриття, перший ASI, сигнатури</text>
+
+<circle cx="62" cy="285" r="8" fill="#79C7FF" />
+
+<text id="label-007" x="90" y="291" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">25 серпня — 12 вересня</text>
+
+<text id="label-008" x="392" y="290" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">0.3.0–0.6.0 · Окремі режими камер</text>
+
+<text id="label-009" x="392" y="319" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Gameplay, Cinematics і Dialogue отримують свої механізми</text>
+
+<circle cx="62" cy="365" r="8" fill="#79C7FF" />
+
+<text id="label-010" x="90" y="371" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">13–29 вересня</text>
+
+<text id="label-011" x="392" y="370" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">1.0.0–2.1.0 · HorPlus і Overlay</text>
+
+<text id="label-012" x="392" y="399" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Overlay і керування FOV під час гри</text>
+
+<circle cx="62" cy="445" r="8" fill="#79C7FF" />
+
+<text id="label-013" x="90" y="451" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">30 вересня — 9 жовтня</text>
+
+<text id="label-014" x="392" y="450" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">3.0.0 · RuntimeCombine</text>
+
+<text id="label-015" x="392" y="479" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Кадрування та FOV працюють разом</text>
+
+<circle cx="62" cy="525" r="8" fill="#79C7FF" />
+
+<text id="label-016" x="90" y="531" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">9–28 жовтня</text>
+
+<text id="label-017" x="392" y="530" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">3.1.0–3.2.2 · Тести, Overlay і реліз</text>
+
+<text id="label-018" x="392" y="559" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">CMake / Ninja, власне вікно, Vortex і SafetyHook</text>
+
+<circle cx="62" cy="605" r="8" fill="#79C7FF" />
+
+<text id="label-019" x="90" y="611" fill="#79C7FF" font-weight="700" text-anchor="start" font-size="22">11–27 листопада</text>
+
+<text id="label-020" x="392" y="610" fill="#D5DDE3" font-weight="700" text-anchor="start" font-size="24">4.0.0–4.0.1 · Узгоджені переходи</text>
+
+<text id="label-021" x="392" y="639" fill="#B5C7D3" font-weight="400" text-anchor="start" font-size="20">Lifecycle Authority, генерація подій і перевірка переходів</text>
+
+<rect x="48" y="725" width="258" height="93" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-022" x="177.0" y="764.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">97 днів</text>
+
+<text id="label-023" x="177.0" y="793.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">між датами</text>
+
+<rect x="330" y="725" width="258" height="93" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-024" x="459.0" y="764.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">20 версій</text>
+
+<text id="label-025" x="459.0" y="793.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">у changelog</text>
+
+<rect x="612" y="725" width="258" height="93" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-026" x="741.0" y="764.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">162 пункти змін</text>
+
+<text id="label-027" x="741.0" y="793.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">у changelog</text>
+
+<rect x="894" y="725" width="258" height="93" rx="10" fill="#26323B" stroke="#79C7FF" stroke-width="2" />
+
+<text id="label-028" x="1023.0" y="764.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">18 мов</text>
+
+<text id="label-029" x="1023.0" y="793.82" fill="#D5DDE3" font-weight="600" text-anchor="middle" font-size="20">в Overlay</text>
+
+
+</g>
+</svg>

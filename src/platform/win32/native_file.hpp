@@ -32,8 +32,40 @@ namespace platform::win32
             return OpenFile(path, true, true);
         }
 
+        bool OpenForSessionReset(const wchar_t* path) noexcept
+        {
+            return OpenFile(path, true, false, false);
+        }
+        bool TruncateForSession() noexcept
+        {
+            LARGE_INTEGER start{};
+            return isOpen() && SetFilePointerEx(handle_, start, nullptr, FILE_BEGIN) &&
+                SetEndOfFile(handle_);
+        }
+
+        // A session log is append-only and shared with other game processes.
+        bool OpenSharedAppend(const wchar_t* path) noexcept
+        {
+            const HANDLE next = CreateFileW(path, FILE_APPEND_DATA | FILE_READ_ATTRIBUTES,
+                FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+            if (next == INVALID_HANDLE_VALUE) return false;
+            BY_HANDLE_FILE_INFORMATION info{};
+            if (GetFileType(next) != FILE_TYPE_DISK || !GetFileInformationByHandle(next, &info) ||
+                (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) ||
+                info.nNumberOfLinks != 1) {
+                CloseHandle(next);
+                SetLastError(ERROR_ACCESS_DENIED);
+                return false;
+            }
+            if (!Close()) { CloseHandle(next); return false; }
+            handle_ = next;
+            sharedAppend_ = true;
+            return true;
+        }
+
     private:
-        bool OpenFile(const wchar_t* path, bool write, bool exclusive) noexcept
+        bool OpenFile(const wchar_t* path, bool write, bool exclusive, bool truncate = true) noexcept
         {
             const HANDLE next = CreateFileW(path, write ? GENERIC_WRITE : GENERIC_READ,
                 FILE_SHARE_READ | (write ? 0 : FILE_SHARE_WRITE), nullptr,
@@ -52,7 +84,7 @@ namespace platform::win32
             }
             // OPEN_ALWAYS does not truncate through a link before the handle
             // has been checked. Its sharing mode excludes concurrent writers.
-            if (write && !SetEndOfFile(next)) {
+            if (write && truncate && !SetEndOfFile(next)) {
                 const DWORD error = GetLastError();
                 CloseHandle(next);
                 SetLastError(error);
@@ -65,6 +97,7 @@ namespace platform::win32
                 return false;
             }
             handle_ = next;
+            sharedAppend_ = false;
             return true;
         }
 
@@ -90,6 +123,10 @@ namespace platform::win32
                 if (!WriteFile(handle_, text.data(), count, &written, nullptr)) return false;
 #endif
                 if (!written) { SetLastError(ERROR_WRITE_FAULT); return false; }
+                if (sharedAppend_ && written != count) {
+                    SetLastError(ERROR_WRITE_FAULT);
+                    return false;
+                }
                 text.remove_prefix(written);
             }
             return true;
@@ -124,6 +161,7 @@ namespace platform::win32
 
     private:
         HANDLE handle_{INVALID_HANDLE_VALUE};
+        bool sharedAppend_{};
     };
 
     inline bool ReadNativeFile(const wchar_t* path, std::string& text)

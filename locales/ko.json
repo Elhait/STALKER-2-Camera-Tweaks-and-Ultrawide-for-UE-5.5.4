@@ -11,7 +11,7 @@
   "section": {
     "runtime_settings": "게임 내 설정", "camera_transition": "카메라 전환",
     "gameplay": "게임플레이", "cinematics": "시네마틱", "dialogue": "대화",
-    "overlay": "오버레이", "hotkeys": "단축키", "runtime": "실행 상태",
+    "overlay": "오버레이", "hotkeys": "단축키", "diagnostics": "진단", "runtime": "실행 상태",
     "camera_integration": "카메라 통합", "camera_state": "카메라 상태",
     "presentation": "표시", "zoom": "줌", "fov": "FOV",
     "sources": "출처", "generation": "세대"
@@ -20,7 +20,8 @@
     "gameplay_mode": "게임플레이 모드", "cinematic_aspect": "시네마틱 화면비",
     "cinematic_fov": "시네마틱 FOV", "dialogue_zoom": "대화 줌",
     "overlay_toggle": "오버레이 전환", "language": "언어", "font_size": "텍스트 크기", "mode": "모드",
-    "cinematic_framing": "구도", "fov_mode": "FOV 모드", "zoom": "줌"
+    "cinematic_framing": "구도", "fov_mode": "FOV 모드", "zoom": "줌",
+    "diagnostics": "진단"
   },
   "notice": { "mouse_capture": "이 창이 열려 있는 동안 마우스 입력을 가로챕니다. {key} 키를 눌러 마우스 제어를 게임으로 돌려보내거나 Esc 키를 눌러 오버레이를 닫으세요." },
   "rebind": { "press_key": "키를 누르세요" },
@@ -45,7 +46,9 @@
     "gameplay_disabled": "게임플레이 보정이 꺼져 있습니다.",
     "gameplay_context_unavailable": "게임플레이 카메라 정보를 사용할 수 없습니다.",
     "horplus_waiting": "HorPlus를 활성화할 게임플레이 카메라 데이터를 기다리는 중입니다.",
+    "runtime_combine_waiting": "Waiting for Gameplay camera aspect synchronization before RuntimeCombine can apply HorPlus to FOV.",
     "horplus_active": "HorPlus가 게임플레이 FOV를 실시간으로 조정합니다.",
+    "runtime_combine_active": "RuntimeCombine has synchronized the Gameplay camera aspect with the viewport and confirmed the HorPlus FOV correction.",
     "native_recalculation_enabled": "게임의 기본 카메라 조정이 활성화되어 있습니다.",
     "cinematic_incomplete": "시네마틱 상태를 아직 사용할 수 없습니다.",
     "cinematic_unavailable": "시네마틱 카메라 통합을 사용할 수 없습니다.", "cinematic_disabled": "시네마틱 보정이 꺼져 있습니다. 게임의 기본 카메라 설정을 사용합니다.",
@@ -68,9 +71,15 @@
     "dialogue_ending": "대화 카메라가 게임플레이로 돌아가는 중입니다.",
     "dialogue_recovery_waiting": "카메라가 복구되면 대화 처리를 다시 사용할 수 있습니다.",
     "dialogue_state_unknown": "대화 카메라 상태를 알 수 없습니다.",
-    "runtime_unavailable": "실행 상태를 사용할 수 없습니다."
+    "runtime_unavailable": "실행 상태를 사용할 수 없습니다.",
+    "diagnostics_disabled": "진단이 꺼져 있습니다.",
+    "diagnostics_active": "현재 게임 세션에서 상세 진단이 활성화되어 있습니다.",
+    "diagnostics_enable_after_restart": "게임을 다시 시작하면 진단이 활성화됩니다.",
+    "diagnostics_disable_after_restart": "게임을 다시 시작하면 진단이 비활성화됩니다.",
+    "diagnostics_runtime_unavailable": "진단이 요청되었지만 초기화가 완료되지 않았거나 사용할 수 없습니다. 로그를 확인하세요."
   } },
   "tooltip": {
+    "diagnostics": {"description": "문제 분석 및 기술 지원을 위해 상세 진단 로그를 활성화합니다. 변경 사항은 게임을 다시 시작한 뒤 적용됩니다."},
     "gameplay": {
       "enabled": "선택한 게임플레이 보정을 활성화합니다.",
       "disabled": "이후 게임플레이 보정을 중지합니다. 기본 카메라 재계산 결과는 게임을 다시 시작하거나 저장 파일을 다시 불러올 때까지 유지될 수 있습니다.",
@@ -191,6 +200,7 @@
     "conflict_value": "{key} 키는 이미 {setting}에 지정되어 있습니다",
     "setting_changed": "{oldValue} → {newValue}",
     "open_overlay_hint": "{key} 키를 눌러 오버레이 열기",
-    "persistence_failed": "변경 사항은 적용되었으나 저장되지 않았습니다. 다음 실행부터 이전 값이 적용됩니다."
+    "persistence_failed": "변경 사항은 적용되었으나 저장되지 않았습니다. 다음 실행부터 이전 값이 적용됩니다.",
+    "diagnostics_persistence_failed": "Diagnostics.Enabled를 저장하지 못했습니다. 현재 세션은 변경되지 않습니다. 다시 시도하거나 재시작 전에 INI를 편집하세요."
   }
 }

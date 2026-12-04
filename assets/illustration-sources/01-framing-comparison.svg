@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-footer-y="810" data-footer-id="label-018" data-art-height="881" data-scene="zone">
+<g>
+<svg x="432" y="198" width="336" height="189" viewBox="-80 -45 160 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-004" x="600.0000" y="178.0000" fill="@info" font-weight="700" text-anchor="middle" data-width="1104.0" data-style="section" />
+<text id="label-005" x="204.0000" y="431.0000" fill="@heading" font-weight="700" text-anchor="start" data-width="319.0" data-style="section" />
+<text id="label-006" x="523.0000" y="431.0000" fill="@heading" font-weight="700" text-anchor="start" data-width="319.0" data-style="section" />
+<text id="label-007" x="842.0000" y="431.0000" fill="@heading" font-weight="700" text-anchor="start" data-width="310.0" data-style="section" />
+<text id="label-008" x="48.0000" y="492.0000" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<text id="label-009" x="48.0000" y="523.0000" fill="@body" font-weight="400" text-anchor="start" data-width="1104.0" data-style="copy" />
+<rect x="204.00000000" y="463" width="310.00000000" height="129.76744186" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="204.00000000" y="463" width="310.00000000" height="129.76744186" viewBox="-107.5 -45 215.0 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<polyline points="243.65116279,464.12318841 474.34883721,464.12318841 474.34883721,591.64425345 243.65116279,591.64425345 243.65116279,464.12318841" fill="none" stroke="@info" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="@dash" />
+<text id="label-010" x="204.0000" y="620.7674" fill="@body" font-weight="400" text-anchor="start" data-width="319.0" data-style="copy" />
+<rect x="523.00000000" y="463" width="310.00000000" height="129.76744186" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="523.00000000" y="463" width="310.00000000" height="129.76744186" viewBox="-80 -33.48837209302326 160 66.97674418604652" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-011" x="523.0000" y="620.7674" fill="@body" font-weight="400" text-anchor="start" data-width="319.0" data-style="copy" />
+<rect x="842.00000000" y="463" width="310.00000000" height="129.76744186" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="881.65116279" y="463" width="230.69767442" height="129.76744186" viewBox="-80 -45 160 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-012" x="842.0000" y="620.7674" fill="@body" font-weight="400" text-anchor="start" data-width="310.0" data-style="copy" />
+<text id="label-013" x="48.0000" y="694.0000" fill="@heading" font-weight="700" text-anchor="start" data-width="1104.0" data-style="section" />
+<text id="label-014" x="48.0000" y="725.0000" fill="@body" font-weight="400" text-anchor="start" data-width="1104.0" data-style="copy" />
+<rect x="204.00000000" y="665" width="310.00000000" height="87.18750000" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="204.00000000" y="665" width="310.00000000" height="87.18750000" viewBox="-160.0 -45 320.0 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<polyline points="281.50000000,666.12318841 436.50000000,666.12318841 436.50000000,751.06431159 281.50000000,751.06431159 281.50000000,666.12318841" fill="none" stroke="@info" stroke-width="@line" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="@dash" />
+<text id="label-015" x="204.0000" y="780.1875" fill="@body" font-weight="400" text-anchor="start" data-width="319.0" data-style="copy" />
+<rect x="523.00000000" y="665" width="310.00000000" height="87.18750000" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="523.00000000" y="665" width="310.00000000" height="87.18750000" viewBox="-80 -22.5 160 45.0" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-016" x="523.0000" y="780.1875" fill="@body" font-weight="400" text-anchor="start" data-width="319.0" data-style="copy" />
+<rect x="842.00000000" y="665" width="310.00000000" height="87.18750000" rx="0" fill="@inset" stroke="none" stroke-width="@line" />
+<svg x="919.50000000" y="665" width="155.00000000" height="87.18750000" viewBox="-80 -45 160 90" overflow="hidden">
+<use xlink:href="#framing-scene" />
+</svg>
+<text id="label-017" x="842.0000" y="780.1875" fill="@body" font-weight="400" text-anchor="start" data-width="310.0" data-style="copy" />
+</g>
+</svg>
