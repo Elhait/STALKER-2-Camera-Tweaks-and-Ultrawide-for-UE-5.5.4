@@ -5,7 +5,7 @@ if(POLICY CMP0091)
 endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
-project(STALKER2CameraTweaks VERSION 4.1.0 LANGUAGES C CXX)
+project(STALKER2CameraTweaks VERSION 4.1.1 LANGUAGES C CXX)
 
 # CMake's MSVC defaults inject WIN32/_WINDOWS. The legacy cl invocation did
 # not; keep only the explicitly reviewed project flags and definitions.
@@ -258,7 +258,7 @@ enable_testing()
 file(READ "${CAMERA_TWEAKS_TEST_REGISTRY}" CAMERA_TWEAKS_TEST_REGISTRY_JSON)
 string(JSON CAMERA_TWEAKS_TEST_SCHEMA GET "${CAMERA_TWEAKS_TEST_REGISTRY_JSON}" schema_version)
 string(JSON CAMERA_TWEAKS_TEST_COUNT LENGTH "${CAMERA_TWEAKS_TEST_REGISTRY_JSON}" harnesses)
-if(NOT CAMERA_TWEAKS_TEST_SCHEMA EQUAL 1 OR NOT CAMERA_TWEAKS_TEST_COUNT EQUAL 60)
+if(NOT CAMERA_TWEAKS_TEST_SCHEMA EQUAL 1 OR NOT CAMERA_TWEAKS_TEST_COUNT EQUAL 61)
     message(FATAL_ERROR "Test harness registry contract failed: schema=${CAMERA_TWEAKS_TEST_SCHEMA}, targets=${CAMERA_TWEAKS_TEST_COUNT}")
 endif()
 
@@ -321,7 +321,7 @@ function(configure_test_harness_target target_name target_index)
         foreach(source_index RANGE 0 ${additional_source_last})
             string(JSON source_path GET "${CAMERA_TWEAKS_TEST_REGISTRY_JSON}" harnesses ${target_index} additional_sources ${source_index})
             set(source_absolute "${CMAKE_CURRENT_SOURCE_DIR}/${source_path}")
-            if(target_name MATCHES "^(runtime_native_adapter_harness|runtime_authority_cutover_harness|n06_m01_zoom_game_derived_harness)$" AND
+            if(target_name MATCHES "^(runtime_native_adapter_harness|runtime_authority_cutover_harness|n06_m01_zoom_game_derived_harness|dialogue_gameplay_independence_harness)$" AND
                (source_absolute IN_LIST CAMERA_TWEAKS_ADAPTER_DEPENDENCIES OR
                 source_path STREQUAL "tests/plugin/runtime_owner_binding_probe.cpp"))
                 continue()
@@ -351,6 +351,10 @@ function(configure_test_harness_target target_name target_index)
         "${CAMERA_TWEAKS_TEST_GENERATED_ABSOLUTE}"
         ${CAMERA_TWEAKS_TEST_COMMON_INCLUDES})
     target_compile_options(${target_name} PRIVATE ${CAMERA_TWEAKS_TEST_COMPILE_OPTIONS})
+    if(target_name MATCHES "^(runtime_native_adapter_harness|runtime_authority_cutover_harness|n06_m01_zoom_game_derived_harness|dialogue_gameplay_independence_harness)$")
+        # These fixtures include the runtime adapter in one translation unit.
+        target_compile_options(${target_name} PRIVATE /bigobj)
+    endif()
 
     if(define_count GREATER 0)
         math(EXPR define_last "${define_count} - 1")
@@ -376,7 +380,7 @@ function(configure_test_harness_target target_name target_index)
         endforeach()
     endif()
 
-    if(target_name MATCHES "^(runtime_native_adapter_harness|runtime_authority_cutover_harness|n06_m01_zoom_game_derived_harness)$")
+    if(target_name MATCHES "^(runtime_native_adapter_harness|runtime_authority_cutover_harness|n06_m01_zoom_game_derived_harness|dialogue_gameplay_independence_harness)$")
         list(LENGTH CAMERA_TWEAKS_ADAPTER_DEPENDENCIES adapter_dependency_count)
         if(NOT adapter_dependency_count EQUAL 59)
             message(FATAL_ERROR "${target_name}: production adapter dependency count changed")
@@ -395,6 +399,9 @@ target_sources(runtime_adapter_test_dependencies PRIVATE "${generated_ini_header
 configure_actual_adapter_target(runtime_adapter_test_dependencies)
 target_compile_definitions(runtime_adapter_test_dependencies PRIVATE
     OVERLAY_WNDPROC_TEST_SEAM)
+# The adapter includes runtime.cpp; its HookSet layout must match hook_set.cpp.
+target_compile_definitions(runtime_adapter_test_dependencies PUBLIC
+    POST_EXIT_BLEND_OBSERVATION)
 target_include_directories(runtime_adapter_test_dependencies PRIVATE "${generated_directory}")
 
 set(CAMERA_TWEAKS_TEST_TARGETS)
@@ -442,6 +449,15 @@ add_test(NAME runtime_native_adapter_matrix
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
         -Executable "$<TARGET_FILE:runtime_native_adapter_harness>")
 foreach(mode IN ITEMS off on)
+    add_test(NAME "dialogue_gameplay_independence_${mode}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:dialogue_gameplay_independence_harness>"
+            -ArgumentsJson "[\"${mode}\"]")
+    set_tests_properties("dialogue_gameplay_independence_${mode}" PROPERTIES
+        RUN_SERIAL TRUE TIMEOUT 180 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endforeach()
+foreach(mode IN ITEMS off on)
     add_test(NAME "runtime_authority_cutover_${mode}"
         COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
@@ -458,13 +474,30 @@ foreach(fault IN ITEMS fault-log-open fault-worker-format fault-optional-writer-
             -ArgumentsJson "[\"${fault}\"]" -IsolatedStartupFault -TimeoutMilliseconds 8000)
     set_tests_properties("runtime_authority_${fault}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
 endforeach()
-foreach(policy IN ITEMS adaptive reduced disabled module-off)
+foreach(policy IN ITEMS native adaptive reduced disabled module-off native-90 adaptive-90 reduced-90 disabled-90 native-recorded adaptive-recorded reduced-recorded disabled-recorded)
     add_test(NAME "runtime_authority_dialogue_${policy}"
         COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
             -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
             -ArgumentsJson "[\"${policy}\"]" -CompareDiagnostics -TimeoutMilliseconds 8000)
     set_tests_properties("runtime_authority_dialogue_${policy}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+endforeach()
+foreach(policy IN ITEMS episode-horplus episode-combine episode-aspect)
+    add_test(NAME "runtime_authority_dialogue_${policy}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
+            -ArgumentsJson "[\"${policy}\"]" -CompareDiagnostics -TimeoutMilliseconds 8000)
+    set_tests_properties("runtime_authority_dialogue_${policy}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
+endforeach()
+foreach(policy IN ITEMS dialogue-ownership dialogue-off-horplus dialogue-off-combine dialogue-off-aspect)
+    string(REPLACE "dialogue-" "" short_policy "${policy}")
+    add_test(NAME "runtime_authority_dialogue_${short_policy}"
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/runner/ctest_harness_runner.ps1"
+            -Executable "$<TARGET_FILE:runtime_authority_cutover_harness>"
+            -ArgumentsJson "[\"${policy}\"]" -CompareDiagnostics -TimeoutMilliseconds 8000)
+    set_tests_properties("runtime_authority_dialogue_${short_policy}" PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
 endforeach()
 foreach(policy IN ITEMS gameplay-horplus gameplay-combine gameplay-aspect native-cinematic)
     add_test(NAME "runtime_authority_${policy}"

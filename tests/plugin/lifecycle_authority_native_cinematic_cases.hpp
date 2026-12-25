@@ -346,8 +346,22 @@ namespace authority_native_cinematic
                 write(argument);
                 cinematicPort.Exit({130.311f, true, true});
                 auto setter = provider.DialogueBoundary(gate);
+                pass &= Check(provider.ApplySetting(gate,
+                    plugin::RuntimeSettingMutation::Dialogue(config::DialogueZoomPolicy::Adaptive),
+                    true, true).mutation.changed &&
+                    provider.ApplySetting(gate,
+                    plugin::RuntimeSettingMutation::Dialogue(config::DialogueZoomPolicy::Reduced),
+                    true, true).mutation.changed, "provider_policy_changes_before_arming");
                 const auto armed = setter.Arm({0xDA, receiver, 7, 130.311f, 70, 130.311f, true});
                 pass &= Check(armed.accepted, "native_provider_arming_uses_current_recovery_owner");
+                const auto armedEpoch = provider.Read().settings.dialogueEpoch;
+                pass &= Check(provider.ApplySetting(gate,
+                    plugin::RuntimeSettingMutation::Dialogue(config::DialogueZoomPolicy::Adaptive),
+                    true, true).mutation.changed &&
+                    provider.Read().settings.dialogueEpoch == armedEpoch &&
+                    provider.Read().scopes.at(receiver).dialoguePolicySnapshot ==
+                        static_cast<unsigned>(config::DialogueZoomPolicy::Reduced),
+                    "provider_selection_during_arming_preserves_captured_policy_and_lifetime");
                 la::NativeDialogueSetter setterCapture{
                     0x119, 0xDA, receiver, 7, 130.264f, 130.311f, 70, true, true};
                 argument = 130.264f;
@@ -386,6 +400,12 @@ namespace authority_native_cinematic
                 pass &= Check(admitted.prepareArgument && std::fabs(argument - 122.087f) < 0.003f &&
                     provider.Read().scopes.at(receiver).providerDialogueOwned,
                     "native_provider_endpoint_setter_consumes_admission_once");
+                pass &= Check(provider.ApplySetting(gate,
+                    plugin::RuntimeSettingMutation::Dialogue(config::DialogueZoomPolicy::Disabled),
+                    true, true).mutation.changed &&
+                    provider.Read().scopes.at(receiver).dialoguePolicySnapshot ==
+                        static_cast<unsigned>(config::DialogueZoomPolicy::Reduced),
+                    "provider_active_policy_remains_captured_after_selection");
                 sample.input.fov = argument;
                 sample.input.requestPolicyAdmission = false;
                 sample.input.fovProvenance = la::FovProvenance::PreparedDialogue;
@@ -429,6 +449,41 @@ namespace authority_native_cinematic
                     pass &= Check(rearmed.decision.accepted && !rearmed.activation.correctedStartValid &&
                         !first.argumentPrepared && argument == 149.0f,
                         "writer_empty_does_not_reuse_dialogue_correction_after_ownership_transfer");
+
+                    cinematicPort.Exit({130.311f, true, true});
+                    const auto nextArm = setter.Arm({0xDA, receiver, 7, 130.311f, 70, 130.311f, true});
+                    pass &= Check(nextArm.accepted &&
+                        provider.Read().scopes.at(receiver).dialoguePolicySnapshot ==
+                            static_cast<unsigned>(config::DialogueZoomPolicy::Disabled),
+                        "next_provider_arming_captures_latest_selection");
+                    const auto beforeToggle = provider.Read().settings.dialogueEpoch;
+                    pass &= Check(provider.ApplySetting(gate,
+                        plugin::RuntimeSettingMutation::DialogueEnabled(false), true, true).mutation.changed &&
+                        provider.ApplySetting(gate,
+                        plugin::RuntimeSettingMutation::DialogueEnabled(true), true, true).mutation.changed &&
+                        provider.Read().settings.dialogueEpoch == beforeToggle + 2,
+                        "dialogue_enable_gate_invalidates_provider_epoch");
+                    setterCapture.incomingFov = 130.264f;
+                    argument = 130.264f;
+                    setter.ProcessNative(setterCapture, argument);
+                    pass &= Check(!provider.Read().scopes.at(receiver).providerDialogueOwned,
+                        "reenabled_dialogue_rejects_pre_toggle_provider");
+                    const auto freshArm = setter.Arm({0xDA, receiver, 7, 130.311f, 70, 130.311f, true});
+                    pass &= Check(freshArm.accepted, "reenabled_dialogue_accepts_fresh_provider");
+                    setterCapture.incomingFov = 130.264f;
+                    argument = 130.264f;
+                    setter.ProcessNative(setterCapture, argument);
+                    sample.input.fovProvenance = la::FovProvenance::OriginalNative;
+                    const auto nextPair = write(130.264f);
+                    const auto nextEndpoint = write(70);
+                    setterCapture.incomingFov = 70;
+                    argument = 70;
+                    const auto nextDialogue = setter.ProcessNative(setterCapture, argument);
+                    pass &= Check(nextPair.argumentPrepared && nextEndpoint.argumentPrepared &&
+                        nextDialogue.prepareArgument && std::fabs(argument - 130.311f) < 0.003f &&
+                        provider.Read().scopes.at(receiver).dialoguePolicySnapshot ==
+                            static_cast<unsigned>(config::DialogueZoomPolicy::Disabled),
+                        "next_provider_dialogue_uses_disabled_baseline");
                 }
                 pass &= Check(provider.Shutdown(gate) && provider.Read().scopes.empty() &&
                     provider.Read().armings.empty() && !provider.Read().baseline &&

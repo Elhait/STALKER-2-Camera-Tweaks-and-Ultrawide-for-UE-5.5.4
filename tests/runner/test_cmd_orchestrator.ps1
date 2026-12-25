@@ -43,7 +43,9 @@ function Invoke-ContainedStep {
     $result = Invoke-TestProcessTree -FileName $Executable -ArgumentList $Arguments `
         -WorkingDirectory $projectRoot -TimeoutMilliseconds $TimeoutMilliseconds -StreamOutput `
         -ExpectedResidualProcessNames $ExpectedResidualProcessNames
-    if ($result.OutputTruncated) { Write-Output ("[{0}] output capped at 1 MiB" -f $Name) }
+    if ($result.OutputTruncated) {
+        Write-Output ("[{0}] INCOMPLETE: output capped at 1 MiB; process-tree cleanup verified" -f $Name)
+    }
     if ($result.TimedOut) {
         if ($result.DescendantsOutlivedRoot) {
             Write-Output ("[{0}] FAIL: root exited with descendants still running; cleanup verified" -f $Name)
@@ -59,6 +61,9 @@ function Invoke-ContainedStep {
         Write-Output ("[{0}] FAIL: exit code {1}; process-tree cleanup verified" -f $Name, $result.ExitCode)
         exit $result.ExitCode
     }
+    # The child finished all its independent entries. Its exit status takes
+    # precedence, but a truncated report cannot certify a complete PASS.
+    if ($result.OutputTruncated) { exit 1 }
     Write-Output ("[{0}] PASS; process-tree cleanup verified" -f $Name)
     if ($result.ExpectedDescendantsCleaned) {
         Write-Output ("[{0}] expected compiler helper(s) were terminated and cleanup verified: {1}" -f $Name, $result.RemainingProcesses)

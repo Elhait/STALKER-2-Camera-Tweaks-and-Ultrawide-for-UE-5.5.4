@@ -73,6 +73,7 @@ namespace plugin
         InvalidInput,
         ExclusionReset,
         ProviderCallbackIgnored,
+        ForeignSetterIgnored,
         NonGameplayReset,
         HandledProviderReset,
         ProviderDialogueStarted,
@@ -460,8 +461,23 @@ namespace plugin
                 result.acceptedSource = input.callbackSource;
                 result.action = DialogueBoundaryAction::AcceptedStart;
             } else if (decision == dialogue::CandidateDecision::Cancel) {
-                resetState();
-                result.action = DialogueBoundaryAction::CandidateCancelled;
+                const bool changedContext =
+                    result.candidateCancellation == dialogue::CandidateCancellation::SourceChanged ||
+                    result.candidateCancellation == dialogue::CandidateCancellation::TargetChanged;
+                // The current valid descending sample starts the replacement
+                // candidate. It is not evidence of a confirmed episode yet.
+                if (changedContext && candidateAllowed && result.candidateContextValid &&
+                    input.validatedReceiver && input.incomingFov > input.nativeTarget + input.transformEpsilon) {
+                    state.baseline = input.incomingFov;
+                    state.candidate.Begin(input.incomingFov, input.callbackSource, input.nativeTarget);
+                    state.candidate.BindReceiver(input.validatedReceiver,
+                        settingsEpoch, input.callbackSource, input.generation, true);
+                    state.exitIncomingStart = std::numeric_limits<float>::quiet_NaN();
+                    result.action = DialogueBoundaryAction::CandidateCaptured;
+                } else {
+                    resetState();
+                    result.action = DialogueBoundaryAction::CandidateCancelled;
+                }
             } else {
                 result.action = DialogueBoundaryAction::CandidatePending;
             }
@@ -472,9 +488,12 @@ namespace plugin
         }
 
         result.phaseAtCallback = state.phase;
+        // An ordinary owner can prove its native return after the user edits
+        // the next policy. The provider path still requires its epoch binding.
         const bool boundReturnEndpoint = state.phase == dialogue::Phase::Exiting &&
-            input.validatedReceiver && state.candidate.HasReceiverBinding(
-                input.validatedReceiver, settingsEpoch, input.generation) &&
+            input.validatedReceiver && (!state.postExitProviderOwned ||
+                state.candidate.HasReceiverBinding(
+                    input.validatedReceiver, settingsEpoch, input.generation)) &&
             state.candidate.HasReceiverIdentity(input.validatedReceiver,
                 input.callbackSource, input.generation) &&
             input.nativeTargetReadable && std::isfinite(input.nativeTarget) &&
@@ -486,8 +505,8 @@ namespace plugin
             input.nativeTarget > state.exitIncomingStart + input.transformEpsilon &&
             ascending &&
             std::fabs(input.incomingFov - input.nativeTarget) <= input.recoveryEndpointTolerance;
-        if (boundReturnEndpoint &&
-            !camera::AreFovValuesSemanticallyEquivalent(input.incomingFov, state.baseline)) {
+        if (boundReturnEndpoint && (!state.postExitProviderOwned ||
+            !camera::AreFovValuesSemanticallyEquivalent(input.incomingFov, state.baseline))) {
             result.baseline = state.baseline;
             resetState();
             result.action = DialogueBoundaryAction::RecoveryCompleted;

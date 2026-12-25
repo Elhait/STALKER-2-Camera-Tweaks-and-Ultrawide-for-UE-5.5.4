@@ -8,7 +8,7 @@ Actual EXE SHA-256 remains `2BD3F115B959A8EEE7E5C4B42B0142DD0025BD437E1014F92DFC
 
 Native decode/constant/run records: `E:/Work/Slaker2 mods/02-Research/evidence/post-exit-dataflow-2026-11-11/branch-review/`. Decoder source is the existing bounded `inspect_native.py` in its parent directory, extended only with constant/dispatch and PE-import inspection. Processes have a 25-second supervisor bound, reaped completion, and no child-process launches.
 
-Existing sources: [native data-flow](POST_EXIT_NATIVE_BLEND_DATAFLOW_2026-11-11.md), [runtime correlation](POST_EXIT_BLEND_LIVE_CORRELATION_2026-11-11.md), [research contract](../plans/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md). The old `106.688 -> 90` case remains a separate mathematical fixture, not a second current-image activation trace.
+Existing sources: [native data-flow](POST_EXIT_NATIVE_BLEND_DATAFLOW_2026-11-11.md), [runtime correlation](POST_EXIT_BLEND_LIVE_CORRELATION_2026-11-11.md), [research contract](../completed/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md). The old `106.688 -> 90` case remains a separate mathematical fixture, not a second current-image activation trace.
 
 ## 1. One object can be rearmed
 

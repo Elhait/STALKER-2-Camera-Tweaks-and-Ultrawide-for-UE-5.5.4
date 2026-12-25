@@ -2,6 +2,31 @@
 
 [Changelog on Nexus Mods](https://www.nexusmods.com/stalker2heartofchornobyl/mods/2416?tab=logs)
 
+## Version 4.1.1
+
+### Dialogue and camera
+
+- Restored Dialogue compatibility with the game update that changed its hook signature.
+- Fixed incorrect application of Adaptive, Reduced and Disabled Dialogue modes, including loss of correction during active and subsequent dialogues.
+- Fixed an unconfirmed Dialogue transition blocking eligible Gameplay correction and preserved independent Dialogue correction when Gameplay is disabled.
+- Improved Dialogue entry and exit handling and coordination between Gameplay, Dialogue and Cinematics.
+
+### Overlay and diagnostics
+
+- Improved synchronization of settings and camera state in the Overlay, including displaying changed settings in the same frame.
+- Reduced repeated Camera State log records when camera outputs alternate, while retaining source, state-change and repeat information.
+
+### Reliability and validation
+
+- Improved signature validation and safe rejection of invalid or ambiguous hook matches, including malformed signature patterns.
+- Expanded camera-transition and logging regression coverage, corrected test expectations and improved independent camera-correction checks.
+- Improved test registry coverage and reporting of truncated output.
+- Passed 66/66 canonical entries, 238/238 native adapter scenarios and 29/29 additional cutover CTest scenarios. HWND and WARP checks passed; hardlink ownership was skipped in the canonical run and passed separately outside the restricted environment.
+
+### Known issue
+
+- The Dialogue status indicator has sometimes remained at “Waiting” after the module was disabled and enabled again. Its cause is unconfirmed; camera correction continued to work in the reported observation.
+
 ## Version 4.1
 
 ### Overlay and input

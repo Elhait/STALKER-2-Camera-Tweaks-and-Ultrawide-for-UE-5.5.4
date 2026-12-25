@@ -87,7 +87,7 @@ No delay, timer or arbitrary startup sleep was used as the fix. Readiness is evi
 
 ## Related records
 
-- [DXGI startup safety repair plan](../plans/DXGI_STARTUP_SAFETY_REPAIR.md)
+- [DXGI startup safety repair plan](../completed/DXGI_STARTUP_SAFETY_REPAIR.md)
 - [Adversarial Overlay crash-safety audit](OVERLAY_ADVERSARIAL_CRASH_SAFETY_AUDIT.md)
 - [Production architecture](../../docs/ARCHITECTURE.md)
 - [Production safety invariants](../../docs/SAFETY_INVARIANTS.md)

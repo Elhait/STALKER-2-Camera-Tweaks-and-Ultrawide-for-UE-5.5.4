@@ -142,6 +142,10 @@ void DiagnosticAggregation()
             event.observationUnixMilliseconds = 1000 + i;
             event.receiver = 0x1000;
             event.inputFov = 90.0f;
+            event.actualAfterValid = event.postProcessOutputValid = true;
+            event.postProcessInputValid = true;
+            event.postStoreStatus = static_cast<std::uint8_t>(
+                diagnostics::CameraStatePostStoreStatus::MatchedAtCorrelatedSite);
             Check(g_runtime.cameraStateWriterLog.TryPush(event),
                 "camera log aggregation fixture queue");
         }
@@ -163,6 +167,56 @@ void DiagnosticAggregation()
                     line.find("firstUtc=1970-01-01T00:00:01.001Z") != std::string::npos &&
                     line.find("lastUtc=1970-01-01T00:00:01.100Z") != std::string::npos;
             }), "camera repeat lost its count or transaction range");
+        const auto interleavedStart = observedLogs.size();
+        Check(CreateWorkerStopEvent(), "interleaved worker stop event");
+        diagnostics::CameraStateWriterEvent event{};
+        event.kind = static_cast<std::uint8_t>(diagnostics::CameraStateWriterEventKind::PostProcess);
+        event.receiver = 0x1000;
+        event.actualAfterValid = event.postProcessOutputValid = true;
+        event.postProcessInputValid = true;
+        event.postStoreStatus = static_cast<std::uint8_t>(
+            diagnostics::CameraStatePostStoreStatus::MatchedAtCorrelatedSite);
+        for (std::uint64_t i = 0; i < 12; ++i) {
+            event.writerTransactionId = 200 + i;
+            event.observationUnixMilliseconds = 2000 + i;
+            event.outputObject = 0x2000 + 0x1000 * (i % 3);
+            event.fovFieldAddress = event.outputObject + 0x30;
+            Check(g_runtime.cameraStateWriterLog.TryPush(event), "interleaved writer log input");
+        }
+        event.writerTransactionId = 212;
+        event.postStoreStatus = static_cast<std::uint8_t>(
+            diagnostics::CameraStatePostStoreStatus::DifferentAtCorrelatedSite);
+        Check(g_runtime.cameraStateWriterLog.TryPush(event), "mismatch writer log input");
+        event.writerTransactionId = 213;
+        event.kind = static_cast<std::uint8_t>(
+            diagnostics::CameraStateWriterEventKind::PostProcessUnavailable);
+        Check(g_runtime.cameraStateWriterLog.TryPush(event), "unavailable writer log input");
+        event.kind = static_cast<std::uint8_t>(diagnostics::CameraStateWriterEventKind::PostProcess);
+        event.postStoreStatus = static_cast<std::uint8_t>(
+            diagnostics::CameraStatePostStoreStatus::MatchedAtCorrelatedSite);
+        event.postProcessOutputFov = 1.0f;
+        for (std::uint64_t id = 214; id <= 215; ++id) {
+            event.writerTransactionId = id;
+            Check(g_runtime.cameraStateWriterLog.TryPush(event), "discrepant readback log input");
+        }
+        g_workers.SignalStop();
+        Check(CameraStateWriterLogLoop(nullptr) == 0 && g_workers.StopAndJoin(),
+            "interleaved writer log worker cleanup");
+        const auto firstInterleaved = observedLogs.begin() + interleavedStart;
+        const auto repeats = std::count_if(firstInterleaved, observedLogs.end(),
+            [](const auto& line) { return line.find("count=4 new_repeats=3 coverage=interleaved") !=
+                std::string::npos; });
+        Check(repeats == 3 && std::any_of(firstInterleaved, observedLogs.end(), [](const auto& line) {
+            return line.find("writerTransactionId=212 ") != std::string::npos &&
+                line.find("postStoreStatus=DifferentAtCorrelatedSite") != std::string::npos;
+        }) && std::any_of(firstInterleaved, observedLogs.end(), [](const auto& line) {
+            return line.find("event=POST_PROCESS_UNAVAILABLE event_sequence=") != std::string::npos &&
+                line.find("writerTransactionId=213 ") != std::string::npos;
+        }) && std::count_if(firstInterleaved, observedLogs.end(), [](const auto& line) {
+            return line.find("event=POST_PROCESS event_sequence=") != std::string::npos &&
+                (line.find("writerTransactionId=214 ") != std::string::npos ||
+                 line.find("writerTransactionId=215 ") != std::string::npos);
+        }) == 2, "Worker lost interleaved checkpoints or full error records");
         const auto anomalyStart = observedLogs.size();
         Check(CreateWorkerStopEvent(), "camera anomaly worker stop event");
         g_runtime.cameraStateWriterReadbackMismatches.fetch_add(1);

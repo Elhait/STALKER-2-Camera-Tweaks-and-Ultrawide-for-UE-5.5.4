@@ -3,7 +3,7 @@
 Date: 2026-10-12. Status: **Preserved experimental baseline; mixed live result; production adoption held.**
 Offline validation passed; subsequent user testing reported improved HUD behavior,
 a game crash, and invisible mod UI on the following launch. See the live review below.
-Plan: [approved experiment](../plans/DCOMP_TARGET_RELEASE_EXPERIMENT_2026-10-12.md).
+Plan: [approved experiment](../completed/DCOMP_TARGET_RELEASE_EXPERIMENT_2026-10-12.md).
 Context: [NVIDIA coexistence audit](DCOMP_NVIDIA_OVERLAY_COEXISTENCE_AUDIT_2026-10-12.md).
 
 ## Isolated change

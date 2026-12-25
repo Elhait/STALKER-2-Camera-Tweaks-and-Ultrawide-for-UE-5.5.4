@@ -6,7 +6,7 @@ Scope: три прогалини transition adapters і локальна setter 
 або capture. Висновки native data-flow успадковано з явно названих evidence;
 цей аудит не додає нового runtime proof.
 
-Design: [U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md](../plans/U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md).
+Design: [U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md](../completed/U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md).
 Endpoints: [U2_POLICY_ENDPOINTS_2026-11-13.md](U2_POLICY_ENDPOINTS_2026-11-13.md).
 Обидві visual acceptance лишаються OPEN.
 
@@ -103,7 +103,7 @@ Native tick може dispatch completion delegate та cleanup provider+0x2CF8;
 hook лише для steady Dialogue evidence не обґрунтовано.
 
 Наявний historical UE4SS IsInStaticDialog oracle у
-../active/DIALOGUE_GROUND_TRUTH_CORRELATION_TASK_PLAN.md — окреме evidence source,
+../completed/DIALOGUE_GROUND_TRUTH_CORRELATION_TASK_PLAN.md — окреме evidence source,
 не standalone production dependency мода. Його не можна оголосити доступним
 native state на підставі існування того дослідження.
 

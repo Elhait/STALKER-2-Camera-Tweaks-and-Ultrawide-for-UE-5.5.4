@@ -6,7 +6,8 @@
 namespace hooks::signatures
 {
     // This sequence identifies the complete camera-view copy path, not merely
-    // a generic MOVSS instruction. The JNZ displacement may change between builds.
+    // a generic MOVSS instruction. ResolveCameraWriter skips bytes 17–20,
+    // the JNZ rel32 operand, whose zeroes below are placeholders.
     inline constexpr std::uint8_t CameraWriter[] = {
         0xF6, 0x86, 0x62, 0x02, 0x00, 0x00, 0x10,
         0xF3, 0x0F, 0x10, 0x86, 0x30, 0x02, 0x00, 0x00,
@@ -25,9 +26,8 @@ namespace hooks::signatures
     };
     inline constexpr std::size_t FovWriteOffsetInCameraWriter = 25;
 
-    // Anchor the post-copy helper call and its continuation. The call's rel32
-    // target is validated separately; the continuation is the first instruction
-    // after the helper returns, where the view output can be observed safely.
+    // ResolveCameraWriter skips the four CALL rel32 bytes after the E8 opcode.
+    // It validates the resolved target and the first instruction after the call.
     inline constexpr std::uint8_t CameraWriterPostProcessCall[] = {
         0x44, 0x8A, 0x8E, 0x61, 0x02, 0x00, 0x00,
         0x44, 0x8A, 0x86, 0x60, 0x02, 0x00, 0x00,
@@ -38,15 +38,20 @@ namespace hooks::signatures
     };
     inline constexpr std::size_t CameraWriterPostProcessCallOffset = 25;
 
+    // The trailing JNP displacement can change when the surrounding code moves.
     inline constexpr char DialogueBoundary[] =
         "48 8B 0A 48 8B 01 0F 28 CE FF 90 08 06 00 00 "
-        "0F 2E 76 2C 75 02 7B 1A";
+        "0F 2E 76 2C 75 02 7B ??";
 
-    inline constexpr std::uint8_t PostExitBlendSetterReturn[] = {
+    // JNP's rel8 is present in the signature window but may vary by build.
+    inline constexpr std::uint8_t PostExitBlendSetterReturnPrefix[] = {
         0xFF, 0x90, 0x08, 0x06, 0x00, 0x00, // CALL [RAX+0x608]
         0x0F, 0x2E, 0x76, 0x2C,             // UCOMISS XMM6,[RSI+0x2C]
-        0x75, 0x02, 0x7B, 0x1A              // validated immediate branch pair
+        0x75, 0x02, 0x7B                    // JNE skips the short JNP
     };
+    // The trailing rel8 must fit in the span even though its value is ignored.
+    inline constexpr std::size_t PostExitBlendSetterReturnSize =
+        sizeof(PostExitBlendSetterReturnPrefix) + 1;
 
     // Native FOV blend start capture followed by its context setup. The
     // resolver decodes and validates every instruction/operand before use.

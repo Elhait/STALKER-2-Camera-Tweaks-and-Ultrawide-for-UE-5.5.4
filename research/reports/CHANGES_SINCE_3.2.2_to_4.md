@@ -59,7 +59,7 @@
 
 Виправлення першого Writer у кандидата `974DEB38` перевірено офлайн. Його live-перевірка ще очікується. A/B між `2C9660AB` і `12E8A333` відкладено. У B-прогоні спостерігалися окремі видимі ривки. Їхню причину і зв’язок із конкретною правкою не встановлено. Writer log фіксує FOV, aspect і flags на відомих межах. Остаточну проєкцію та відповідність показаному кадру не підтверджено.
 
-Джерела: [журнал останнього офлайн-прогону](../../build-artifacts/cm/test-suite/authority-native-aspect-replacement-nongraphics.txt), [план A/B](../plans/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md), [збережений B-лог](../evidence/camera-transition-ab-2026-11-19/B-observed-STALKER2CameraTweaks.log).
+Джерела: [журнал останнього офлайн-прогону](../../build-artifacts/cm/test-suite/authority-native-aspect-replacement-nongraphics.txt), [план A/B](../deferred/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md), [збережений B-лог](../evidence/camera-transition-ab-2026-11-19/B-observed-STALKER2CameraTweaks.log).
 
 ## Повний реєстр файлів
 
@@ -247,40 +247,40 @@ M  docs/SUPPORTED_BUILD_MANIFEST.md
 M  research/README.md
 A  research/deferred/OVERLAY_DISCOVERY_CINEMATIC_ASPECT_TASK_PLAN_2026-11-13.md
 A  research/deferred/U2_CINEMATIC_TO_DIALOGUE_RENDERED_FOV_JUMP_2026-11-15.md
-A  research/plans/ASI_UPDATE_RUNTIME_FAILURE_ANALYSIS_2026-11-16.md
-A  research/plans/AUTOMATED_CAMERA_TRANSACTION_COVERAGE_BATCH_2026-11-15.md
-A  research/plans/CAMERA_STATE_FOV_SEMANTICS_2026-11-16.md
-A  research/plans/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md
-A  research/plans/CINEMATIC_DIAGNOSTIC_AGGREGATION_2026-11-11.md
-A  research/plans/CINEMATIC_FOV_AUTHORITY_IMPLEMENTATION_PLAN.md
-A  research/plans/CINEMATIC_LIFECYCLE_CONTINUITY_2026-11-16.md
-A  research/plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md
-A  research/plans/CONFIRMED_DIALOGUE_FOV_CONTINUITY_2026-11-16.md
-A  research/plans/GAMEPLAY_BASELINE_DIALOGUE_TRUST_REGRESSION_2026-11-16.md
-A  research/plans/LIFECYCLE_AUTHORITY_DESIGN_2026-11-17.md
-A  research/plans/LIFECYCLE_AUTHORITY_DIFFERENTIAL_PARITY_2026-11-17.md
-A  research/plans/LIFECYCLE_AUTHORITY_M15_BINDING_2026-11-17.md
-A  research/plans/LIFECYCLE_AUTHORITY_M16_COMPOSITE_WRITER_2026-11-17.md
-A  research/plans/LIFECYCLE_AUTHORITY_M1_HARDENING_2026-11-17.md
-A  research/plans/LIFECYCLE_AUTHORITY_MIGRATION_2026-11-17.md
-A  research/plans/LIFECYCLE_CALLBACK_GENERATION_2026-11-18.md
-A  research/plans/LIFECYCLE_EVIDENCE_AND_TRANSITION_MODEL_2026-11-17.md
-A  research/plans/LIFECYCLE_NATIVE_EVIDENCE_AUDIT_2026-11-17.md
-A  research/plans/NATIVE_REFERENCE_ADMISSION_P0_2026-11-13.md
-A  research/plans/P0_U2_NATIVE_REFERENCE_INTEGRATION_2026-11-15.md
-A  research/plans/POST_EXIT_BLEND_ACTIVATION_OBSERVATION_2026-11-12.md
-A  research/plans/POST_EXIT_BLEND_OBSERVATION_2026-11-11.md
-A  research/plans/POST_EXIT_BLEND_POST_SETTER_OBSERVATION_2026-11-12.md
-A  research/plans/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md
-A  research/plans/REMAINING_SUBSYSTEM_AUTOMATED_COVERAGE_AUDIT_2026-11-15.md
-A  research/plans/RUNTIME_CAMERA_CONTEXT_ISOLATION_2026-11-17.md
-A  research/plans/U2_CAMERA_STATE_DIAGNOSTIC_LOG_2026-11-14.md
-A  research/plans/U2_DIALOGUE_TO_CINEMATIC_START_HANDOFF_2026-11-14.md
-A  research/plans/U2_PROVIDER_DIALOGUE_WRITER_CONTINUATION_2026-11-14.md
-A  research/plans/U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md
-A  research/plans/U2_TRANSITION_POLICY_BOUNDARIES_2026-11-13.md
-A  research/plans/V4_01_UNIFIED_DIALOGUE_POLICY_SELECTION_2026-11-15.md
-A  research/plans/ZOOM_COMPATIBILITY_CG01_CG03_2026-11-11.md
+A  research/completed/ASI_UPDATE_RUNTIME_FAILURE_ANALYSIS_2026-11-16.md
+A  research/completed/AUTOMATED_CAMERA_TRANSACTION_COVERAGE_BATCH_2026-11-15.md
+A  research/completed/CAMERA_STATE_FOV_SEMANTICS_2026-11-16.md
+A  research/deferred/CAMERA_TRANSITION_FRAME_CORRELATION_2026-11-19.md
+A  research/completed/CINEMATIC_DIAGNOSTIC_AGGREGATION_2026-11-11.md
+A  research/completed/CINEMATIC_FOV_AUTHORITY_IMPLEMENTATION_PLAN.md
+A  research/completed/CINEMATIC_LIFECYCLE_CONTINUITY_2026-11-16.md
+A  research/completed/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md
+A  research/completed/CONFIRMED_DIALOGUE_FOV_CONTINUITY_2026-11-16.md
+A  research/completed/GAMEPLAY_BASELINE_DIALOGUE_TRUST_REGRESSION_2026-11-16.md
+A  research/completed/LIFECYCLE_AUTHORITY_DESIGN_2026-11-17.md
+A  research/completed/LIFECYCLE_AUTHORITY_DIFFERENTIAL_PARITY_2026-11-17.md
+A  research/completed/LIFECYCLE_AUTHORITY_M15_BINDING_2026-11-17.md
+A  research/completed/LIFECYCLE_AUTHORITY_M16_COMPOSITE_WRITER_2026-11-17.md
+A  research/completed/LIFECYCLE_AUTHORITY_M1_HARDENING_2026-11-17.md
+A  research/completed/LIFECYCLE_AUTHORITY_MIGRATION_2026-11-17.md
+A  research/completed/LIFECYCLE_CALLBACK_GENERATION_2026-11-18.md
+A  research/completed/LIFECYCLE_EVIDENCE_AND_TRANSITION_MODEL_2026-11-17.md
+A  research/completed/LIFECYCLE_NATIVE_EVIDENCE_AUDIT_2026-11-17.md
+A  research/completed/NATIVE_REFERENCE_ADMISSION_P0_2026-11-13.md
+A  research/completed/P0_U2_NATIVE_REFERENCE_INTEGRATION_2026-11-15.md
+A  research/completed/POST_EXIT_BLEND_ACTIVATION_OBSERVATION_2026-11-12.md
+A  research/completed/POST_EXIT_BLEND_OBSERVATION_2026-11-11.md
+A  research/completed/POST_EXIT_BLEND_POST_SETTER_OBSERVATION_2026-11-12.md
+A  research/completed/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md
+A  research/completed/REMAINING_SUBSYSTEM_AUTOMATED_COVERAGE_AUDIT_2026-11-15.md
+A  research/completed/RUNTIME_CAMERA_CONTEXT_ISOLATION_2026-11-17.md
+A  research/completed/U2_CAMERA_STATE_DIAGNOSTIC_LOG_2026-11-14.md
+A  research/completed/U2_DIALOGUE_TO_CINEMATIC_START_HANDOFF_2026-11-14.md
+A  research/completed/U2_PROVIDER_DIALOGUE_WRITER_CONTINUATION_2026-11-14.md
+A  research/completed/U2_TRANSITION_ADAPTER_DESIGN_2026-11-13.md
+A  research/completed/U2_TRANSITION_POLICY_BOUNDARIES_2026-11-13.md
+A  research/completed/V4_01_UNIFIED_DIALOGUE_POLICY_SELECTION_2026-11-15.md
+A  research/completed/ZOOM_COMPATIBILITY_CG01_CG03_2026-11-11.md
 A  research/reports/CAMERA_FRAMEWORK_ARCHITECTURE_AUDIT_2026-11-13.md
 A  research/reports/CINEMATIC_DIAGNOSTIC_AGGREGATION_2026-11-11.md
 A  research/reports/CINEMATIC_FOV_AUTHORITY_AUDIT.md

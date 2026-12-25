@@ -204,6 +204,144 @@ try {
     }
     Write-Output 'status_fixture=runner_reports_named_skips_in_aggregate cleanup=verified PASS'
 
+    # A marker beyond the capture boundary must never be certified as a PASS.
+    $powershellForOutput = (Get-Command powershell.exe -ErrorAction Stop).Source
+    $ctestOutputRunner = Join-Path $PSScriptRoot 'ctest_harness_runner.ps1'
+    foreach ($case in @(
+        @{ Name = 'pass'; Arguments = @('0'); Exit = 0 },
+        @{ Name = 'skip'; Arguments = @('--emit-skip'); Exit = 0 },
+        @{ Name = 'truncated'; Arguments = @('--emit-truncated-skip'); Exit = 1 }
+    )) {
+        $caseRegistry = [ordered]@{
+            schema_version = 1
+            compiler_contract = @{ output_directory = 'build-artifacts/tests' }
+            runner = @(@{ harness = 'test_cmd_exit_status_probe'; arguments = $case.Arguments })
+        }
+        $casePath = Join-Path $fixtureRoot ($case.Name + '-output.json')
+        [IO.File]::WriteAllText($casePath, ($caseRegistry | ConvertTo-Json -Depth 5), $utf8NoBom)
+        $relativeCasePath = $casePath.Substring($projectRoot.Length + 1).Replace('\', '/')
+        $canonical = Invoke-TestProcessTree -FileName $powershellForOutput -ArgumentList @(
+            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $runnerScript,
+            '-RegistryPath', $relativeCasePath, '-OutputDirectory', $OutputDirectory
+        ) -WorkingDirectory $projectRoot -TimeoutMilliseconds 15000 -NoWindow
+        if ($canonical.TimedOut -or $canonical.ExitCode -ne $case.Exit -or
+            ($case.Name -eq 'skip' -and $canonical.Output -notmatch 'skipped_subcases=1') -or
+            ($case.Name -eq 'truncated' -and -not $canonical.OutputTruncated -and
+                $canonical.Output -notmatch 'INCOMPLETE test_cmd_exit_status_probe')) {
+            throw "Canonical output contract failed for $($case.Name): exit=$($canonical.ExitCode) timeout=$($canonical.TimedOut)"
+        }
+        foreach ($compare in @($false, $true)) {
+            $argsJson = ConvertTo-Json -InputObject @($case.Arguments) -Compress
+            $ctestArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ctestOutputRunner,
+                '-Executable', $ProbePath, '-ArgumentsJson', $argsJson, '-TimeoutMilliseconds', '15000')
+            if ($compare) { $ctestArgs += '-CompareDiagnostics' }
+            $wrapped = Invoke-TestProcessTree -FileName $powershellForOutput -ArgumentList $ctestArgs `
+                -WorkingDirectory $projectRoot -TimeoutMilliseconds 15000 -NoWindow
+            if ($wrapped.TimedOut -or (($wrapped.ExitCode -eq 0) -ne ($case.Exit -eq 0))) {
+                throw "CTest output contract failed for $($case.Name) compare=$compare exit=$($wrapped.ExitCode)"
+            }
+            Write-Output "status_fixture=ctest_output_$($case.Name)_compare_$compare cleanup=verified PASS"
+        }
+        Write-Output "status_fixture=canonical_output_$($case.Name) cleanup=verified PASS"
+    }
+
+    # Exercise the actual outer containment function with the real canonical runner.
+    # Redirect the outer stream to a bounded report so its tail remains inspectable.
+    $orchestratorPath = Join-Path $PSScriptRoot 'test_cmd_orchestrator.ps1'
+    $tokens = $null
+    $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseFile($orchestratorPath, [ref]$tokens, [ref]$parseErrors)
+    $functions = @($ast.FindAll({
+        param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-ContainedStep'
+    }, $true))
+    if ($parseErrors.Count -ne 0 -or $functions.Count -ne 1) {
+        throw 'Cannot identify the production containment function.'
+    }
+    $wrapperPath = Join-Path $fixtureRoot 'contained-step.ps1'
+    $wrapperHeader = @'
+param([string] $FixturePath)
+$ErrorActionPreference = 'Stop'
+$fixture = Get-Content -LiteralPath $FixturePath -Raw | ConvertFrom-Json
+$projectRoot = $fixture.Root
+Import-Module (Join-Path $projectRoot 'tests/runner/process_tree_supervisor.psm1') -Force
+'@
+    $wrapperFooter = @'
+Invoke-ContainedStep -Name $fixture.Name -Executable $fixture.Executable -Arguments @($fixture.Arguments) -TimeoutMilliseconds $fixture.Timeout
+Write-Output 'FULL_COMPLETION'
+'@
+    [IO.File]::WriteAllText($wrapperPath, $wrapperHeader + [Environment]::NewLine +
+        $functions[0].Extent.Text + [Environment]::NewLine + $wrapperFooter, $utf8NoBom)
+
+    $marker = Join-Path $fixtureRoot 'after-skip.pid'
+    $outerCases = @(
+        @{ Name = 'short-pass'; Entries = @(@{ harness = 'test_cmd_exit_status_probe'; arguments = @('0') }); Exit = 0 },
+        @{ Name = 'short-skip'; Entries = @(@{ harness = 'test_cmd_exit_status_probe'; arguments = @('--emit-skip') }); Exit = 0 },
+        @{ Name = 'aggregate'; Entries = @(
+            @{ harness = 'test_cmd_exit_status_probe'; arguments = @('--emit-bulk') },
+            @{ harness = 'test_cmd_exit_status_probe'; arguments = @('--emit-bulk') },
+            @{ harness = 'test_cmd_exit_status_probe'; arguments = @('--emit-skip') },
+            @{ harness = 'test_cmd_exit_status_probe'; arguments = @('--mark-file', $marker) }
+        ); Exit = 1 },
+        @{ Name = 'nonzero'; Direct = '--emit-oversized-fail'; Exit = 7 },
+        @{ Name = 'timeout'; Direct = '--emit-oversized-sleep'; Exit = 124 }
+    )
+    foreach ($outerCase in $outerCases) {
+        $configPath = Join-Path $fixtureRoot ($outerCase.Name + '-step.json')
+        $reportPath = Join-Path $fixtureRoot ($outerCase.Name + '-report.txt')
+        if ($outerCase.Direct) {
+            $stepExecutable = $ProbePath
+            $stepArguments = @($outerCase.Direct)
+            $stepTimeout = 5000
+        } else {
+            $registryPath = Join-Path $fixtureRoot ($outerCase.Name + '-registry.json')
+            $fixtureRegistry = @{
+                schema_version = 1
+                compiler_contract = @{ output_directory = 'build-artifacts/tests' }
+                runner = $outerCase.Entries
+            }
+            [IO.File]::WriteAllText($registryPath, ($fixtureRegistry | ConvertTo-Json -Depth 8), $utf8NoBom)
+            $relativeRegistry = $registryPath.Substring($projectRoot.Length + 1).Replace('\', '/')
+            $stepExecutable = $powershellForOutput
+            $stepArguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $runnerScript,
+                '-RegistryPath', $relativeRegistry, '-OutputDirectory', $OutputDirectory)
+            $stepTimeout = 15000
+        }
+        $fixture = @{
+            Root = $projectRoot; Name = $outerCase.Name; Executable = $stepExecutable
+            Arguments = $stepArguments; Timeout = $stepTimeout
+        }
+        [IO.File]::WriteAllText($configPath, ($fixture | ConvertTo-Json -Depth 8), $utf8NoBom)
+        $command = '/d /s /c ""{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -FixturePath "{2}" > "{3}" 2>&1"' -f $powershellForOutput, $wrapperPath, $configPath, $reportPath
+        $outer = Invoke-TestCommandProcess -FileName $env:ComSpec -RawArguments $command -WorkingDirectory $projectRoot -TimeoutMilliseconds 25000 -NoWindow
+        if ($outer.TimedOut -or $outer.ExitCode -ne $outerCase.Exit -or -not $outer.CleanupVerified) {
+            throw "Outer containment $($outerCase.Name): exit=$($outer.ExitCode) timeout=$($outer.TimedOut) cleanup=$($outer.CleanupVerified)"
+        }
+        $report = [IO.File]::ReadAllText($reportPath)
+        if ($outerCase.Name -in @('aggregate', 'nonzero', 'timeout')) {
+            if ($report -notmatch 'INCOMPLETE: output capped' -or
+                $report -match '\] PASS; process-tree cleanup verified|FULL_COMPLETION') {
+                throw "Outer containment $($outerCase.Name) reported an incomplete step as PASS."
+            }
+        } elseif ($report -notmatch '\] PASS; process-tree cleanup verified' -or
+            $report -notmatch 'FULL_COMPLETION') {
+            throw "Outer containment $($outerCase.Name) did not report completion."
+        }
+        if ($outerCase.Name -eq 'short-skip' -and $report -notmatch 'skipped_subcases=1') {
+            throw 'Outer containment lost the short named SKIP.'
+        }
+        if ($outerCase.Name -eq 'aggregate' -and -not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw 'The independent entry after the late SKIP did not execute.'
+        }
+        if ($outerCase.Name -eq 'nonzero' -and $report -notmatch 'FAIL: exit code 7') {
+            throw 'Outer containment lost the actual nonzero exit.'
+        }
+        if ($outerCase.Name -eq 'timeout' -and $report -notmatch 'FAIL: timed out') {
+            throw 'Outer containment lost the timeout.'
+        }
+        Write-Output "status_fixture=outer_$($outerCase.Name) exit=$($outer.ExitCode) cleanup=verified PASS"
+    }
+
     $treeMarkers = 1..3 | ForEach-Object { Join-Path $fixtureRoot ("descendant-$_.pid") }
     $treeTimeout = Invoke-TestProcessTree -FileName $ProbePath `
         -ArgumentList (@('--spawn-descendants') + $treeMarkers) -WorkingDirectory $fixtureRoot `

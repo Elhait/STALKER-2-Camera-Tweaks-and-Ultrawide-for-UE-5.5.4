@@ -10,7 +10,7 @@
 - **Dialogue і Camera State.** Candidate Tracker та Authority передають структуровані причини відхилення чи завершення Candidate. Setter і Writer додають до записів факти про scope, source, receiver/output, фази та значення FOV, щоб відрізняти перехід одного scope від чергування проєкцій. При OFF збережено значущі переходи Active і recovery. Внутрішні Candidate та проміжні samples доступні за ON. Проєкція Camera State і запис її детального логу мають окремі обов’язки.
 - **Життєвий цикл ресурсів.** Startup перевіряє публікацію діагностичних ресурсів до доступу callback, зокрема U2 controls до встановлення Dialogue hook. Обробка відмов звільняє лише ресурси відповідного власника. Уточнено межі роботи worker і Overlay за часткової ініціалізації та збереження нативного `LastError`. Presenter коректніше завершує або скасовує pending binding, коли ігровий HWND змінюється під час підключення.
 
-[План незалежності Diagnostics і результати](../research/plans/DIAGNOSTICS_PRODUCTION_INDEPENDENCE_2026-12-03.md) · [Межа diagnostic observation та Authority](../research/reports/DIAGNOSTIC_OBSERVATION_AUTHORITY_BOUNDARY_2026-12-03.md) · [Runtime](../src/plugin/runtime.cpp) · [Authority](../src/plugin/lifecycle_authority_core.hpp)
+[План незалежності Diagnostics і результати](../research/completed/DIAGNOSTICS_PRODUCTION_INDEPENDENCE_2026-12-03.md) · [Межа diagnostic observation та Authority](../research/reports/DIAGNOSTIC_OBSERVATION_AUTHORITY_BOUNDARY_2026-12-03.md) · [Runtime](../src/plugin/runtime.cpp) · [Authority](../src/plugin/lifecycle_authority_core.hpp)
 
 ## Операційний журнал, агрегація та сесії
 
@@ -19,7 +19,7 @@
 - **Компактний payload.** Спільна політика агрегації зберігає кількість повторень, часові межі й необхідні ідентифікатори. Camera State coalescer і Cinematic consumers менше дублюють незмінні значення. Компоненти зберігають власні межі кореляції та публікації. Вимкнення Diagnostics залишає операційні події, помилки, зміни налаштувань і відомості про деградацію.
 - **Cinematic continuation trace.** BEGIN, повні SAMPLE і END формують упорядковані записи з поколінням і діапазонами sequence. Ліміт одного chunk — 8 KiB. Глобальний ліміт sink залишився 16 KiB. Регресія на 512 samples зберігає порядок і повноту даних, які попередній формат намагався передати одним завеликим повідомленням.
 
-[Правило сесії](../src/platform/win32/native_log_file.hpp) · [Асинхронний sink](../src/platform/win32/native_log_sink.hpp) · [Політика агрегації](../src/platform/win32/log_repetition.hpp) · [Перевірки логування](../research/plans/DIAGNOSTICS_PRODUCTION_INDEPENDENCE_2026-12-03.md)
+[Правило сесії](../src/platform/win32/native_log_file.hpp) · [Асинхронний sink](../src/platform/win32/native_log_sink.hpp) · [Політика агрегації](../src/platform/win32/log_repetition.hpp) · [Перевірки логування](../research/completed/DIAGNOSTICS_PRODUCTION_INDEPENDENCE_2026-12-03.md)
 
 ## Overlay: керування, статуси та нативний ввід
 
@@ -28,7 +28,7 @@
 - Наприкінці лівої колонки після Hotkeys додано окремий розділ Diagnostics. Чекбокс «Увімкнено» зберігає наявний `Diagnostics.Enabled` через штатний INI API. Пояснення показується в тултіпі. Фактичний стан та доступність механізмів поточної сесії показано окремо від збереженого вибору. Зміни застосовуються при наступному запуску, а повернення до вихідного налаштування прибирає повідомлення про перезапуск.
 - RuntimeCombine отримав власні локалізовані описи очікування та активної корекції замість повторного використання текстів HorPlus. У списку гарячих клавіш знову є Cinematic FOV (типово F11). Оновлено всі 18 локалей, п’ять вбудованих font subsets і `glyph-contract.json`.
 
-[План Diagnostics в Overlay](../research/plans/DIAGNOSTICS_OVERLAY_CONTROL_2026-12-04.md) · [Renderer](../src/overlay/presenter/renderer_runtime.cpp) · [Проєкція станів](../src/overlay/presentation/feature_presentation.cpp)
+[План Diagnostics в Overlay](../research/completed/DIAGNOSTICS_OVERLAY_CONTROL_2026-12-04.md) · [Renderer](../src/overlay/presenter/renderer_runtime.cpp) · [Проєкція станів](../src/overlay/presentation/feature_presentation.cpp)
 
 ### Життєвий цикл вводу
 
@@ -37,7 +37,7 @@
 - **Цілісність жестів.** Натискання й відпускання в межах актуального binding зберігають одержувача при open/close. Нативний drag продовжує отримувати рух. Змішані Raw Input пакети з кнопками або колесом проходять до гри цілком. Для спеціальних клавіш враховано повтори та пов’язане символьне повідомлення. WndProc повертає значення за контрактом конкретного повідомлення, а опитування модифікаторів обмежено активним перепризначенням.
 - **Курсор.** Фіксується фактичне приховування на потоці HWND. Тимчасова перешкода зберігає зобов’язання повернути контроль. Застарілий binding або нове нативне рішення припиняє його. Після нативного hit-test повторно перевіряються фокус, capture, положення і ціль курсора та актуальність прив’язки.
 
-[Аудит Overlay input/focus](../research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md) · [План виправлення життєвого циклу вводу](../research/plans/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md) · [Production WndProc](../src/overlay/composition/composition_runtime.cpp)
+[Аудит Overlay input/focus](../research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md) · [План виправлення життєвого циклу вводу](../research/completed/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md) · [Production WndProc](../src/overlay/composition/composition_runtime.cpp)
 
 ## Тести, збірка та межі доказів
 
@@ -50,7 +50,7 @@
 | Ігрове приймання Overlay Native Input Lifecycle | Користувач прийняв останню збірку після виправлень. Після завантаження збереження миша керує камерою без додаткового кліку. Поява панелі завдань виникла під час цієї серії правок Overlay і не відтворилася у фінальній збірці. Стартовий клік і сценарій контролера з Nexus цим прийманням не охоплено. |
 | Попереднє ігрове приймання | На попередніх ASI окремо зафіксовано працездатність корекцій за Diagnostics OFF/ON та п’ять запусків без скидання апскейлера, з одним ігровим PID щоразу. Ці спостереження стосуються відповідних збірок і сценаріїв. |
 
-[Реєстр тестів](../tests/test_harnesses.json) · [План вводу і фінальний артефакт](../research/plans/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md) · [Запуск та апскейлер](../research/reports/ASI_GAME_STARTUP_AND_UPSCALER_2026-12-04.md)
+[Реєстр тестів](../tests/test_harnesses.json) · [План вводу і фінальний артефакт](../research/completed/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md) · [Запуск та апскейлер](../research/reports/ASI_GAME_STARTUP_AND_UPSCALER_2026-12-04.md)
 
 ## Документація, історія та ілюстрації
 

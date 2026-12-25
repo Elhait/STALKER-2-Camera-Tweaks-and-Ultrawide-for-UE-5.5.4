@@ -31,10 +31,9 @@ namespace hooks
     inline bool ValidatePostExitBlendPostSetterCall(
         std::uint8_t* call, const ExecutableSpan& span) noexcept
     {
-        constexpr auto& expected = signatures::PostExitBlendSetterReturn;
-        constexpr auto expectedSize = sizeof(expected);
-        if (!span.Contains(call, expectedSize) ||
-            std::memcmp(call, expected, expectedSize) != 0)
+        constexpr auto& prefix = signatures::PostExitBlendSetterReturnPrefix;
+        if (!span.Contains(call, signatures::PostExitBlendSetterReturnSize) ||
+            std::memcmp(call, prefix, sizeof(prefix)) != 0)
             return false;
 
         ZydisDecodedInstruction instruction{};
@@ -67,14 +66,14 @@ namespace hooks
     inline PostExitBlendPostSetterResolution ResolvePostExitBlendPostSetter(
         const ExecutableSpan& span) noexcept
     {
-        constexpr auto& signature = signatures::PostExitBlendSetterReturn;
+        constexpr auto& prefix = signatures::PostExitBlendSetterReturnPrefix;
         PostExitBlendPostSetterResolution result{};
-        constexpr auto signatureSize = sizeof(signature);
+        constexpr auto signatureSize = signatures::PostExitBlendSetterReturnSize;
         if (!span.begin || signatureSize > span.size) return result;
         std::uint8_t* candidate{};
         for (std::size_t offset = 0; offset <= span.size - signatureSize; ++offset) {
             auto* at = span.begin + offset;
-            if (std::memcmp(at, signature, signatureSize) != 0) continue;
+            if (std::memcmp(at, prefix, sizeof(prefix)) != 0) continue;
             ++result.matches;
             candidate = at;
         }

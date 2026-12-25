@@ -1,6 +1,6 @@
 # Adversarial production Overlay crash-safety audit
 
-Date: 2026-09-27. Scope: current production source after the earlier DXGI startup repair, not the v2.0 ZIP. Authority and bounded batches: [plan](../plans/OVERLAY_ADVERSARIAL_CRASH_SAFETY_AUDIT.md).
+Date: 2026-09-27. Scope: current production source after the earlier DXGI startup repair, not the v2.0 ZIP. Authority and bounded batches: [plan](../completed/OVERLAY_ADVERSARIAL_CRASH_SAFETY_AUDIT.md).
 
 ## Evidence boundary
 

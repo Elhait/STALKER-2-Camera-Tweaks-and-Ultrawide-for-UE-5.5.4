@@ -4,7 +4,9 @@ This document describes the mod's current product behavior, architecture and kno
 
 S.T.A.L.K.E.R. 2 Camera Tweaks is a unified camera/FOV mod for *S.T.A.L.K.E.R. 2: Heart of Chornobyl*.
 
-The v4.1 production plugin is `STALKER2CameraTweaks.asi` (embedded version `4.1.0`). Do not load it alongside the superseded `STALKER2UltrawideFix.asi` or `STALKER2GameplayAspectFix.asi`. See the [v4.1 release notes](RELEASE_NOTES.md#stalker-2-camera-tweaks-v41).
+The v4.1.1 production plugin is `STALKER2CameraTweaks.asi`. Do not load it alongside the superseded `STALKER2UltrawideFix.asi` or `STALKER2GameplayAspectFix.asi`. See the [v4.1.1 release notes](RELEASE_NOTES.md#stalker-2-camera-tweaks-v411).
+
+Version 4.1.1 restores Dialogue compatibility after a game update and improves Dialogue policy and lifecycle handling. It also preserves eligible Gameplay correction across unconfirmed Dialogue transitions and when Gameplay and Dialogue settings change independently.
 
 ## Features
 
@@ -50,17 +52,18 @@ Gameplay, Cinematics, Dialogue and Overlay have independent enable settings. Cam
 - File writes run asynchronously. Logging groups repeated records, reports dropped entries and writes long cinematic continuation traces in ordered sections. Optional read-back has bounded storage separate from functional camera state.
 - Camera hook setup checks actual patch spans before enabling hooks, rejects guarded executable pages and checks that the optional Dialogue return hook is outside the primary patch.
 - SafetyHook validates and intercepts authored game-image sites in-process. Its patch transactions track page-protection recovery and trap generations; emitted trampoline/stub code is published RX, and continuations exposed to concurrent execution retain process-lifetime storage when required. These are selected-path safety guarantees, not proof against every OS failure or thread schedule.
-- Domain calculations and transaction helpers are separated where they have useful independent responsibilities. Runtime decomposition B1–B7 is complete with documented `Remain` decisions; further file splitting is not a goal by itself.
+- Camera calculations and transaction helpers are separated from native callback handling.
 - Overlay code is divided among composition, input, localization, presentation and presenter responsibilities. Game callbacks use nonblocking admission/command paths; the Overlay owner performs graphics teardown.
 - `build.cmd` is the production build entry point. Its default CMake tree is under `build-artifacts/cm/candidate`; CMake keeps the ASI there and the script publishes an identical copy to the repository root unless `CAMERA_TWEAKS_OUTPUT_NAME` selects another path. It shows a final status and waits for a keypress before closing while preserving the build result code. `test.cmd` is the canonical sequential test entry point. Build/test outputs are isolated from release contents.
-- The specifically identified SL01/SL02 CRT teardown paths have been hardened, and ordinary game exit was observed. WB01/WB02 retry-generation and continuation-lifetime findings also have targeted offline fixes and regression evidence. This is not a blanket guarantee for crashes, explicit DLL unload, third-party teardown, or graphics-driver completion.
+- Shutdown handling protects callback and hook lifetimes during ordinary game exit. Crashes, explicit DLL unload, third-party teardown and graphics-driver completion have different constraints.
 
 ## Known boundaries
 
 - The Overlay was observed working alongside NVIDIA's on-screen HUD. The G-SYNC Indicator can disappear while the menu is open. That observation alone leaves the VRR state unknown.
 - A startup-area presenting-thread pause has been observed. Available traces show long `UserRequest` waits but do not identify the waited object or cause; it is not established as an Overlay defect.
 - In-game checks confirmed smooth Cinematic, Dialogue and Gameplay transitions and recovery after changing FOV between dialogues on the same receiver. Receiver replacement, the exact earlier Cinematic FOV drop and native target changes during active Dialogue recovery have offline coverage. [Testing and evidence](TESTING_AND_RESEARCH.md#v401-camera-lifecycle-regression-checks)
-- The user confirmed that mouse camera control resumed after loading a save without an extra click on the final Overlay input-fix build. The v4.1 package was verified separately. [v4.1 validation and boundaries](TESTING_AND_RESEARCH.md#v41-validation)
+- Mouse camera control resumed without an extra click after loading a save. [v4.1 validation](TESTING_AND_RESEARCH.md#v41-validation)
+- After Dialogue is disabled and enabled again, its Overlay status has sometimes remained at “Waiting”. The cause is unknown; camera correction continued to work in the reported observation. [Testing details](TESTING_AND_RESEARCH.md#v411-validation).
 - Weapon/viewmodel FOV behavior after some camera transitions follows a separate game-side path. Its reference mechanism is researched, but production repair is deferred because no validated, patch-resilient UE reflection/invocation bridge exists.
 - Subtitle horizontal centering is a vanilla UI issue; no production subtitle hook or heuristic offset is included.
 - Offline glyph/resource checks do not guarantee every runtime glyph, Arabic shaping or right-to-left layout. Compatibility with every graphics wrapper, Frame Generation/VRR combination, or HDR/scRGB presentation is not guaranteed.

@@ -599,6 +599,18 @@ namespace
     void TestCameraStatePublicationSchedulesVisibleRefresh()
     {
         overlay::PresenterWakeGate wake;
+        unsigned dispatches{};
+        const auto dispatch = [&] { ++dispatches; };
+        overlay::DispatchVisibleCameraStateRedraw(false, wake, dispatch);
+        overlay::DispatchVisibleCameraStateRedraw(true, wake, dispatch);
+        overlay::DispatchVisibleCameraStateRedraw(true, wake, dispatch);
+        Require(dispatches == 1 && wake.pending(),
+            "visible publications dispatch exactly one owner wake");
+        wake.BeginHandling();
+        overlay::DispatchVisibleCameraStateRedraw(true, wake, dispatch);
+        Require(dispatches == 2 && wake.pending(),
+            "a later publication dispatches after the owner handles the wake");
+        wake.BeginHandling();
         Require(!overlay::TryScheduleVisibleCameraStateRedraw(false, wake) &&
                 !wake.pending(),
             "camera publications do not wake an idle hidden Overlay");

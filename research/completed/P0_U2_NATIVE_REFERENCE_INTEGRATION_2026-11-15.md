@@ -153,7 +153,7 @@ still needed before claiming P0/U2 runtime behavior is resolved.
 
 The 2026-11-16 runtime capture exposed two separate failures in the tested
 `Cinematic → Dialogue → Cinematic` sequence. The full log and assessment are
-preserved under [`evidence/p0-u2-runtime-2026-11-16/`](../evidence/p0-u2-runtime-2026-11-16/).
+preserved under [`evidence/p0-u2-runtime-2026-11-16/`](../evidence/p0-u2-runtime-2026-11-16).
 
 - In loaded-save Gameplay, native `+0x230` was `130.311°`, `+0x234` remained
   `90°`, and RuntimeCombine output was `153.931°`. Cinematic 1 selected the
@@ -282,7 +282,7 @@ FOV-policy change is made from this evidence. Before another behavioral fix,
 arm the ordinary ASI's existing one-shot FOV capture before Cinematic 1 and
 inspect the bounded Cinematic ENTER / EXIT / Dialogue handoff records. The raw
 log and focused assessment are preserved under
-[`evidence/p0-u2-runtime-2026-11-16/`](../evidence/p0-u2-runtime-2026-11-16/).
+[`evidence/p0-u2-runtime-2026-11-16/`](../evidence/p0-u2-runtime-2026-11-16).
 
 The saturation cause is now addressed in the ordinary diagnostic logger: adjacent `POST_PROCESS` transactions with bit-identical payloads are emitted as one bounded run summary with the complete representative payload, count, and exact first/last event sequence and transaction IDs. Any payload change starts a distinct record; runs flush at least once per second. The existing 16 MiB cap is unchanged. The focused coalescer regression and Release build pass offline; a runtime capture is still needed to confirm the log now retains the entire Cinematic → Dialogue → Cinematic sequence. This diagnostic change does not itself fix or validate Dialogue policy admission.
 

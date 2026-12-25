@@ -104,5 +104,5 @@ This remains a source-to-test inventory rather than proof of exhaustive
 runtime correctness. Live game signature resolution, rendered FOV, and
 physical graphics presentation still need runtime evidence. Future subsystem
 work should follow
-`research/plans/REMAINING_SUBSYSTEM_AUTOMATED_COVERAGE_AUDIT_2026-11-15.md` and
+`research/completed/REMAINING_SUBSYSTEM_AUTOMATED_COVERAGE_AUDIT_2026-11-15.md` and
 add tests only when a concrete uncovered production invariant is established.

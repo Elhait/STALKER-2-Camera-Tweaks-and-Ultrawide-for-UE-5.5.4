@@ -204,6 +204,15 @@ namespace plugin::detail
         bool operator==(const DialogueOperation&) const = default;
     };
 
+    struct DialogueTraceRecord
+    {
+        plugin::lifecycle_authority::DialogueGateTrace gate;
+        std::uint64_t sequence{}, parentSequence{}, writerId{}, occurrence{};
+        float input{NAN}, proposed{NAN}, stored{NAN};
+        bool writer{}, postStore{}, storedValid{}, limit{};
+        bool operator==(const DialogueTraceRecord&) const = default;
+    };
+
     struct CameraOperation
     {
         std::uint64_t eventSequence{}, generation{}, gameplayEpoch{}, cinematicEpoch{}, dialogueEpoch{};
@@ -211,6 +220,7 @@ namespace plugin::detail
         OverlayDialoguePhase dialogue{};
         std::uintptr_t writerScope{}, writerReceiver{}, writerOutput{};
         std::optional<DialogueOperation> dialogueTransition{};
+        std::optional<DialogueTraceRecord> dialogueTrace{};
         config::GameplayMode gameplayMode{};
         config::CinematicAspectPolicy cinematicAspect{};
         config::CinematicFovMode cinematicFov{};
@@ -262,7 +272,14 @@ namespace plugin::detail
         diagnostics::CameraStateWriterLogQueue<64, CameraOperation> cameraOperationLog{};
         std::uint64_t reportedOperationDropsFull{}, reportedOperationDropsContended{};
         std::optional<CameraOperation> lastCameraOperation{};
+        std::array<std::optional<std::uintptr_t>, 8> loggedCameraOutputs{};
+        std::size_t nextLoggedCameraOutput{};
         bool dialogueOperationalRejected{};
+        // Accessed only while CameraCorrectionGate is held.
+        std::optional<DialogueTraceRecord> lastDialogueSetterTrace{}, lastDialogueWriterTrace{};
+        std::uint64_t dialogueSetterTraceCount{}, dialogueWriterTraceCount{}, dialogueTraceSequence{};
+        unsigned dialogueTraceRecords{};
+        bool dialogueTraceLimitReported{};
         bool lastCinematicAspectFailed{};
         std::atomic<std::uint64_t> cameraStateWriterTransactions{};
         std::atomic<std::uint64_t> cameraStateWriterPostStores{};
@@ -549,7 +566,8 @@ namespace
     auto& g_cameraCorrectionGate = g_runtime.cameraCorrectionGate;
     auto& g_cameraLifecycle = g_runtime.cameraLifecycle;
 
-    void PublishAuthorityCameraState(const plugin::CameraWriterGameplayResult* physical = nullptr);
+    void PublishAuthorityCameraState(const plugin::CameraWriterGameplayResult* physical = nullptr,
+        bool notifyOverlay = true);
     thread_local lifecycle::WriterReadback g_writerObservation{};
 #if defined(RUNTIME_HAS_LEGACY_LIFECYCLE_FIXTURES)
     auto& g_postExitProviderHandoff = g_runtime.postExitProviderHandoff;
@@ -953,17 +971,18 @@ namespace
                         static_cast<std::int64_t>(run.first.observationUnixMilliseconds)),
                     " lastUtc=", platform::win32::LogTimeUtc(
                         static_cast<std::int64_t>(run.last.observationUnixMilliseconds)),
-                    " count=", run.count, " new_repeats=", run.count - run.reported, "."));
+                    " count=", run.count, " new_repeats=", run.count - run.reported,
+                    " coverage=", run.interleaved ? "interleaved" : "adjacent",
+                    " summary=cumulative", "."));
             }
         };
         auto publishCoalesced = [&] {
             diagnostics::CameraStateWriterEventRun run{};
-            if (coalescer.Publish(run)) emitRun(run);
+            while (coalescer.Publish(run)) emitRun(run);
         };
         auto flushCoalesced = [&] {
             diagnostics::CameraStateWriterEventRun run{};
-            if (!coalescer.Flush(run)) return;
-            emitRun(run);
+            while (coalescer.Flush(run)) emitRun(run);
         };
         auto drain = [&] {
             diagnostics::CameraStateWriterEvent event{};
@@ -979,18 +998,16 @@ namespace
                     eventKind == diagnostics::CameraStateWriterEventKind::Decision ||
                     eventKind == diagnostics::CameraStateWriterEventKind::PostStore)
                     continue;
-                if (eventKind == diagnostics::CameraStateWriterEventKind::PostProcess ||
-                    eventKind == diagnostics::CameraStateWriterEventKind::PostProcessUnavailable) {
+                if (diagnostics::IsStableCameraStateWriterObservation(event)) {
+                    if (coalescer.StartsNewContext(event)) flushCoalesced();
                     diagnostics::CameraStateWriterEventRun completed{};
                     const auto update = coalescer.Observe(event, completed);
-                    if (update == diagnostics::CameraStateWriterRunUpdate::Coalesced)
+                    if (update == diagnostics::CameraStateWriterRunUpdate::Coalesced) {
                         g_runtime.cameraStateWriterCoalescedTransactions.fetch_add(
                             1, std::memory_order_relaxed);
-                    else if (update == diagnostics::CameraStateWriterRunUpdate::Replaced) {
-                        emitRun(completed);
-                        publishCoalesced();
-                    } else if (update == diagnostics::CameraStateWriterRunUpdate::Started) {
-                        publishCoalesced();
+                    } else {
+                        if (completed.count) emitRun(completed);
+                        if (coalescer.PublishNew(completed)) emitRun(completed);
                     }
                     continue;
                 }
@@ -1368,6 +1385,8 @@ namespace
 #if !defined(RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION)
         g_cameraLifecycle.Shutdown(g_cameraCorrectionGate);
         g_runtime.dialogueOperationalRejected = false;
+        g_runtime.loggedCameraOutputs.fill(std::nullopt);
+        g_runtime.nextLoggedCameraOutput = 0;
         g_runtime.postStoreObservationAvailable = g_runtime.postHelperObservationAvailable = false;
         g_runtime.latestAuthorityGameplayBoundary.reset();
         g_runtime.cameraTransitionBoundary = {};
@@ -5837,6 +5856,45 @@ namespace
         }
     }
 
+    bool SameDialogueTraceGate(const plugin::lifecycle_authority::DialogueGateTrace& a,
+        const plugin::lifecycle_authority::DialogueGateTrace& b) noexcept
+    {
+        return std::string_view(a.reason) == b.reason && a.scope == b.scope &&
+            a.receiver == b.receiver && a.source == b.source && a.ownerSource == b.ownerSource &&
+            a.output == b.output && a.generation == b.generation && a.thread == b.thread &&
+            a.ownerThread == b.ownerThread && a.selectedPolicy == b.selectedPolicy &&
+            a.capturedPolicy == b.capturedPolicy && a.phase == b.phase &&
+            a.suspendedBefore == b.suspendedBefore && a.suspendedAfter == b.suspendedAfter &&
+            a.armed == b.armed && a.route == b.route && a.sameThread == b.sameThread &&
+            a.sameGeneration == b.sameGeneration && a.outputPresent == b.outputPresent &&
+            a.relationValid == b.relationValid && a.identityValid == b.identityValid &&
+            a.provenanceAllowed == b.provenanceAllowed && a.provenance == b.provenance;
+    }
+
+    // Called under the existing camera gate. Keep samples at gate changes and
+    // sparse checkpoints; formatting and file I/O remain on the log worker.
+    bool QueueDialogueTrace(plugin::detail::DialogueTraceRecord& record) noexcept
+    {
+        if (!diagnostics::Enabled()) return false;
+        auto& last = record.writer ? g_runtime.lastDialogueWriterTrace : g_runtime.lastDialogueSetterTrace;
+        auto& count = record.writer ? g_runtime.dialogueWriterTraceCount : g_runtime.dialogueSetterTraceCount;
+        if (!last || !SameDialogueTraceGate(last->gate, record.gate)) {
+            last = record;
+            count = 0;
+        }
+        record.occurrence = ++count;
+        if (count > 3 && count % 120 != 0) return false;
+        plugin::detail::CameraOperation operation;
+        if (g_runtime.dialogueTraceRecords >= 512) {
+            if (g_runtime.dialogueTraceLimitReported) return false;
+            g_runtime.dialogueTraceLimitReported = true;
+            record.limit = true;
+        } else ++g_runtime.dialogueTraceRecords;
+        record.sequence = ++g_runtime.dialogueTraceSequence;
+        operation.dialogueTrace = record;
+        return g_runtime.cameraOperationLog.TryPush(operation) && !record.limit;
+    }
+
     void TraceDialogueBoundary(SafetyHookContext& context)
     {
 #if !defined(RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION)
@@ -5879,9 +5937,20 @@ namespace
             g_cameraLifecycle.ReadOverlayLifecycle(g_cameraCorrectionGate, previous);
         }
 #endif
+        plugin::lifecycle_authority::DialogueGateTrace gateTrace;
         const auto result = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
             {source, component, receiver, GetCurrentThreadId(), context.xmm6.f32[0],
-                start, target, receiverValid, targetReadable}, context.xmm1.f32[0]);
+                start, target, receiverValid, targetReadable}, context.xmm1.f32[0],
+            diagnostics::Enabled() ? &gateTrace : nullptr);
+        if (diagnostics::Enabled() && (!result.decision.accepted ||
+            gateTrace.phase >= static_cast<unsigned>(lifecycle::DialoguePhase::Active) ||
+            gateTrace.suspendedBefore != gateTrace.suspendedAfter)) {
+            plugin::detail::DialogueTraceRecord trace;
+            trace.gate = gateTrace;
+            trace.input = context.xmm6.f32[0]; trace.proposed = context.xmm1.f32[0];
+            QueueDialogueTrace(trace);
+        }
+        if (result.observation.action == plugin::DialogueBoundaryAction::ForeignSetterIgnored) return;
         const bool detailed = diagnostics::Enabled();
         const bool trajectorySample = detailed && targetReadable && std::isfinite(context.xmm6.f32[0]) &&
             std::fabs(context.xmm6.f32[0] - target) > 0.05f;
@@ -6443,6 +6512,7 @@ namespace
         std::uint64_t cinematicSettingsEpoch{};
         std::uint64_t dialogueSettingsEpoch{};
         std::uint64_t invocation{};
+        plugin::detail::DialogueTraceRecord dialogueTrace{};
         DWORD threadId{};
         std::uintptr_t source{};
         std::uintptr_t output{};
@@ -6862,6 +6932,15 @@ namespace
             SafeRead(frame.source + kFlagsOffset, flagsAfter);
         frame.actualAfter = outputAfter;
         frame.actualAfterValid = outputValid;
+        if (frame.dialogueTrace.sequence) {
+            auto trace = frame.dialogueTrace;
+            trace.parentSequence = trace.sequence;
+            trace.sequence = ++g_runtime.dialogueTraceSequence;
+            trace.postStore = true; trace.stored = outputAfter; trace.storedValid = outputValid;
+            plugin::detail::CameraOperation operation;
+            operation.dialogueTrace = trace;
+            g_runtime.cameraOperationLog.TryPush(operation);
+        }
         frame.postProcessModifierValid = frame.source <=
                 (std::numeric_limits<std::uintptr_t>::max)() - 0x25c &&
             SafeRead(frame.source + 0x25c, frame.postProcessModifier);
@@ -7204,7 +7283,36 @@ namespace
         if (changed) NotifyOverlayCameraStatePublished();
     }
 
-    void PublishAuthorityCameraState(const plugin::CameraWriterGameplayResult* physical)
+    void QueueCameraStateOperation(const plugin::detail::CameraOperation& operation, bool detailed)
+    {
+        auto& last = g_runtime.lastCameraOperation;
+        auto& outputs = g_runtime.loggedCameraOutputs;
+        auto& nextOutput = g_runtime.nextLoggedCameraOutput;
+        auto comparable = operation;
+        if (detailed && last) comparable.writerOutput = last->writerOutput;
+        const bool sameState = last && comparable == *last;
+
+        if (!detailed) {
+            outputs.fill(std::nullopt);
+            nextOutput = 0;
+            if (sameState) return;
+        } else if (sameState && (last->writerOutput == operation.writerOutput ||
+            std::find(outputs.begin(), outputs.end(), operation.writerOutput) != outputs.end())) {
+            return;
+        }
+
+        if (!g_runtime.cameraOperationLog.TryPush(operation)) return;
+        last = operation;
+        if (!detailed) return;
+        if (!sameState) {
+            outputs.fill(std::nullopt);
+            nextOutput = 0;
+        }
+        outputs[nextOutput] = operation.writerOutput;
+        nextOutput = (nextOutput + 1) % outputs.size();
+    }
+
+    void PublishAuthorityCameraState(const plugin::CameraWriterGameplayResult* physical, bool notifyOverlay)
     {
         plugin::OverlaySemanticSnapshot lifecycleFacts;
         if (!g_cameraLifecycle.ReadOverlayLifecycle(g_cameraCorrectionGate, lifecycleFacts)) return;
@@ -7216,7 +7324,8 @@ namespace
         operation.cinematicEpoch = state.cinematicEpoch;
         operation.dialogueEpoch = state.dialogueEpoch;
         operation.coordinator = state.coordinator;
-        if (diagnostics::Enabled()) {
+        const bool detailed = diagnostics::Enabled();
+        if (detailed) {
             operation.dialogue = lifecycleFacts.dialoguePhase.value;
             operation.writerScope = state.writerScope;
             operation.writerReceiver = state.writerReceiver;
@@ -7234,9 +7343,7 @@ namespace
         operation.aspectWriteFailed = physical && physical->nativeAspectWriteAttempted
             ? !physical->nativeAspectWriteSucceeded
             : g_runtime.lastCameraOperation && g_runtime.lastCameraOperation->aspectWriteFailed;
-        if (g_runtime.lastCameraOperation != operation &&
-            g_runtime.cameraOperationLog.TryPush(operation))
-            g_runtime.lastCameraOperation = operation;
+        QueueCameraStateOperation(operation, detailed);
         camera::CameraStateInput input;
         input.evidence = lifecycleFacts.cameraState.evidence;
         input.presentation = {
@@ -7331,7 +7438,7 @@ namespace
             g_cameraStateSnapshot = snapshot;
             g_cameraStateSnapshotValid = true;
         }
-        if (changed)
+        if (changed && notifyOverlay)
             g_cameraCorrectionGate.DeferUntilReleased([] { NotifyOverlayCameraStatePublished(); });
     }
 
@@ -7779,10 +7886,22 @@ namespace
                 g_pendingCameraWriterPostStoreTrace = {};
             }
         }
+        plugin::lifecycle_authority::DialogueGateTrace gateTrace;
         const auto committed = g_cameraLifecycle.WriterBoundary(g_cameraCorrectionGate).ProcessNative(
             input, context.xmm0.f32[0], engine,
             diagnosticsOn && g_pendingCameraWriterPostStoreTrace.valid &&
-                g_runtime.postStoreObservationAvailable);
+                g_runtime.postStoreObservationAvailable, diagnosticsOn ? &gateTrace : nullptr);
+        if (diagnosticsOn && gateTrace.scopePresent &&
+            (gateTrace.phase >= static_cast<unsigned>(lifecycle::DialoguePhase::Active) ||
+             gateTrace.suspendedAfter)) {
+            plugin::detail::DialogueTraceRecord gateRecord;
+            gateRecord.gate = gateTrace; gateRecord.writer = true;
+            gateRecord.writerId = committed.writerInvocationId;
+            gateRecord.input = input.incomingFov; gateRecord.proposed = context.xmm0.f32[0];
+            if (QueueDialogueTrace(gateRecord) && g_pendingCameraWriterPostStoreTrace.valid &&
+                g_runtime.postStoreObservationAvailable)
+                g_pendingCameraWriterPostStoreTrace.dialogueTrace = gateRecord;
+        }
         if (diagnosticsOn) {
             const auto state = g_cameraLifecycle.ReadLifecycle(g_cameraCorrectionGate);
             auto& frame = g_pendingCameraWriterPostStoreTrace;
@@ -9508,7 +9627,7 @@ namespace
     }
 #endif
 
-    plugin::RuntimeMutationResult ApplyRuntimeSetting(
+    plugin::RuntimeMutationResult ApplyRuntimeSettingCore(
         const plugin::RuntimeSettingMutation& mutation, void*)
     {
         auto admission = g_nativeCallbackAdmission.TryEnter();
@@ -9520,7 +9639,7 @@ namespace
             mutation, g_gameplayRecoveryObservationAvailable.load(std::memory_order_acquire),
             g_dialogueNonNativeCapabilityAvailable.load(std::memory_order_acquire));
         if (cameraMutation.handled) {
-            if (cameraMutation.mutation.changed) PublishAuthorityCameraState();
+            if (cameraMutation.mutation.changed) PublishAuthorityCameraState(nullptr, false);
             if (!cameraMutation.mutation.accepted) {
                 plugin::detail::CameraOperation operation;
                 operation.rejectedSetting = mutation.kind;
@@ -9644,6 +9763,16 @@ namespace
         }
         }
         return {};
+    }
+
+    plugin::RuntimeMutationResult ApplyRuntimeSetting(
+        const plugin::RuntimeSettingMutation& mutation, void* context)
+    {
+        const auto result = ApplyRuntimeSettingCore(mutation, context);
+        // The settings projection can change without a camera evidence change.
+        // Notify after the core has released the camera gate.
+        if (result.accepted && result.changed) NotifyOverlayCameraStatePublished();
+        return result;
     }
 
     bool ReadRuntimeSettings(plugin::RuntimeSettingsSnapshot& snapshot, void*)
@@ -9940,6 +10069,33 @@ namespace
         }
         plugin::detail::CameraOperation operation;
         for (unsigned i = 0; i < 16 && g_runtime.cameraOperationLog.TryPop(operation); ++i) {
+            if (operation.dialogueTrace) {
+                const auto& t = *operation.dialogueTrace;
+                const auto& g = t.gate;
+                if (t.limit) {
+                    Log("DIALOGUE_GATE_TRACE limit=512 sequence=", t.sequence, ".");
+                    continue;
+                }
+                Log("DIALOGUE_GATE_TRACE seq=", t.sequence, " parent=", t.parentSequence,
+                    " stage=", t.postStore ? "post-store" : t.writer ? "writer" : "setter",
+                    " reason=", g.reason, " writer_id=", t.writerId, " occurrence=", t.occurrence,
+                    " scope=0x", std::hex, g.scope, " receiver=0x", g.receiver,
+                    " source=0x", g.source, " owner_source=0x", g.ownerSource,
+                    " output=0x", g.output, std::dec, " thread=", g.thread, " owner_thread=", g.ownerThread,
+                    " generation=", g.generation, " phase=", g.phase,
+                    " selected=", DialogueZoomPolicyName(static_cast<config::DialogueZoomPolicy>(g.selectedPolicy)),
+                    " captured=", DialogueZoomPolicyName(static_cast<config::DialogueZoomPolicy>(g.capturedPolicy)),
+                    " suspended=", g.suspendedBefore, "->", g.suspendedAfter,
+                    " armed=", g.armed, " route=", g.route, " continuation=", g.continuation,
+                    " receiver_match=", g.sameReceiver, " thread_match=", g.sameThread,
+                    " generation_match=", g.sameGeneration, " output_present=", g.outputPresent,
+                    " relation_valid=", g.relationValid, " identity_valid=", g.identityValid,
+                    " provenance=", g.provenance, " provenance_allowed=", g.provenanceAllowed,
+                    " baseline=", g.baseline, " native_target=", g.nativeTarget, " exit_start=", g.exitStart,
+                    " input=", t.input, " proposed=", t.proposed,
+                    " stored_valid=", t.storedValid, " stored=", t.stored, ".");
+                continue;
+            }
             if (operation.dialogueTransition) {
                 const auto& event = *operation.dialogueTransition;
                 if (!diagnostics::Enabled()) {

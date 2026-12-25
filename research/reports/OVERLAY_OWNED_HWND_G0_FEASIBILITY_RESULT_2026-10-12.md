@@ -5,7 +5,7 @@ Renderer integration and G1–G5 remain unapproved. This is not an ASI or game t
 
 ## Subject and execution
 
-[Approved bounded plan](../plans/OVERLAY_OWNED_HWND_G0_FEASIBILITY_2026-10-12.md)
+[Approved bounded plan](../completed/OVERLAY_OWNED_HWND_G0_FEASIBILITY_2026-10-12.md)
 and [design](OVERLAY_OWNED_HWND_BOUNDED_DESIGN_REVIEW_2026-10-12.md).
 Fixture: `research/prototypes/overlay_owned_hwnd/g0_feasibility.cpp`.
 Runner: `research/tools/run_overlay_owned_hwnd_g0.ps1`.

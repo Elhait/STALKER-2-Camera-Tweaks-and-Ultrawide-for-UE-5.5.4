@@ -14,6 +14,7 @@
 #include <barrier>
 #include <cstdlib>
 #include <limits>
+#include <iomanip>
 #include <new>
 #include "../../external/safetyhook/safetyhook.hpp"
 namespace overlay {
@@ -112,7 +113,6 @@ namespace {
 #define RUNTIME_ADAPTER_INITIALIZATION_FAILURE_CLEANUP() RuntimeAdapterFixtureInitializationFailureCleanup()
 #define NotifyOverlayCameraCoreFailed RuntimeAdapterOverlayCoreFailed
 #define WriteAspectOnly RuntimeAdapterFixtureWriteAspectOnly
-#define POST_EXIT_BLEND_OBSERVATION
 #define DIALOGUE_BOUNDARY_PROVENANCE_DIAGNOSTIC
 #ifndef RUNTIME_AUTHORITY_CUTOVER_FIXTURE
 #define RUNTIME_LEGACY_LIFECYCLE_CHARACTERIZATION
@@ -602,6 +602,8 @@ namespace {
         device.Reset();
     }
     void Near(float a, float b, const char* message) {
+        if (!std::isfinite(a) || std::fabs(a - b) >= 0.0002f)
+            std::cerr << message << " actual=" << a << " expected=" << b << std::endl;
         Check(std::isfinite(a) && std::fabs(a - b) < 0.0002f, message);
     }
     struct Memory {
@@ -2499,13 +2501,52 @@ namespace {
         Check(g_workers.StopAndJoin(), "release diagnostic worker stop event");
     }
 
-    int CheckDialoguePolicy(bool enabled, config::DialogueZoomPolicy policy)
+    // Independent optical reference. Values are calculated from the product
+    // contract, not the production Dialogue or Gameplay FOV helpers.
+    float ExpectedDialogueWriter(float sample, float baseline, config::DialogueZoomPolicy policy,
+        bool enabled, float viewport, float exitStart = NAN, float exitEndpoint = NAN)
+    {
+        constexpr double radians = 3.14159265358979323846 / 180.0;
+        const auto projection = [](double fov) { return std::tan(fov * radians / 2.0); };
+        double target = 70.0;
+        if (enabled) {
+            const double zoom = projection(90.0) / projection(70.0);
+            if (policy == config::DialogueZoomPolicy::Adaptive)
+                target = 2.0 * std::atan(projection(baseline) / zoom) / radians;
+            else if (policy == config::DialogueZoomPolicy::Reduced)
+                target = 2.0 * std::atan(projection(baseline) / std::sqrt(zoom)) / radians;
+            else if (policy == config::DialogueZoomPolicy::Disabled) target = baseline;
+        }
+        double mapped{};
+        // Outside the native entry interval only Gameplay may transform the sample.
+        // The product contract permits a 0.25 degree boundary tolerance.
+        const bool inEntryInterval = sample >= (baseline < 70.0f ? static_cast<double>(baseline) : 70.0) - 0.25 &&
+            sample <= (baseline > 70.0f ? static_cast<double>(baseline) : 70.0) + 0.25;
+        if (!enabled || policy == config::DialogueZoomPolicy::Native ||
+            (!std::isfinite(exitStart) && !inEntryInterval)) {
+            mapped = projection(sample);
+        } else if (std::isfinite(exitStart)) {
+            const double endpoint = std::isfinite(exitEndpoint) ? exitEndpoint : baseline;
+            const double progress = std::clamp((projection(sample) - projection(exitStart)) /
+                (projection(endpoint) - projection(exitStart)), 0.0, 1.0);
+            mapped = projection(target) + progress * (projection(endpoint) - projection(target));
+        } else if (policy == config::DialogueZoomPolicy::Disabled) {
+            mapped = projection(baseline);
+        } else {
+            const double span = projection(70.0) - projection(baseline);
+            const double progress = std::clamp((projection(sample) - projection(baseline)) / span, 0.0, 1.0);
+            mapped = projection(baseline) + progress * (projection(target) - projection(baseline));
+        }
+        return static_cast<float>(2.0 * std::atan(mapped * viewport / (16.0 / 9.0)) / radians);
+    }
+
+    int CheckDialoguePolicy(bool enabled, config::DialogueZoomPolicy policy, float baseline = 110.0f)
     {
         diagnostics::SetEnabled(diagnosticMode);
         Memory receiver, output, component, vtable, code;
         receiver.Put(kAspectOffset, 32.0f / 9.0f);
         receiver.Put(kFlagsOffset, std::uint8_t{4});
-        receiver.Put(kCameraWorldFovOffset, 110.0f);
+        receiver.Put(kCameraWorldFovOffset, baseline);
         receiver.Put(0, vtable.Address());
         // Win64 wrapper for the production setter CALL and following UCOMISS.
         // The simulated engine setter writes the received argument to its
@@ -2541,7 +2582,7 @@ namespace {
         Check(returnSite && returnSite.hook == code.bytes + returnOffset,
             "production resolver must validate the Dialogue return instruction pair");
         component.Put(0x54, 70.0f);
-        component.Put(0x58, 110.0f);
+        component.Put(0x58, baseline);
         fixtureViewport = 32.0f / 9.0f;
         g_logger = std::make_shared<spdlog::logger>("operation-fixture", std::make_shared<ObservingSink>());
         Check(g_nativeCallbackAdmission.Open(), "Dialogue fixture admission");
@@ -2568,7 +2609,7 @@ namespace {
         Check(primary && primary->original_bytes().size() == 6 && bool(primary->enable()),
             "install actual Dialogue setter CALL trampoline");
         safetyhook::MidHook post;
-        {
+        if (diagnosticMode) {
             auto observer = safetyhook::MidHook::create(returnSite.hook,
                 SafeMidHookEntry<&TracePostExitBlendSetterReturn>, safetyhook::MidHook::StartDisabled);
             Check(observer && bool(observer->enable()), "install Diagnostics ON setter return trampoline");
@@ -2584,55 +2625,178 @@ namespace {
         Check(ReadRuntimeSettings(settings, nullptr) && settings.dialogueZoomPolicy == policy &&
             settings.dialogueEnabled == enabled, "setting must be committed before the new Dialogue");
 
-        auto initialWriter = Context(receiver, output, 110.0f);
+        const auto nativeStore = [&](Memory& source, Memory& destination, float sample) {
+            auto context = Context(source, destination, sample);
+            Writer(context);
+            // The native MOVSS writes to RBX+30h, independently of the
+            // receiver's camera field and the setter's native trajectory.
+            destination.Put(0x30, context.xmm0.f32[0]);
+            ObserveCameraWriterPostStore(context);
+            ObserveCameraWriterPostProcess(context);
+            return destination.Get<float>(0x30);
+        };
+        auto initialWriter = Context(receiver, output, baseline);
         Writer(initialWriter);
         float endpoint{};
         using NativeDialogue = unsigned (*)(void*, void*, float);
         const auto call = reinterpret_cast<NativeDialogue>(code.bytes);
-        call(receiver.bytes, component.bytes + 0x28, 110.0f);
-        component.Put(0x54, 75.0f);
-        call(receiver.bytes, component.bytes + 0x28, 110.0f);
-        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Inactive,
-            "setter with a changed native target must cancel the same scope's Candidate");
-
-        component.Put(0x54, 110.0f);
-        call(receiver.bytes, component.bytes + 0x28, 110.0f);
-        auto stationaryWriter = Context(receiver, output, 110.0f);
-        Writer(stationaryWriter);
-        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Inactive,
-            "current stationary Gameplay Writer must retire the Candidate");
-
-        DrainCameraOperationLog();
-        const auto logged = [](const char* reason) {
-            return std::any_of(observedLogs.begin(), observedLogs.end(), [=](const auto& line) {
-                return line.find("DIALOGUE_LIFECYCLE") != std::string::npos &&
-                    line.find(reason) != std::string::npos &&
-                    line.find("phase=1->0") != std::string::npos;
-            });
+        using Phase = plugin::OverlayDialoguePhase;
+        const auto checkPhase = [](Phase expected, const char* message) {
+            const auto facts = ReadFacts();
+            Check(facts.dialoguePhase.valid && facts.dialoguePhase.value == expected, message);
+            if (expected == Phase::Candidate)
+                Check(!facts.activeDialogueZoomPolicy.valid, "candidate must not capture an active policy");
         };
-        Check(logged("event=setter reason=native-target-changed") == diagnosticMode,
-            "candidate target details must be limited to Diagnostics ON");
-        Check(logged("event=writer reason=stationary-gameplay-writer") == diagnosticMode,
-            "stationary candidate retirement must be limited to Diagnostics ON");
+        const auto setterSample = [&](float sample, float target) {
+            component.Put(0x54, target);
+            Check(call(receiver.bytes, component.bytes + 0x28, sample) == unsigned(sample == target),
+                "setter continuation must preserve the native comparison");
+            Near(receiver.Get<float>(kCameraWorldFovOffset), sample,
+                "unconfirmed setter must store the native argument");
+        };
+        const auto field = [](const std::string& line, const char* key) -> const char* {
+            const auto pos = line.find(key);
+            Check(pos != std::string::npos, "missing lifecycle field");
+            return line.c_str() + pos + std::strlen(key);
+        };
+        std::uint64_t lastLifecycleSequence = 0;
+        const auto checkSetterRecord = [&](const char* reason, const char* phase,
+            float sample, float target, float expectedBaseline, float previousTarget) {
+            DrainCameraOperationLog();
+            const auto count = std::count_if(observedLogs.begin(), observedLogs.end(),
+                [](const auto& line) { return line.starts_with("DIALOGUE_LIFECYCLE"); });
+            Check(count == (diagnosticMode ? 1 : 0), "setter event must have one detailed record only when enabled");
+            if (diagnosticMode) {
+                const auto& line = *std::find_if(observedLogs.begin(), observedLogs.end(),
+                    [](const auto& entry) { return entry.starts_with("DIALOGUE_LIFECYCLE"); });
+                Check(line.find("event=setter") != std::string::npos &&
+                    line.find(reason) != std::string::npos && line.find(phase) != std::string::npos,
+                    "setter record must describe this transition");
+                const auto sequence = std::strtoull(field(line, "seq="), nullptr, 10);
+                Check(sequence > lastLifecycleSequence && std::strtoull(field(line, "rev="), nullptr, 10) != 0,
+                    "setter record must have a fresh sequence and revision");
+                lastLifecycleSequence = sequence;
+                Check(std::strtoull(field(line, "receiver="), nullptr, 0) == receiver.Address() &&
+                    std::strtoull(field(line, "source="), nullptr, 0) == component.Address() + 0x28,
+                    "setter record must identify the current receiver and source");
+                Check(std::strtof(field(line, "input="), nullptr) == sample &&
+                    std::strtof(field(line, "argument="), nullptr) == sample &&
+                    std::strtof(field(line, "native_target="), nullptr) == target &&
+                    std::strtof(field(line, "baseline="), nullptr) == expectedBaseline &&
+                    (std::isnan(previousTarget) ? std::isnan(std::strtof(field(line, "previous_target="), nullptr)) :
+                     std::strtof(field(line, "previous_target="), nullptr) == previousTarget),
+                    "setter record must identify the current sample, target and candidate baseline");
+            }
+            observedLogs.clear();
+        };
+        DrainCameraOperationLog();
+        observedLogs.clear();
+        setterSample(baseline, 70.0f);
+        checkPhase(Phase::Candidate, "initial setter must capture a candidate");
+        checkSetterRecord("reason=candidate-captured", "phase=0->1", baseline, 70.0f, baseline, NAN);
+        const float replacementStart = baseline - 1.0f;
+        setterSample(replacementStart, 75.0f);
+        checkPhase(Phase::Candidate, "changed target must recapture without activating Dialogue");
+        // The old Inactive assertion must reject this actual state.
+        Check(ReadFacts().dialoguePhase.value != Phase::Inactive, "old inactive expectation must fail");
+        checkSetterRecord("reason=setter-sample", "phase=1->1", replacementStart, 75.0f, replacementStart, 70.0f);
+        setterSample(replacementStart, replacementStart);
+        checkPhase(Phase::Inactive, "target at the new baseline must cancel the candidate");
+        checkSetterRecord("reason=native-target-changed", "phase=1->0",
+            replacementStart, replacementStart, replacementStart, 75.0f);
+
+        // A stationary candidate has its native target at the Gameplay reference.
+        setterSample(baseline, baseline);
+        checkPhase(Phase::Candidate, "stationary Writer requires a fresh valid candidate");
+        checkSetterRecord("reason=candidate-captured", "phase=0->1", baseline, baseline, baseline, NAN);
+        auto stationaryWriter = Context(receiver, output, baseline);
+        Writer(stationaryWriter);
+        checkPhase(Phase::Inactive, "current stationary Gameplay Writer must retire the candidate");
+        DrainCameraOperationLog();
+        const auto writerRecords = std::count_if(observedLogs.begin(), observedLogs.end(),
+            [](const auto& line) { return line.starts_with("DIALOGUE_LIFECYCLE"); });
+        Check(writerRecords == (diagnosticMode ? 1 : 0), "stationary Writer detail follows Diagnostics");
+        if (diagnosticMode) {
+            const auto& line = *std::find_if(observedLogs.begin(), observedLogs.end(),
+                [](const auto& entry) { return entry.starts_with("DIALOGUE_LIFECYCLE"); });
+            Check(line.find("event=writer reason=stationary-gameplay-writer") != std::string::npos &&
+                line.find("phase=1->0") != std::string::npos &&
+                std::strtoull(field(line, "receiver="), nullptr, 0) == receiver.Address() &&
+                std::strtoull(field(line, "output="), nullptr, 0) == output.Address() &&
+                std::strtoull(field(line, "writer_id="), nullptr, 10) != 0 &&
+                std::strtoull(field(line, "seq="), nullptr, 10) > lastLifecycleSequence,
+                "stationary record must correlate to this Writer and candidate");
+        }
         observedLogs.clear();
         component.Put(0x54, 70.0f);
-        for (const float sample : {110.0f, 108.0f, 100.0f, 85.0f, 70.0f}) {
+        unsigned entryIndex = 0;
+        for (const float sample : {baseline, baseline - 2.0f, baseline - 5.0f,
+                (baseline + 70.0f) * 0.5f, 70.0f}) {
             Check(call(receiver.bytes, component.bytes + 0x28, sample) == unsigned(sample == 70.0f),
                 "relocated continuation must preserve the native FOV comparison");
-            endpoint = receiver.Get<float>(kCameraWorldFovOffset);
-            auto interleavedWriter = Context(receiver, output, endpoint);
-            Writer(interleavedWriter);
+            Near(receiver.Get<float>(kCameraWorldFovOffset), sample,
+                "ordinary setter must preserve the independent native trajectory");
+            endpoint = nativeStore(receiver, output, sample);
+            const auto phase = ReadFacts().dialoguePhase;
+            const bool active = entryIndex++ != 0;
+            checkPhase(active ? Phase::Active : Phase::Candidate, "entry must promote on the first descending sample");
+            if (active && enabled) {
+                const auto captured = ReadFacts().activeDialogueZoomPolicy;
+                Check(captured.valid && captured.value == policy, "entry must capture the selected policy");
+            }
+            const float expected = ExpectedDialogueWriter(sample, baseline, policy, enabled && active, fixtureViewport);
+            Near(endpoint, expected, "final native store must reflect the active Dialogue policy exactly once");
+            const auto published = ReadFacts();
+            if (active) {
+                const auto& planned = published.cameraState.evidence.currentOutputFov;
+                Check(planned.valid, "Camera State must publish the final Writer proposal");
+                Near(planned.value, expected, "published Writer proposal must match the final native store");
+            }
         }
-        const float expected = !enabled ? 70.0f :
-            policy == config::DialogueZoomPolicy::Adaptive ? 90.0f :
-            policy == config::DialogueZoomPolicy::Reduced ? 100.15589f : 110.0f;
-        Near(endpoint, expected, "ordinary Dialogue setter must prepare the independent policy endpoint");
+        const float expectedEndpoint = ExpectedDialogueWriter(70.0f, baseline, policy, enabled, fixtureViewport);
+        Near(endpoint, expectedEndpoint, "ordinary Dialogue final endpoint");
+        const float wideViewport = fixtureViewport;
+        fixtureViewport = 16.0f / 9.0f;
+        receiver.Put(kAspectOffset, fixtureViewport);
+        Near(nativeStore(receiver, output, 70.0f),
+            ExpectedDialogueWriter(70.0f, baseline, policy, enabled, fixtureViewport),
+            "native-aspect final store must apply Dialogue without HorPlus");
+        fixtureViewport = wideViewport;
+        receiver.Put(kAspectOffset, fixtureViewport);
         const auto facts = ReadFacts();
         Check(facts.dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
             "ordinary Dialogue must commit Active");
         if (enabled)
             Check(facts.activeDialogueZoomPolicy.valid && facts.activeDialogueZoomPolicy.value == policy,
                 "committed Dialogue must report the selected policy");
+#ifdef RUNTIME_AUTHORITY_CUTOVER_FIXTURE
+        Check(g_runtimeSettings.Publish({&ApplyRuntimeSetting, nullptr,
+            &ReadRuntimeSettings, nullptr, &ReadOverlaySemanticSnapshot, nullptr,
+            [](const plugin::RuntimeSettingMutation&, void*) { return true; }, nullptr}),
+            "publish shared settings path");
+        const auto nextPolicy = policy == config::DialogueZoomPolicy::Adaptive
+            ? config::DialogueZoomPolicy::Disabled : config::DialogueZoomPolicy::Adaptive;
+        const auto beforeSettingWake = wakes;
+        const auto overlayChange = g_runtimeSettings.ApplyAndPersist(
+            plugin::RuntimeSettingMutation::Dialogue(nextPolicy));
+        plugin::RuntimeSettingsSnapshot selectedSettings{};
+        plugin::OverlaySemanticSnapshot active{};
+        Check(overlayChange.mutation.changed && overlayChange.persisted &&
+            wakes == beforeSettingWake + 1 && !wakeHeldGate &&
+            g_runtimeSettings.Snapshot(selectedSettings) && selectedSettings.dialogueZoomPolicy == nextPolicy &&
+            g_runtimeSettings.SemanticSnapshot(active) &&
+            (!enabled || (active.activeDialogueZoomPolicy.valid &&
+                active.activeDialogueZoomPolicy.value == policy)),
+            "Overlay selection wakes once after the gate and preserves active policy");
+        const auto hotkeyChange = g_runtimeSettings.ApplyAndPersist(
+            plugin::RuntimeSettingMutation::Dialogue(policy));
+        const auto unchanged = g_runtimeSettings.ApplyAndPersist(
+            plugin::RuntimeSettingMutation::Dialogue(policy));
+        Check(hotkeyChange.mutation.changed && !unchanged.mutation.changed &&
+            wakes == beforeSettingWake + 2 && !wakeHeldGate &&
+            g_runtimeSettings.Snapshot(selectedSettings) && selectedSettings.dialogueZoomPolicy == policy,
+            "hotkey settings path wakes once and ignores unchanged selection");
+#endif
         for (unsigned i = 0; i < 100; ++i) {
             auto guard = g_cameraCorrectionGate.Acquire();
             PublishAuthorityCameraState();
@@ -2670,11 +2834,478 @@ namespace {
         Check(std::any_of(observedLogs.begin(), observedLogs.end(), [](const auto& line) {
             return line.find("CAMERA_OPERATION_LOG_DROPPED full=") != std::string::npos;
         }), "the operational log must report lost records regardless of Diagnostics");
-        std::cout << "dialogue endpoint=" << endpoint << " phase=active policy="
+        if (enabled && policy == config::DialogueZoomPolicy::Adaptive && baseline == 110.0f) {
+            const auto verifyWriter = [&](float sample, config::DialogueZoomPolicy captured,
+                    bool correcting, float exitStart = NAN) {
+                const auto actual = nativeStore(receiver, output, sample);
+                const auto expected = ExpectedDialogueWriter(sample, baseline, captured, correcting,
+                    fixtureViewport, exitStart);
+                Near(actual, expected, "sequential Dialogue final native store");
+            };
+            const auto verifyPolicy = [&](config::DialogueZoomPolicy captured) {
+                const auto facts = ReadFacts();
+                Check(facts.activeDialogueZoomPolicy.valid && facts.activeDialogueZoomPolicy.value == captured,
+                    "active Dialogue must retain its captured policy");
+            };
+            // This fixture has an independently initialized receiver, output, valid flags,
+            // 32:9 viewport and enabled Gameplay HorPlus. Candidate alone cannot own
+            // Dialogue correction or suppress the independent Gameplay correction.
+            Near(receiver.Get<float>(kAspectOffset), fixtureViewport, "candidate native aspect guard");
+            Check((receiver.Get<std::uint8_t>(kFlagsOffset) & 4) != 0 &&
+                receiver.Address() != output.Address(), "candidate native receiver and flags guards");
+            plugin::RuntimeSettingsSnapshot gameplaySettings{};
+            Check(ReadRuntimeSettings(gameplaySettings, nullptr) &&
+                gameplaySettings.gameplayMode == config::GameplayMode::HorPlus &&
+                gameplaySettings.gameplayEnabled, "candidate independent Gameplay guards");
+            auto activePolicy = policy;
+            for (auto next : {config::DialogueZoomPolicy::Reduced, config::DialogueZoomPolicy::Disabled,
+                              config::DialogueZoomPolicy::Adaptive}) {
+                Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::Dialogue(next), nullptr).accepted,
+                    "select next Dialogue policy");
+                verifyPolicy(activePolicy);
+                component.Put(0x54, baseline);
+                const float exitStart = 70.0f + (baseline - 70.0f) * 0.16f;
+                const float exitMiddle = (baseline + exitStart) * 0.5f;
+                for (unsigned step = 0; step < 3; ++step) {
+                    const float sample = step == 0 ? exitStart : step == 1 ? exitMiddle : baseline;
+                    Check(call(receiver.bytes, component.bytes + 0x28, sample) == unsigned(sample == baseline),
+                        "exit setter preserves native comparison");
+                    Near(receiver.Get<float>(kCameraWorldFovOffset), sample, "exit setter preserves native argument");
+                    if (step == 0) {
+                        checkPhase(Phase::Active, "first exit sample must remain Active");
+                        verifyPolicy(activePolicy);
+                        verifyWriter(sample, activePolicy, true);
+                    } else if (step == 1) {
+                        checkPhase(Phase::Exiting, "second rising sample must confirm exit");
+                        verifyPolicy(activePolicy);
+                        verifyWriter(sample, activePolicy, true, exitStart);
+                    } else {
+                        verifyWriter(sample, activePolicy, false);
+                        checkPhase(Phase::Inactive, "native return must retire the old Dialogue lifecycle");
+                        Check(!ReadFacts().activeDialogueZoomPolicy.valid, "retired policy must be invalid");
+                    }
+                }
+                component.Put(0x54, 70.0f);
+                unsigned nextStep = 0;
+                for (float sample : {baseline, baseline - 2.0f, baseline - 5.0f,
+                        (baseline + 70.0f) * 0.5f, 70.0f}) {
+                    Check(call(receiver.bytes, component.bytes + 0x28, sample) == unsigned(sample == 70.0f),
+                        "next entry preserves native comparison");
+                    Near(receiver.Get<float>(kCameraWorldFovOffset), sample, "next entry preserves native argument");
+                    checkPhase(nextStep == 0 ? Phase::Candidate : Phase::Active,
+                        "next entry must activate on first descending sample");
+                    if (nextStep != 0) verifyPolicy(next);
+                    verifyWriter(sample, next, nextStep != 0);
+                    ++nextStep;
+                }
+                verifyPolicy(next);
+                activePolicy = next;
+            }
+        }
+        // Output buffers may change while the camera receiver stays the same.
+        // A different receiver must never inherit the Dialogue policy.
+        Memory alternateOutput, foreignReceiver;
+        foreignReceiver.Put(kAspectOffset, fixtureViewport);
+        foreignReceiver.Put(kFlagsOffset, std::uint8_t{4});
+        foreignReceiver.Put(kCameraWorldFovOffset, 70.0f);
+        Near(nativeStore(foreignReceiver, output, 70.0f),
+            ExpectedDialogueWriter(70.0f, baseline, policy, false, fixtureViewport),
+            "foreign camera receiver must not inherit Dialogue correction");
+        Near(nativeStore(receiver, alternateOutput, 70.0f), expectedEndpoint,
+            "the bound camera retains its Dialogue policy with a new output buffer");
+        std::cout << std::setprecision(9) << "baseline=" << baseline << " expected=" << expectedEndpoint
+            << " dialogue endpoint=" << endpoint << " phase=active policy="
             << static_cast<unsigned>(policy) << " enabled=" << enabled << '\n';
         post.reset();
         primary->reset();
         ResetAllRuntimeResources();
+        return 0;
+    }
+
+    int CheckDialogueEpisode(config::GameplayMode mode, config::DialogueZoomPolicy policy, bool recorded, int cancellationCase = 0)
+    {
+        diagnostics::SetEnabled(diagnosticMode);
+        g_stopping.store(false, std::memory_order_release);
+        Memory receiver, otherReceiver, output, a, b, c, vtable, code;
+        const float baseline = recorded ? 90.6382828f : 110.0f;
+        const float endpoint = recorded ? 90.655739f : 105.0f;
+        const auto nextPolicy = policy == config::DialogueZoomPolicy::Adaptive
+            ? config::DialogueZoomPolicy::Reduced : config::DialogueZoomPolicy::Adaptive;
+        fixtureViewport = 32.0f / 9.0f;
+        receiver.Put(kAspectOffset, mode == config::GameplayMode::RuntimeCombine ? 16.0f / 9.0f : fixtureViewport);
+        receiver.Put(kFlagsOffset, std::uint8_t{4});
+        receiver.Put(kCameraWorldFovOffset, baseline);
+        receiver.Put(0, vtable.Address());
+        otherReceiver.Put(0, vtable.Address());
+        code.bytes[0] = 0xC3; code.Protect(PAGE_EXECUTE_READ);
+        vtable.Put(0x608, code.Address());
+        for (auto* component : {&a, &b, &c}) {
+            component->Put(0x54, 70.0f);
+            component->Put(0x58, baseline);
+        }
+        b.Put(0x54, endpoint);
+        Check(g_nativeCallbackAdmission.Open(), "episode admission");
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            config::FeatureConfig settings;
+            settings.gameplayMode = mode; settings.dialogueZoomPolicy = policy;
+            Check(g_cameraLifecycle.Initialize(g_cameraCorrectionGate, settings), "episode initialization");
+        }
+        g_runtimeInitializationComplete = g_cameraWriterHookGate = g_cinematicHookGate = true;
+        g_gameplayRecoveryObservationAvailable = g_dialogueNonNativeCapabilityAvailable = true;
+        const auto setter = [&](Memory& component, float sample) {
+            auto context = Context(receiver, output, sample);
+            context.rcx = receiver.Address(); context.rsi = component.Address() + 0x28;
+            context.xmm6.f32[0] = sample; context.xmm1.f32[0] = sample;
+            SafeMidHookEntry<&TraceDialogueBoundary>(context);
+            Near(context.xmm1.f32[0], sample, "ordinary setter remains native");
+        };
+        const auto store = [&](float sample) {
+            auto context = Context(receiver, output, sample);
+            Writer(context);
+            output.Put(0x30, context.xmm0.f32[0]);
+            ObserveCameraWriterPostStore(context);
+            ObserveCameraWriterPostProcess(context);
+            return output.Get<float>(0x30);
+        };
+        const auto expected = [&](float sample, config::DialogueZoomPolicy selected, bool active, float exit = NAN) {
+            const float aspect = mode == config::GameplayMode::AspectRecalculation
+                ? 16.0f / 9.0f : fixtureViewport;
+            return ExpectedDialogueWriter(sample, baseline, selected, active, aspect, exit, endpoint);
+        };
+        auto seed = Context(receiver, output, baseline); Writer(seed);
+        for (float f : {baseline, baseline - 2, baseline - 5, (baseline + 70) * 0.5f, 70.0f}) setter(a, f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active, "A active");
+        Near(store(70), expected(70, policy, true), "A endpoint");
+        if (cancellationCase) {
+            const auto direct = [&](Memory& component, float sample, float target, bool readable,
+                std::uint32_t thread, std::uintptr_t who, bool validated) {
+                auto guard = g_cameraCorrectionGate.Acquire();
+                float argument = sample;
+                const auto result = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
+                    {component.Address() + 0x28, component.Address(), who, thread,
+                        sample, baseline, target, validated, readable}, argument);
+                Check(std::bit_cast<std::uint32_t>(argument) == std::bit_cast<std::uint32_t>(sample) &&
+                    !result.prepareArgument, "ordinary setter preserves native argument");
+                return result;
+            };
+            const auto thread = GetCurrentThreadId();
+            const auto who = receiver.Address();
+            const auto first = direct(b, 70.020088f, endpoint, true, thread, who, true);
+            Check(first.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Active,
+                "B1 is an unconfirmed candidate");
+            if (cancellationCase <= 3) {
+                const float invalid = cancellationCase == 2 ? NAN : 70.08f;
+                const float target = cancellationCase == 3 ? NAN : endpoint;
+                const auto cancelled = direct(b, invalid, target, cancellationCase != 1, thread, who, true);
+                const auto repeated = direct(b, invalid, target, cancellationCase != 1, thread, who, true);
+                Check(!repeated.decision.accepted && repeated.decision.revision == cancelled.decision.revision,
+                    "repeated invalid B does not commit again");
+                const auto second = direct(b, 70.121719f, endpoint, true, thread, who, true);
+                const float secondStore = store(70.121719f);
+                Check(second.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Active,
+                    "B2 after invalid is first sample, not a confirmed exit");
+                Check(!cancelled.decision.accepted && cancelled.decision.revision == first.decision.revision + 1,
+                    "invalid B cancels candidate with one revision");
+                Near(secondStore, expected(70.121719f, policy, true),
+                    "unconfirmed B keeps captured Dialogue policy");
+                const auto third = direct(b, 70.251068f, endpoint, true, thread, who, true);
+                Check(third.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Exiting,
+                    "B3 confirms the new pair");
+                Near(store(70.251068f), expected(70.251068f, policy, true, 70.121719f),
+                    "new pair uses captured Dialogue policy");
+            } else if (cancellationCase == 4) {
+                const auto foreignSource = direct(c, 70.08f, endpoint, false, thread, who, true);
+                const auto foreignThread = direct(b, 70.08f, endpoint, false, thread + 1, who, true);
+                const auto foreignReceiver = direct(b, 70.08f, endpoint, false, thread, otherReceiver.Address(), true);
+                const auto unvalidated = direct(b, 70.08f, endpoint, false, thread, who, false);
+                const auto second = direct(b, 70.121719f, endpoint, true, thread, who, true);
+                Check(second.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Exiting,
+                    "foreign callbacks cannot break B pair");
+                for (const auto& rejected : {foreignSource, foreignThread, foreignReceiver, unvalidated}) {
+                    if (rejected.decision.accepted || rejected.decision.revision != first.decision.revision)
+                        std::cerr << "foreign invalid accepted=" << rejected.decision.accepted
+                            << " revision=" << rejected.decision.revision << " expected=" << first.decision.revision << std::endl;
+                    Check(!rejected.decision.accepted && rejected.decision.revision == first.decision.revision,
+                        "foreign invalid callback leaves candidate and revision unchanged");
+                }
+                const auto invalid = direct(b, 70.2f, NAN, false, thread, who, true);
+                Check(!invalid.decision.accepted && invalid.decision.revision == second.decision.revision,
+                    "invalid confirmed B does not commit");
+                Near(store(70.121719f), expected(70.121719f, policy, true, 70.020088f),
+                    "confirmed B survives invalid callback");
+            } else if (cancellationCase == 5) {
+                const auto changed = direct(b, 70.08f, endpoint - 1, true, thread, who, true);
+                Check(changed.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Active,
+                    "changed target starts a new pair");
+                const auto next = direct(b, 70.12f, endpoint - 1, true, thread, who, true);
+                Check(next.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Exiting,
+                    "changed target pair confirms");
+            } else if (cancellationCase == 6) {
+                const auto falling = direct(b, 70.01f, endpoint, true, thread, who, true);
+                const auto next = direct(b, 70.08f, endpoint, true, thread, who, true);
+                Check(falling.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Active &&
+                    next.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Active,
+                    "falling sample breaks the old pair");
+                const auto last = direct(b, 70.12f, endpoint, true, thread, who, true);
+                Check(last.phaseAfter == plugin::lifecycle_authority::DialoguePhase::Exiting,
+                    "new rising pair confirms");
+            } else if (cancellationCase == 8) {
+                const auto resumed = direct(a, 70.0f, 70.0f, true, thread, who, true);
+                const auto invalid = direct(b, 70.08f, endpoint, false, thread, who, true);
+                Check(!invalid.decision.accepted && invalid.decision.revision == resumed.decision.revision,
+                    "invalid without pending candidate leaves revision unchanged");
+                Near(store(70.0f), expected(70.0f, policy, true), "no candidate preserves episode");
+            } else if (cancellationCase == 7) {
+                direct(b, 70.08f, endpoint, false, thread, who, true);
+                setter(a, 70.0f);
+                Near(store(70.0f), expected(70.0f, policy, true), "A resumes after cancellation");
+            }
+            ResetAllRuntimeResources();
+            std::destroy_at(&g_cameraLifecycle);
+            std::construct_at(&g_cameraLifecycle);
+            std::cout << "Dialogue cancellation PASS " << cancellationCase;
+            return 0;
+        }
+        // One unrelated observation cannot close or permanently block A.
+        setter(b, 70.020088f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active, "single B keeps A");
+        Near(store(70.020088f), expected(70.020088f, policy, true), "unconfirmed B retains contextual policy");
+        setter(a, 70.0f);
+        Near(store(70.0f), expected(70.0f, policy, true), "A resumes without delay");
+        // A matching scalar does not establish a foreign Writer's provenance.
+        setter(b, 107.042f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
+            "one high-valued B cannot start an exit");
+        Near(store(107.042f), expected(107.042f, policy, true),
+            "out-of-interval B uses Gameplay only");
+        setter(a, 70.0f);
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            float argument = 70.12f;
+            const auto result = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
+                {b.Address() + 0x28, b.Address(), receiver.Address(), GetCurrentThreadId() + 1,
+                    70.12f, baseline, endpoint, true, true}, argument);
+            Check(!result.prepareArgument && argument == 70.12f,
+                "foreign thread cannot prepare the setter");
+        }
+        setter(a, 70.0f);
+        Near(store(70.0f), expected(70.0f, policy, true), "A resumes after foreign thread");
+        b.Put(0x54, NAN); setter(b, 70.1f);
+        b.Put(0x54, endpoint); setter(b, 70.1f); setter(b, 70.1f);
+        b.Put(0x54, endpoint - 1.0f); setter(b, 70.2f);
+        setter(a, 70.0f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
+            "invalid, stationary and changed-target B cannot end A");
+        b.Put(0x54, endpoint);
+        Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::Dialogue(nextPolicy),
+            nullptr).accepted, "select next policy");
+        setter(b, 70.020088f);
+        setter(b, 70.121719f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Exiting, "B confirmed");
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            float argument = 70.2f;
+            const auto rejected = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
+                {c.Address() + 0x28, c.Address(), receiver.Address(), GetCurrentThreadId() + 1,
+                    70.2f, baseline, endpoint, true, true}, argument);
+            Check(!rejected.decision.accepted && !rejected.prepareArgument && argument == 70.2f,
+                "foreign thread rejected during confirmed exit");
+        }
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            float argument = 70.2f;
+            const auto rejected = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
+                {b.Address() + 0x28, b.Address(), receiver.Address(), GetCurrentThreadId() + 1,
+                    70.2f, baseline, endpoint, true, true}, argument);
+            Check(!rejected.decision.accepted && !rejected.prepareArgument && argument == 70.2f,
+                "foreign thread cannot revoke the same-source exit");
+            const auto invalid = g_cameraLifecycle.DialogueBoundary(g_cameraCorrectionGate).ProcessNative(
+                {b.Address() + 0x28, b.Address(), receiver.Address(), GetCurrentThreadId(),
+                    70.2f, baseline, NAN, true, false}, argument);
+            Check(!invalid.decision.accepted && !invalid.prepareArgument,
+                "unreadable target cannot revoke a confirmed exit");
+        }
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Exiting,
+            "foreign thread preserves confirmed exit");
+        setter(b, 70.251068f);
+        Near(store(70.251068f), expected(70.251068f, policy, true, 70.020088f), "B exit mapping");
+        Check(ReadFacts().activeDialogueZoomPolicy.value == policy, "episode retains captured policy");
+        setter(b, endpoint);
+        Near(store(70.020088f), expected(70.020088f, policy, true, 70.020088f),
+            "delayed Writer does not retire endpoint");
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Exiting,
+            "endpoint waits for matching native Writer");
+        Near(store(endpoint), expected(endpoint, policy, true, 70.020088f), "endpoint uses exit policy");
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Inactive, "endpoint closes episode");
+        Near(store(endpoint), expected(endpoint, policy, false), "post-endpoint native Writer is continuous");
+        for (float f : {baseline, baseline - 2, baseline - 5, (baseline + 70) * 0.5f, 70.0f}) setter(c, f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active &&
+            ReadFacts().activeDialogueZoomPolicy.value == nextPolicy,
+            "C captures selected policy");
+        Near(store(70), expected(70, nextPolicy, true), "C endpoint");
+        setter(b, 70.02f); setter(b, 70.12f); setter(b, endpoint);
+        // No Writer follows the endpoint. A new valid entry closes it locally.
+        for (float f : {baseline, baseline - 2, baseline - 5, (baseline + 70) * 0.5f, 70.0f}) setter(a, f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
+            "next entry closes endpoint without Writer");
+        Near(store(70), expected(70, nextPolicy, true), "next entry store");
+        Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::GameplayEnabled(false), nullptr).accepted,
+            "disable Gameplay independently");
+        Near(store(70), ExpectedDialogueWriter(70, baseline, nextPolicy, true, 16.0f / 9.0f),
+            "Dialogue remains active without Gameplay");
+        ResetAllRuntimeResources();
+        std::destroy_at(&g_cameraLifecycle);
+        std::construct_at(&g_cameraLifecycle);
+        std::cout << "Dialogue episode PASS";
+        return 0;
+    }
+
+    int CheckDialogueEpisodes(config::GameplayMode mode)
+    {
+        for (const auto policy : {config::DialogueZoomPolicy::Native, config::DialogueZoomPolicy::Adaptive,
+                config::DialogueZoomPolicy::Reduced, config::DialogueZoomPolicy::Disabled})
+            for (bool recorded : {false, true})
+                CheckDialogueEpisode(mode, policy, recorded);
+        for (int cancellationCase = 1; cancellationCase <= 8; ++cancellationCase)
+            CheckDialogueEpisode(mode, config::DialogueZoomPolicy::Reduced, false, cancellationCase);
+        return 0;
+    }
+
+    int CheckDialogueOwnershipAndGameplayToggle(config::GameplayMode mode, bool checkOwnership)
+    {
+        diagnostics::SetEnabled(diagnosticMode);
+        Memory receiver, output, alternateOutput, componentA, componentB, vtable, code;
+        fixtureViewport = 32.0f / 9.0f;
+        receiver.Put(kAspectOffset, mode == config::GameplayMode::HorPlus ? fixtureViewport : 16.0f / 9.0f);
+        receiver.Put(kFlagsOffset, std::uint8_t{4});
+        receiver.Put(kCameraWorldFovOffset, 110.0f);
+        receiver.Put(0, vtable.Address());
+        // A valid executable setter target for the production receiver check.
+        code.bytes[0] = 0xC3;
+        code.Protect(PAGE_EXECUTE_READ);
+        vtable.Put(0x608, code.Address());
+        for (auto* component : {&componentA, &componentB}) {
+            component->Put(0x54, 70.0f);
+            component->Put(0x58, 110.0f);
+        }
+        Check(g_nativeCallbackAdmission.Open(), "ownership fixture admission");
+        {
+            auto guard = g_cameraCorrectionGate.Acquire();
+            config::FeatureConfig settings;
+            settings.gameplayMode = mode;
+            settings.dialogueZoomPolicy = config::DialogueZoomPolicy::Reduced;
+            Check(g_cameraLifecycle.Initialize(g_cameraCorrectionGate, settings), "ownership fixture initialize");
+        }
+        g_runtimeInitializationComplete = g_cameraWriterHookGate = g_cinematicHookGate = true;
+        g_gameplayRecoveryObservationAvailable = g_dialogueNonNativeCapabilityAvailable = true;
+        const auto setter = [&](Memory& component, float sample) {
+            auto context = Context(receiver, output, sample);
+            context.rcx = receiver.Address();
+            context.rsi = component.Address() + 0x28;
+            context.xmm6.f32[0] = sample;
+            context.xmm1.f32[0] = sample;
+            SafeMidHookEntry<&TraceDialogueBoundary>(context);
+            Near(context.xmm1.f32[0], sample, "ordinary setter stays native");
+        };
+        const auto store = [&](float sample, bool alternate = false) {
+            auto& destination = alternate ? alternateOutput : output;
+            auto context = Context(receiver, destination, sample);
+            Writer(context);
+            // Model the validated native MOVSS [RBX+30h], XMM0 destination.
+            destination.Put(0x30, context.xmm0.f32[0]);
+            ObserveCameraWriterPostStore(context);
+            ObserveCameraWriterPostProcess(context);
+            return destination.Get<float>(0x30);
+        };
+        const auto expected = [&](float sample, bool dialogue, float aspect) {
+            return ExpectedDialogueWriter(sample, 110.0f, config::DialogueZoomPolicy::Reduced,
+                dialogue, aspect);
+        };
+        auto seed = Context(receiver, output, 110.0f);
+        Writer(seed);
+        setter(componentA, 110.0f);
+        setter(componentA, 100.0f);
+        Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active, "A activates");
+        Near(store(95.0f), expected(95.0f, true, mode == config::GameplayMode::AspectRecalculation ? 16.0f / 9.0f : fixtureViewport), "A Writer uses Reduced");
+        if (checkOwnership) {
+            const auto takeTrace = [&](bool writer, bool post, std::string_view reason) {
+                bool found = false;
+                plugin::detail::CameraOperation operation;
+                while (g_runtime.cameraOperationLog.TryPop(operation)) {
+                    if (!operation.dialogueTrace) continue;
+                    const auto& t = *operation.dialogueTrace;
+                    if (t.writer == writer && t.postStore == post && t.gate.reason == reason) {
+                        Check(t.gate.selectedPolicy ==
+                            static_cast<unsigned>(config::DialogueZoomPolicy::Adaptive) &&
+                            t.gate.capturedPolicy == static_cast<unsigned>(config::DialogueZoomPolicy::Reduced),
+                            "trace must distinguish selected and captured policy");
+                        if (writer) Check(t.writerId != 0, "trace must identify the Writer");
+                        if (post) Check(t.parentSequence && t.storedValid, "trace must correlate native store");
+                        found = true;
+                    }
+                }
+                return found;
+            };
+            Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::Dialogue(
+                config::DialogueZoomPolicy::Adaptive), nullptr).accepted, "select next policy");
+            g_runtime.postStoreObservationAvailable = true;
+            // The foreign setter shares receiver, thread, generation and even
+            // the numerical sample. Its Writer may arrive after that callback.
+            setter(componentB, 95.0f);
+            const auto afterForeign = ReadFacts();
+            Check(afterForeign.dialoguePhase.value == plugin::OverlayDialoguePhase::Active &&
+                afterForeign.activeDialogueZoomPolicy.value == config::DialogueZoomPolicy::Reduced,
+                "foreign setter must retain A lifecycle");
+            Check(takeTrace(false, false, "exit-unconfirmed") == diagnosticMode,
+                "foreign setter trace follows Diagnostics");
+            Near(store(95.0f, true), expected(95.0f, true, fixtureViewport), "contextual Writer uses captured policy");
+            // Inspect the paired records together before draining the queue.
+            bool writerTrace = false, postTrace = false;
+            std::uint64_t writerId = 0, writerSequence = 0, postWriterId = 0, postParent = 0;
+            plugin::detail::CameraOperation operation;
+            while (g_runtime.cameraOperationLog.TryPop(operation)) {
+                if (!operation.dialogueTrace) continue;
+                const auto& t = *operation.dialogueTrace;
+                if (t.writer) {
+                    Check(t.writerId && t.gate.selectedPolicy == static_cast<unsigned>(config::DialogueZoomPolicy::Adaptive) &&
+                        t.gate.capturedPolicy == static_cast<unsigned>(config::DialogueZoomPolicy::Reduced),
+                        "Writer trace identity and captured policy");
+                    if (!t.postStore) {
+                        Check(t.gate.continuation && t.gate.sameReceiver && t.gate.sameThread &&
+                            t.gate.sameGeneration && t.gate.provenanceAllowed,
+                            "Writer trace must report contextual admission");
+                        writerTrace = true; writerId = t.writerId; writerSequence = t.sequence;
+                    } else if (t.parentSequence && t.storedValid) {
+                        postTrace = true; postWriterId = t.writerId; postParent = t.parentSequence;
+                    }
+                }
+            }
+            Check(writerTrace == diagnosticMode && postTrace == diagnosticMode,
+                "Writer and post-store traces follow Diagnostics");
+            if (diagnosticMode) Check(writerId == postWriterId && writerSequence == postParent,
+                "post-store trace correlates to the same Writer");
+            Near(store(94.0f), expected(94.0f, true, fixtureViewport), "delayed Writer retains captured policy");
+            setter(componentA, 93.0f);
+            Near(store(93.0f), expected(93.0f, true, fixtureViewport), "confirmed A resumes correction");
+        } else {
+            Check(ApplyRuntimeSetting(plugin::RuntimeSettingMutation::GameplayEnabled(false), nullptr).accepted,
+                "disable Gameplay only");
+            Near(store(70.0f), expected(70.0f, true, 16.0f / 9.0f), "first Writer after Gameplay disable");
+            // The engine may retain its ultrawide aspect while restoration
+            // is deferred. Dialogue must still map the independent FOV sample.
+            // Model the next native aspect update separately.
+            Near(receiver.Get<float>(kAspectOffset),
+                mode == config::GameplayMode::AspectRecalculation ? 16.0f / 9.0f : fixtureViewport,
+                "deferred restoration must not overwrite native aspect");
+
+            receiver.Put(kAspectOffset, 16.0f / 9.0f);
+            Near(store(90.0f), expected(90.0f, true, 16.0f / 9.0f), "subsequent Writer after Gameplay disable");
+            Check(ReadFacts().dialoguePhase.value == plugin::OverlayDialoguePhase::Active,
+                "Gameplay toggle retains Dialogue lifecycle");
+        }
+        ResetAllRuntimeResources();
+        std::cout << "Dialogue ownership/toggle PASS\n";
         return 0;
     }
 
@@ -2731,11 +3362,35 @@ int main(int argc, char** argv)
         if (argc == 3) {
             diagnosticMode = std::string_view(argv[2]) == "on";
             using Policy = config::DialogueZoomPolicy;
+            if (scenario == "native-90") return CheckDialoguePolicy(true, Policy::Native, 90.0f);
+            if (scenario == "adaptive-90") return CheckDialoguePolicy(true, Policy::Adaptive, 90.0f);
+            if (scenario == "reduced-90") return CheckDialoguePolicy(true, Policy::Reduced, 90.0f);
+            if (scenario == "disabled-90") return CheckDialoguePolicy(true, Policy::Disabled, 90.0f);
+            if (scenario == "adaptive-recorded") return CheckDialoguePolicy(true, Policy::Adaptive, 90.631874f);
+            if (scenario == "reduced-recorded") return CheckDialoguePolicy(true, Policy::Reduced, 90.631874f);
+            if (scenario == "disabled-recorded") return CheckDialoguePolicy(true, Policy::Disabled, 90.631874f);
+            if (scenario == "native") return CheckDialoguePolicy(true, Policy::Native);
+            if (scenario == "native-recorded") return CheckDialoguePolicy(true, Policy::Native, 90.631874f);
             if (scenario == "adaptive") return CheckDialoguePolicy(true, Policy::Adaptive);
             if (scenario == "reduced") return CheckDialoguePolicy(true, Policy::Reduced);
             if (scenario == "disabled") return CheckDialoguePolicy(true, Policy::Disabled);
             if (scenario == "module-off") return CheckDialoguePolicy(false, Policy::Adaptive);
             using Mode = config::GameplayMode;
+            if (scenario == "cancel-target-changed") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 5);
+            if (scenario == "cancel-falling") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 6);
+            if (scenario == "cancel-resume") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 7);
+            if (scenario == "cancel-no-candidate") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 8);
+            if (scenario == "cancel-c3") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 4);
+            if (scenario == "cancel-c1") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 1);
+            if (scenario == "cancel-c2-input") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 2);
+            if (scenario == "cancel-c2-target") return CheckDialogueEpisode(config::GameplayMode::HorPlus, config::DialogueZoomPolicy::Reduced, false, 3);
+            if (scenario == "episode-horplus") return CheckDialogueEpisodes(config::GameplayMode::HorPlus);
+            if (scenario == "episode-combine") return CheckDialogueEpisodes(config::GameplayMode::RuntimeCombine);
+            if (scenario == "episode-aspect") return CheckDialogueEpisodes(config::GameplayMode::AspectRecalculation);
+            if (scenario == "dialogue-ownership") return CheckDialogueOwnershipAndGameplayToggle(Mode::RuntimeCombine, true);
+            if (scenario == "dialogue-off-horplus") return CheckDialogueOwnershipAndGameplayToggle(Mode::HorPlus, false);
+            if (scenario == "dialogue-off-combine") return CheckDialogueOwnershipAndGameplayToggle(Mode::RuntimeCombine, false);
+            if (scenario == "dialogue-off-aspect") return CheckDialogueOwnershipAndGameplayToggle(Mode::AspectRecalculation, false);
             if (scenario == "gameplay-horplus") return CheckCameraPolicy(Mode::HorPlus, false);
             if (scenario == "gameplay-combine") return CheckCameraPolicy(Mode::RuntimeCombine, false);
             if (scenario == "gameplay-aspect") return CheckCameraPolicy(Mode::AspectRecalculation, false);
@@ -2819,6 +3474,40 @@ int main(int argc, char** argv)
             g_runtime.postStoreObservationAvailable = false;
         }
         Near(ReadFacts().cameraState.evidence.gameplayFov.value, gameplay, "gameplay reference publication");
+        g_logger = std::make_shared<spdlog::logger>("camera-operation-fixture", std::make_shared<ObservingSink>());
+        Memory outputB, outputC;
+        DrainCameraOperationLog();
+        const auto operationLogStart = observedLogs.size();
+        for (auto* writerOutput : {&outputB, &output, &outputC, &output, &outputB, &outputC}) {
+            auto writer = Context(receiver, *writerOutput, gameplay);
+            Writer(writer);
+            Near(writer.xmm0.f32[0], cinematic, "Camera State logging changed Gameplay correction");
+            const auto identity = ReadFacts().cameraState.evidence.writerTransaction;
+            Check(identity.Valid() && identity.output == writerOutput->Address() &&
+                identity.receiver == receiver.Address(),
+                "Suppressing repeated operations left Camera State writer identity stale");
+        }
+        DrainCameraOperationLog();
+        const auto operationCount = [&] {
+            return std::count_if(observedLogs.begin() + operationLogStart, observedLogs.end(),
+                [](const auto& line) {
+                    return line.find("CAMERA_STATE_COMMITTED") != std::string::npos;
+                });
+        };
+        Check(operationCount() == (diagnosticMode ? 2 : 0),
+            "Only newly seen stable outputs should emit operational entries in Diagnostics ON");
+        {
+            auto changed = *g_runtime.lastCameraOperation;
+            changed.aspectWriteFailed = true;
+            QueueCameraStateOperation(changed, diagnosticMode);
+            DrainCameraOperationLog();
+            Check(operationCount() == (diagnosticMode ? 3 : 1),
+                "A real operational change with the same output was suppressed");
+            changed.aspectWriteFailed = false;
+            QueueCameraStateOperation(changed, diagnosticMode);
+            DrainCameraOperationLog();
+        }
+        g_logger.reset();
         const auto enter = [&] {
             auto context = Context(receiver, output, 90);
             const auto before = context;

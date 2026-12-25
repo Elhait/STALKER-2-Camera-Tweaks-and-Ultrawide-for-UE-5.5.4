@@ -66,7 +66,7 @@ Three independent write/rewrite causes were present in the audited paths:
 - `src/config/config_repository.cpp`
 - `src/config/config_template.cpp`
 - `tests/config/config_persistence_harness.cpp`
-- `research/plans/FINAL_RELEASE_HARDENING_REMEDIATION_PLAN_2026-10-13.md`
+- `research/completed/FINAL_RELEASE_HARDENING_REMEDIATION_PLAN_2026-10-13.md`
 - `research/reports/INI_CONFIGURATION_LIFECYCLE_F3_2026-10-14.md`
 
 ## F3 release-ownership follow-up

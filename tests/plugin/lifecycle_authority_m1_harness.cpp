@@ -1,5 +1,8 @@
 #include "../../src/plugin/lifecycle_authority_core.hpp"
 #include "../../src/plugin/lifecycle_authority_policy.hpp"
+#include "../../src/plugin/lifecycle_authority_dialogue_port.hpp"
+#include "../../src/plugin/lifecycle_authority_cinematic_port.hpp"
+#include "../../src/plugin/lifecycle_authority_writer_port.hpp"
 #include "../../src/plugin/dialogue_boundary_transaction.hpp"
 #include "../../src/cinematics/cinematic_fov.hpp"
 #include "../../src/camera/horplus.hpp"
@@ -1014,6 +1017,9 @@ namespace
             fresh.input = Basic(EventKind::ProviderSetterObserved, Authority::MaxScopes + 1);
             fresh.input.receiver = 200;
             fresh.input.fov = 80.0;
+            fresh.input.nativeTarget = 70.0;
+            fresh.input.nativeTargetReadable = true;
+            fresh.callbackSource = 201;
             pass &= Check(authority.Accept(fresh).decision.accepted && !authority.Read().scopes.contains(1),
                 "optional_tracking_does_not_block_new_setter_scope");
 
@@ -1318,6 +1324,474 @@ namespace
 
     #include "lifecycle_authority_corrective_cases.hpp"
 
+    bool ExerciseDialogueLifetime()
+    {
+        bool pass = true;
+        plugin::CameraCorrectionGate gate;
+        auto guard = gate.Acquire();
+        config::FeatureConfig settings;
+        settings.dialogueZoomPolicy = config::DialogueZoomPolicy::Reduced;
+        constexpr std::uintptr_t receiver = 0x10000;
+        constexpr std::uintptr_t owner = 0x11000;
+        constexpr std::uintptr_t replacement = 0x12000;
+        const auto setter = [&](Authority& authority, std::uintptr_t who,
+            std::uintptr_t component, float sample, float start, float target,
+            bool readable = true, bool receiverValidated = true) {
+            float argument = sample;
+            const auto result = authority.DialogueBoundary(gate).ProcessNative(
+                {component + 0x28, component, who, 1, sample, start, target, receiverValidated, readable}, argument);
+            return std::pair{result, argument};
+        };
+        const auto writer = [&](Authority& authority, std::uintptr_t who, float value,
+            bool observe, std::uint32_t thread = 1) {
+            plugin::CameraWriterInput input;
+            input.sourceIdentity = who;
+            input.outputObjectIdentity = who + 0x400;
+            input.threadId = thread;
+            input.incomingFov = value;
+            input.aspect = 16.0f / 9.0f;
+            input.aspectValid = input.flagsValid = true;
+            input.flags = 4;
+            plugin::CameraWriterEngineOperations engine;
+            return authority.WriterBoundary(gate).ProcessNative(input, value, engine, observe);
+        };
+        Authority pressure;
+        pass &= Check(pressure.Initialize(gate, settings), "dialogue_pressure_initialize");
+        setter(pressure, receiver, owner, 110, 110, 70);
+        const auto pressureActive = setter(pressure, receiver, owner, 100, 110, 70);
+        pass &= Check(pressureActive.first.phaseAfter == DialoguePhase::Active && !pressureActive.first.prepareArgument && pressureActive.second == 100,
+            "dialogue_pressure_protected_owner_is_active");
+        constexpr std::uintptr_t writerReceiver = receiver + 0x1000;
+        pass &= Check(writer(pressure, writerReceiver, 110, false).decision.accepted,
+            "dialogue_pressure_writer_commits");
+        setter(pressure, writerReceiver, writerReceiver + 0x400, 110, 110, 70);
+        constexpr std::uintptr_t lastWriterReceiver = receiver + 0x2000;
+        pass &= Check(writer(pressure, lastWriterReceiver, 110, false).decision.accepted,
+            "dialogue_pressure_writer_advances_to_other_scope");
+        setter(pressure, lastWriterReceiver, lastWriterReceiver + 0x400, 110, 110, 70);
+        for (std::uintptr_t i = 3; i < Authority::MaxScopes * 3; ++i) {
+            const auto who = receiver + i * 0x1000;
+            const auto result = setter(pressure, who, who + 0x400, 110, 110, 70);
+            pass &= Check(result.first.phaseAfter == DialoguePhase::Candidate && result.second == 110,
+                "dialogue_pressure_admits_new_candidate_without_preparing_argument");
+        }
+        const auto& scopes = pressure.Read().scopes;
+        pass &= Check(scopes.size() == Authority::MaxScopes && scopes.contains(receiver) &&
+            scopes.contains(writerReceiver) && scopes.at(writerReceiver).writerInputFov &&
+            scopes.contains(lastWriterReceiver) && scopes.at(receiver).dialogue == DialoguePhase::Active,
+            "dialogue_pressure_preserves_owner_and_writer_with_fixed_limit");
+
+        for (const bool observe : {false, true}) {
+            Authority ambiguous;
+            pass &= Check(ambiguous.Initialize(gate, settings), "dialogue_ambiguous_initialize");
+            setter(ambiguous, receiver, owner, 110, 110, 70);
+            const auto [initial, ownerArgument] = setter(ambiguous, receiver, owner, 100, 110, 70);
+            pass &= Check(initial.phaseAfter == DialoguePhase::Active && !initial.prepareArgument && ownerArgument == 100,
+                "dialogue_ordinary_owner_activates_with_native_setter");
+            setter(ambiguous, receiver, replacement, 110, 110, 70);
+            const auto alias = setter(ambiguous, receiver, replacement, ownerArgument, 110, 70);
+            pass &= Check(!alias.first.prepareArgument && alias.second == ownerArgument,
+                "dialogue_ambiguous_foreign_alias_goes_through_natively");
+            for (int i = 0; i < 2; ++i)
+                pass &= Check(writer(ambiguous, receiver, ownerArgument, observe).decision.accepted,
+                    "dialogue_ambiguous_writer_can_repeat_the_owners_argument");
+            const auto [ambiguousResult, foreignArgument] =
+                setter(ambiguous, receiver, replacement, ownerArgument - 1, 110, 70);
+            const auto& ambiguousScope = ambiguous.Read().scopes.at(receiver);
+            pass &= Check(!ambiguousResult.prepareArgument && foreignArgument == ownerArgument - 1 &&
+                ambiguousScope.dialogueCallbackSource == owner + 0x28 &&
+                ambiguousScope.dialogue == DialoguePhase::Active &&
+                ambiguousScope.dialoguePolicySnapshot == static_cast<unsigned>(config::DialogueZoomPolicy::Reduced) &&
+                !ambiguousScope.preparedDialogueFov,
+                "dialogue_writer_alias_preserves_owner_phase_policy_and_argument");
+
+            Authority authority;
+            pass &= Check(authority.Initialize(gate, settings), "dialogue_replacement_initialize");
+            setter(authority, receiver, owner, 110, 110, 70);
+            const auto replacementActive = setter(authority, receiver, owner, 100, 110, 70);
+            pass &= Check(replacementActive.first.phaseAfter == DialoguePhase::Active && !replacementActive.first.prepareArgument && replacementActive.second == 100,
+                "dialogue_replacement_owner_activates_before_first_writer");
+            const auto foreign = setter(authority, receiver, replacement, 105, 105, 70);
+            pass &= Check(!foreign.first.prepareArgument && foreign.second == 105 &&
+                authority.Read().scopes.at(receiver).dialogue == DialoguePhase::Active,
+                "dialogue_foreign_start_does_not_inherit_or_end_owner");
+            setter(authority, receiver, replacement, 95, 105, 70);
+            const auto unobserved = setter(authority, receiver, replacement, 94, 105, 70);
+            pass &= Check(!unobserved.first.prepareArgument && unobserved.second == 94,
+                "dialogue_foreign_descent_without_writer_stays_native");
+            pass &= Check(writer(authority, receiver, 94, observe, 2).decision.accepted,
+                "dialogue_foreign_writer_transaction_from_other_thread");
+            const auto foreignThread = setter(authority, receiver, replacement, 93, 105, 70);
+            pass &= Check(!foreignThread.first.prepareArgument && foreignThread.second == 93,
+                "dialogue_writer_from_other_thread_does_not_prove_replacement");
+            const auto unvalidated = setter(authority, receiver, replacement, 92, 105, 70, true, false);
+            pass &= Check(!unvalidated.first.prepareArgument && unvalidated.second == 92,
+                "dialogue_unvalidated_receiver_cannot_replace_owner");
+            setter(authority, receiver, replacement, 105, 105, 70);
+            setter(authority, receiver, replacement, 95, 105, 70);
+            pass &= Check(writer(authority, receiver, 95, observe).decision.accepted,
+                "dialogue_interleaving_writer_sample_observed");
+            const auto interleaved = setter(authority, receiver, owner, 85, 110, 70);
+            pass &= Check(interleaved.first.phaseAfter == DialoguePhase::Active && !interleaved.first.prepareArgument && interleaved.second == 85,
+                "dialogue_interleaved_owner_still_corrects");
+            const auto continuedForeign = setter(authority, receiver, replacement, 91, 105, 70);
+            pass &= Check(!continuedForeign.first.prepareArgument && continuedForeign.second == 91 &&
+                authority.Read().scopes.at(receiver).dialogue == DialoguePhase::Active,
+                "dialogue_interleaving_breaks_replacement_hypothesis");
+            setter(authority, receiver, replacement, 96, 85, 106);
+            pass &= Check(authority.Read().scopes.at(receiver).dialogue == DialoguePhase::Active,
+                "dialogue_first_exit_sample_does_not_transfer_ownership");
+            const auto exiting = setter(authority, receiver, replacement, 97, 85, 106);
+            pass &= Check(exiting.first.phaseAfter == DialoguePhase::Exiting,
+                "dialogue_consistent_exit_keeps_episode_policy");
+            pass &= Check(authority.ApplySetting(gate,
+                plugin::RuntimeSettingMutation::Dialogue(config::DialogueZoomPolicy::Adaptive),
+                true, true).mutation.changed, "dialogue_new_policy_selected_during_exit");
+            pass &= Check(writer(authority, receiver, 97, observe).decision.accepted,
+                "dialogue_writer_observes_value_without_proving_setter_source");
+            const auto unrelated = setter(authority, receiver, owner, 90, 105, 70);
+            pass &= Check(!unrelated.first.prepareArgument && unrelated.second == 90 &&
+                authority.Read().scopes.at(receiver).dialogue == DialoguePhase::Active &&
+                authority.Read().scopes.at(receiver).dialogueCallbackSource == owner + 0x28,
+                "dialogue_entry_resumes_without_transferring_owner");
+            setter(authority, receiver, replacement, 96, 85, 106);
+            setter(authority, receiver, replacement, 97, 85, 106);
+            const auto terminal = setter(authority, receiver, replacement, 106, 85, 106);
+            pass &= Check(terminal.first.phaseAfter == DialoguePhase::Exiting &&
+                !terminal.first.prepareArgument && terminal.second == 106 &&
+                authority.Read().scopes.at(receiver).dialoguePolicySnapshot ==
+                    static_cast<unsigned>(config::DialogueZoomPolicy::Reduced),
+                "dialogue_nonbaseline_endpoint_keeps_captured_policy_until_writer");
+            writer(authority, receiver, 106, observe);
+            // This fixture has no physical Writer engine. An unconfirmed
+            // physical write must not retire the captured episode.
+            pass &= Check(authority.Read().scopes.at(receiver).dialogue == DialoguePhase::Exiting &&
+                authority.Read().scopes.at(receiver).dialogueCallbackSource != 0,
+                "dialogue_endpoint_without_physical_writer_keeps_episode");
+            setter(authority, receiver, replacement, 106, 106, 70);
+            const auto changed = setter(authority, receiver, replacement, 90, 106, 70);
+            pass &= Check(changed.first.phaseAfter == DialoguePhase::Active && !changed.first.prepareArgument &&
+                changed.first.observation.activePolicy == config::DialogueZoomPolicy::Adaptive &&
+                changed.second == 90 &&
+                authority.Read().scopes.at(receiver).dialogueCallbackSource == replacement + 0x28,
+                "dialogue_confirmed_component_replaces_exit_and_captures_new_policy");
+            const auto old = setter(authority, receiver, owner, 110, 85, 110);
+            pass &= Check(!old.first.prepareArgument && old.second == 110 &&
+                authority.Read().scopes.at(receiver).dialogueCallbackSource == replacement + 0x28,
+                "dialogue_previous_owner_cannot_retake_state_with_one_callback");
+
+            Authority baselineReturn;
+            pass &= Check(baselineReturn.Initialize(gate, settings), "dialogue_baseline_return_initialize");
+            setter(baselineReturn, receiver, owner, 110, 110, 70);
+            setter(baselineReturn, receiver, owner, 100, 110, 70);
+            setter(baselineReturn, receiver, owner, 105, 100, 110);
+            const auto atBaseline = setter(baselineReturn, receiver, owner, 110, 100, 110);
+            pass &= Check(atBaseline.first.phaseAfter == DialoguePhase::Exiting &&
+                !atBaseline.first.prepareArgument && atBaseline.second == 110,
+                "dialogue_native_endpoint_preserves_exit_until_writer_or_next_entry");
+            setter(baselineReturn, receiver, replacement, 110, 110, 70);
+            const auto next = setter(baselineReturn, receiver, replacement, 100, 110, 70);
+            pass &= Check(next.first.phaseAfter == DialoguePhase::Active && !next.first.prepareArgument && next.second == 100 &&
+                baselineReturn.Read().scopes.at(receiver).dialogueCallbackSource == replacement + 0x28,
+                "dialogue_new_component_activates_after_owned_return_without_writer");
+
+            Authority incomplete;
+            pass &= Check(incomplete.Initialize(gate, settings), "dialogue_incomplete_initialize");
+            pass &= Check(writer(incomplete, receiver, 110, observe).decision.accepted,
+                "dialogue_incomplete_writer_before_setter");
+            pass &= Check(!setter(incomplete, receiver, owner, 110, 110, 70, false).first.prepareArgument,
+                "dialogue_unreadable_start_does_not_prepare_argument");
+            for (int i = 0; i < 8; ++i) {
+                const auto endpoint = setter(incomplete, receiver, owner, 70, 110, 70);
+                pass &= Check(!endpoint.first.prepareArgument && endpoint.second == 70,
+                    "dialogue_endpoint_only_stays_native");
+            }
+            setter(incomplete, receiver, owner, 110, 110, 70);
+            const auto recovered = setter(incomplete, receiver, owner, 100, 110, 70);
+            pass &= Check(recovered.first.phaseAfter == DialoguePhase::Active && !recovered.first.prepareArgument && recovered.second == 100 &&
+                recovered.first.observation.activePolicy == config::DialogueZoomPolicy::Reduced,
+                "dialogue_full_trajectory_recovers_without_reset");
+        }
+        return pass;
+    }
+
+
+    // Compare the committed ownership and observation fields in addition to
+    // revision. A rejected setter must not publish its staged projection.
+    bool SameScopeAdmissionProjection(const Projection& a, const Projection& b)
+    {
+        if (a.revision != b.revision || a.ready != b.ready || a.stopping != b.stopping ||
+            a.scopes.size() != b.scopes.size() || a.effects.size() != b.effects.size() ||
+            a.armings.size() != b.armings.size() || a.lastWriterScope != b.lastWriterScope ||
+            a.lastWriterReceiver != b.lastWriterReceiver || a.lastWriterOutput != b.lastWriterOutput ||
+            a.nextWriterInvocationId != b.nextWriterInvocationId || a.nextAuthorityEventId != b.nextAuthorityEventId ||
+            a.selectedCinematicScope != b.selectedCinematicScope ||
+            a.cinematicGeneration != b.cinematicGeneration || a.cinematicSelectionActive != b.cinematicSelectionActive ||
+            a.baseline.has_value() != b.baseline.has_value()) return false;
+        if (a.baseline && (a.baseline->source != b.baseline->source ||
+            a.baseline->receiver != b.baseline->receiver || a.baseline->trust != b.baseline->trust ||
+            a.baseline->observationSequence != b.baseline->observationSequence ||
+            a.baseline->fov != b.baseline->fov)) return false;
+        const auto sameFloat = [](float x, float y) {
+            return std::bit_cast<std::uint32_t>(x) == std::bit_cast<std::uint32_t>(y);
+        };
+        for (const auto& [id, x] : a.scopes) {
+            const auto it = b.scopes.find(id);
+            if (it == b.scopes.end()) return false;
+            const auto& y = it->second;
+            if (x.receiver != y.receiver || x.dialogue != y.dialogue ||
+                x.dialogueCallbackSource != y.dialogueCallbackSource || x.thread != y.thread ||
+                x.dialogueWriterGeneration != y.dialogueWriterGeneration ||
+                x.dialoguePolicySnapshot != y.dialoguePolicySnapshot ||
+                x.ordinaryWriterSuspended != y.ordinaryWriterSuspended ||
+                x.ordinaryExit.source != y.ordinaryExit.source ||
+                x.ordinaryExit.classified != y.ordinaryExit.classified ||
+                x.ordinaryExit.endpoint != y.ordinaryExit.endpoint ||
+                !sameFloat(x.ordinaryExit.target, y.ordinaryExit.target) ||
+                !sameFloat(x.ordinaryExit.first, y.ordinaryExit.first) ||
+                !sameFloat(x.ordinaryExit.previous, y.ordinaryExit.previous) ||
+                !sameFloat(x.dialogueBaseline, y.dialogueBaseline) ||
+                !sameFloat(x.dialoguePrevious, y.dialoguePrevious) ||
+                !sameFloat(x.dialogueExitStart, y.dialogueExitStart) ||
+                x.cinematicActive != y.cinematicActive || x.recovery != y.recovery ||
+                x.postCinematicExclusionActive != y.postCinematicExclusionActive ||
+                x.activeArmingId != y.activeArmingId || x.providerDialogueOwned != y.providerDialogueOwned ||
+                x.providerAdmissionConsumed != y.providerAdmissionConsumed ||
+                x.nativeProvider.has_value() != y.nativeProvider.has_value()) return false;
+        }
+        for (const auto& [id, x] : a.effects) {
+            const auto it = b.effects.find(id);
+            if (it == b.effects.end() || x.scope != it->second.scope || x.revoked != it->second.revoked ||
+                x.closed != it->second.closed || x.dependencyRevision != it->second.dependencyRevision ||
+                x.transactionId != it->second.transactionId) return false;
+        }
+        for (const auto& [id, x] : a.armings) {
+            const auto it = b.armings.find(id);
+            if (it == b.armings.end() || x.scope != it->second.scope || x.retired != it->second.retired ||
+                x.setterMatched != it->second.setterMatched || x.writerConfirmed != it->second.writerConfirmed) return false;
+        }
+        return true;
+    }
+
+    SetterDecision AdmissionSetter(Authority& a, const plugin::CameraCorrectionGate& gate,
+        std::uintptr_t receiver, std::uintptr_t source, float sample, float target = 70.0f,
+        bool readable = true, bool validated = true, std::uint32_t thread = 1)
+    {
+        float argument = sample;
+        auto result = a.DialogueBoundary(gate).ProcessNative(
+            {source, source ? source - 0x28 : 0, receiver, thread, sample, 110.0f, target, validated, readable}, argument);
+        Check(std::bit_cast<std::uint32_t>(argument) == std::bit_cast<std::uint32_t>(sample) &&
+            !result.prepareArgument, "scope_setter_native_argument");
+        return result;
+    }
+
+    bool ExerciseScopeAdmission(int selectedCase = 0)
+    {
+        bool pass = true;
+        constexpr std::uintptr_t r1 = 0x10000, r2 = 0x20000, victim = 0x30000, writerScope = 0x40000;
+        const auto setup = [](Authority& a, const plugin::CameraCorrectionGate& gate) {
+            config::FeatureConfig settings;
+            settings.dialogueZoomPolicy = config::DialogueZoomPolicy::Reduced;
+            return a.Initialize(gate, settings);
+        };
+        for (const bool observe : {false, true}) {
+            plugin::CameraCorrectionGate gate;
+            auto guard = gate.Acquire();
+            const auto run = [&](int id) { return !selectedCase || selectedCase == id; };
+            if (run(1)) {
+                Authority a;
+                pass &= Check(setup(a, gate), "S1 initialize");
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 110);
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 100);
+                AdmissionSetter(a, gate, r1, r1 + 0x228, 70.020088f, 90.655739f);
+                const auto before = a.Read();
+                const auto reject = AdmissionSetter(a, gate, r2, r2 + 0x228, 70.08f, 90.655739f, false);
+                pass &= Check(!reject.decision.accepted && SameScopeAdmissionProjection(before, a.Read()) &&
+                    !a.Read().scopes.contains(r2), "S1 foreign invalid does not create scope");
+                const auto next = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.121719f, 90.655739f);
+                pass &= Check(next.phaseAfter == DialoguePhase::Exiting, "S1 B pair survives foreign receiver");
+            }
+            if (run(2)) {
+                Authority a;
+                pass &= Check(setup(a, gate), "S2 initialize");
+                const auto before = a.Read();
+                for (const auto& sample : {std::pair{NAN, 70.0f}, std::pair{INFINITY, 70.0f},
+                    std::pair{180.0f, 70.0f}, std::pair{110.0f, NAN}, std::pair{110.0f, 180.0f}}) {
+                    const auto r = AdmissionSetter(a, gate, r2, r2 + 0x128, sample.first, sample.second);
+                    pass &= Check(!r.decision.accepted && SameScopeAdmissionProjection(before, a.Read()), "S2 invalid values no commit");
+                }
+                for (const auto& r : {AdmissionSetter(a, gate, r2, r2 + 0x128, 110, 70, false),
+                    AdmissionSetter(a, gate, r2, 0, 110), AdmissionSetter(a, gate, r2, r2 + 0x128, 110, 70, true, true, 0)})
+                    pass &= Check(!r.decision.accepted && SameScopeAdmissionProjection(before, a.Read()), "S2 invalid boundary no commit");
+                Authority unready;
+                const auto empty = unready.Read();
+                const auto r = AdmissionSetter(unready, gate, r2, r2 + 0x128, 110);
+                pass &= Check(!r.decision.accepted && SameScopeAdmissionProjection(empty, unready.Read()), "S2 unready no commit");
+                auto shutdown = Basic(EventKind::Shutdown);
+                shutdown.evidence.callbackBoundaryValidated = true;
+                a.Accept(shutdown);
+                const auto stopped = a.Read();
+                const auto afterStop = AdmissionSetter(a, gate, r2, r2 + 0x128, 110);
+                pass &= Check(!afterStop.decision.accepted && SameScopeAdmissionProjection(stopped, a.Read()), "S2 stopping no commit");
+            }
+            if (run(3) || run(4) || run(5)) {
+                Authority a;
+                pass &= Check(setup(a, gate), "capacity initialize");
+                auto writer = CompositeInput(110);
+                writer.input = OriginalGameplay(110, writerScope, writerScope);
+                writer.input.evidence.gameplayRoleProven = false;
+                writer.input.evidence.sourceRelationValidated = true;
+                writer.input.requestPolicyAdmission = true;
+                writer.observeOutput = observe;
+                auto receipt = a.Accept(writer);
+                double baselineArgument = 110;
+                pass &= Check(receipt.decision.accepted && a.PrepareWriterArgument(receipt, baselineArgument), "capacity baseline writer");
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 110);
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 100);
+                AdmissionSetter(a, gate, r1, r1 + 0x228, 70.020088f, 90.655739f);
+                AdmissionSetter(a, gate, victim, victim + 0x128, 110);
+                if (run(3) || run(4) || run(5)) {
+                    // S3/S4/S5 share one explicitly reclaimable inactive slot.
+                    AdmissionSetter(a, gate, victim, victim + 0x128, NAN);
+                }
+                for (std::uintptr_t i = 0; a.Read().scopes.size() < Authority::MaxScopes && i < Authority::MaxScopes; ++i) {
+                    const auto id = 0x50000 + i * 0x1000;
+                    AdmissionSetter(a, gate, id, id + 0x128, 110);
+                }
+                if (run(4)) {
+                    float cinematicArgument = 110;
+                    const auto enter = a.CinematicBoundary(gate).Enter({110, 32.0f / 9.0f, true, 1}, cinematicArgument);
+                    pass &= Check(enter.decision.accepted && a.Read().cinematicSelectionActive, "S4 cinematic setup");
+                }
+                const auto before = a.Read();
+                pass &= Check(before.scopes.size() == Authority::MaxScopes && before.scopes.contains(victim) &&
+                    before.scopes.at(victim).dialogue == DialoguePhase::None &&
+                    (run(4) || before.scopes.at(r1).dialogue == DialoguePhase::Active) &&
+                    before.baseline && before.baseline->source == writerScope && before.lastWriterScope == writerScope,
+                    "capacity setup protected and reclaimable scopes");
+                if (run(3)) {
+                    const auto reject = AdmissionSetter(a, gate, r2, r2 + 0x128, 110, 70, false);
+                    pass &= Check(!reject.decision.accepted && SameScopeAdmissionProjection(before, a.Read()), "S3 invalid cannot evict");
+                }
+                if (run(4)) {
+                    const auto reject = AdmissionSetter(a, gate, r2, r2 + 0x128, 110);
+                    pass &= Check(!reject.decision.accepted && SameScopeAdmissionProjection(before, a.Read()), "S4 reducer rejection rolls back staged eviction");
+                }
+                if (run(5)) {
+                    const auto candidate = AdmissionSetter(a, gate, r2, r2 + 0x128, 110);
+                    const auto after = a.Read();
+                    pass &= Check(candidate.decision.accepted && candidate.phaseAfter == DialoguePhase::Candidate &&
+                        after.revision == before.revision + 1 && after.scopes.contains(r2) && !after.scopes.contains(victim) &&
+                        after.scopes.contains(r1) && after.scopes.contains(writerScope) && after.scopes.at(r1).dialogue == DialoguePhase::Active,
+                        "S5 valid new candidate evicts only unprotected inactive scope");
+                    const auto activated = AdmissionSetter(a, gate, r2, r2 + 0x128, 100);
+                    pass &= Check(activated.phaseAfter == DialoguePhase::Active &&
+                        a.Read().scopes.at(r1).dialogue == DialoguePhase::Active,
+                        "S5 new receiver activates without replacing R1");
+                    Authority unvalidated;
+                    pass &= Check(setup(unvalidated, gate), "S5 observed initialize");
+                    const auto observed = AdmissionSetter(unvalidated, gate, r2, r2 + 0x128, 110, 70, true, false);
+                    const auto state = unvalidated.Read();
+                    pass &= Check(observed.decision.accepted && observed.phaseAfter == DialoguePhase::Candidate &&
+                        !state.scopes.at(r2).candidateTracker.HasReceiverIdentity(r2, r2 + 0x128, state.cinematicGeneration),
+                        "S5 observed candidate does not establish validated identity");
+                    plugin::CameraWriterInput sample;
+                    sample.sourceIdentity = r2; sample.outputObjectIdentity = r2 + 0x800;
+                    sample.threadId = 1; sample.incomingFov = 100; sample.aspect = 32.0f / 9.0f;
+                    sample.aspectValid = sample.flagsValid = true; sample.flags = 4;
+                    plugin::CameraWriterEngineOperations engine;
+                    float argument = 100;
+                    const auto physical = unvalidated.WriterBoundary(gate).ProcessNative(sample, argument, engine, observe);
+                    pass &= Check(physical.decision.correction != CorrectionOwner::Dialogue,
+                        "S5 unvalidated candidate cannot authorize Dialogue Writer");
+                    AdmissionSetter(unvalidated, gate, r2, r2 + 0x128, 100);
+                }
+            }
+            if (run(3)) {
+                Authority protectedFull;
+                pass &= Check(setup(protectedFull, gate), "S3 protected initialize");
+                for (std::uintptr_t i = 0; i < Authority::MaxScopes; ++i) {
+                    const auto id = 0x100000 + i * 0x1000;
+                    AdmissionSetter(protectedFull, gate, id, id + 0x128, 110);
+                }
+                const auto before = protectedFull.Read();
+                const auto reject = AdmissionSetter(protectedFull, gate, r2, r2 + 0x128, 110, 70, false);
+                pass &= Check(before.scopes.size() == Authority::MaxScopes && !reject.decision.accepted &&
+                    SameScopeAdmissionProjection(before, protectedFull.Read()), "S3 no eligible victim");
+            }
+            if (run(6)) {
+                Authority a;
+                pass &= Check(setup(a, gate), "S6 initialize");
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 110);
+                const auto before = a.Read();
+                const auto invalid = AdmissionSetter(a, gate, r1, r1 + 0x128, NAN);
+                pass &= Check(a.Read().revision == before.revision + 1 && a.Read().scopes.at(r1).dialogue == DialoguePhase::None,
+                    "S6 existing entry candidate reset commits");
+                (void)invalid;
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 110);
+                AdmissionSetter(a, gate, r1, r1 + 0x128, 100);
+                const auto b1 = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.020088f, 90.655739f);
+                const auto cancel = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.08f, 90.655739f, false);
+                const auto repeat = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.08f, 90.655739f, false);
+                const auto b2 = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.121719f, 90.655739f);
+                const auto b3 = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.251068f, 90.655739f);
+                pass &= Check(!cancel.decision.accepted && cancel.decision.revision == b1.decision.revision + 1 &&
+                    repeat.decision.revision == cancel.decision.revision && b2.phaseAfter == DialoguePhase::Active &&
+                    b3.phaseAfter == DialoguePhase::Exiting, "S6 cancellation and fresh pair");
+            }
+            if (run(7)) {
+                Authority a;
+                pass &= Check(setup(a, gate), "S7 initialize");
+                auto enter = Basic(EventKind::CinematicEnter, 1);
+                enter.generation = 1;
+                auto exit = Basic(EventKind::CinematicExit, 1);
+                exit.generation = 1;
+                exit.evidence.sourceRelationValidated = true;
+                auto arm = Basic(EventKind::ProviderArmed, 1);
+                arm.component = 202; arm.thread = 303; arm.generation = 1; arm.providerGeneration = 7;
+                arm.evidence.callerValidated = true;
+                pass &= Check(a.Accept(enter).accepted && a.Accept(exit).accepted && a.Accept(arm).accepted, "S7 recovery and provider setup");
+                const auto before = a.Read();
+                const auto reject = AdmissionSetter(a, gate, r2, r2 + 0x128, 110, 70, false);
+                pass &= Check(!reject.decision.accepted && SameScopeAdmissionProjection(before, a.Read()), "S7 protected provider and recovery unchanged");
+            }
+            if (run(8)) {
+                for (int mutation = 0; mutation < 3; ++mutation) {
+                    Authority a;
+                    pass &= Check(setup(a, gate), "S8 initialize");
+                    auto writer = CompositeInput(110);
+                    auto receipt = a.Accept(writer);
+                    const auto revision = a.Read().revision;
+                    if (mutation == 0) AdmissionSetter(a, gate, r2, r2 + 0x128, 110, 70, false);
+                    if (mutation == 1) AdmissionSetter(a, gate, r2, r2 + 0x128, 110);
+                    if (mutation == 2 || mutation == 3) {
+                        AdmissionSetter(a, gate, r1, r1 + 0x128, 110);
+                        AdmissionSetter(a, gate, r1, r1 + 0x128, 100);
+                        AdmissionSetter(a, gate, r1, r1 + 0x228, 70.020088f, 90.655739f);
+                        if (mutation == 2) {
+                            // Take a fresh receipt immediately before the cancellation.
+                            auto fresh = a.Accept(writer);
+                            const auto before = a.Read().revision;
+                            const auto cancelled = AdmissionSetter(a, gate, r1, r1 + 0x228, 70.08f, 90.655739f, false);
+                            double arg = 110;
+                            pass &= Check(cancelled.decision.revision == before + 1 && !a.PrepareWriterArgument(fresh, arg),
+                                "S8 meaningful cancellation invalidates receipt");
+                            continue;
+                        }
+                        AdmissionSetter(a, gate, r1, r1 + 0x228, 70.08f, 90.655739f, false);
+                        continue;
+                    }
+                    double writerArgument = 110;
+                    const bool prepared = a.PrepareWriterArgument(receipt, writerArgument);
+                    pass &= Check(mutation == 0 ? (a.Read().revision == revision && prepared) :
+                        (a.Read().revision == revision + 1 && !prepared), "S8 receipt revision contract");
+                }
+            }
+        }
+        std::cout << (pass ? "PASS" : "FAIL") << ": scope admission S" << selectedCase << '\n';
+        return pass;
+    }
+
     bool ExerciseShadowReplay()
     {
         assertions = 0;
@@ -1332,6 +1806,10 @@ namespace
 
 int main(int argc, char** argv)
 {
+    if (argc == 2 && std::string_view(argv[1]).starts_with("--scope-s")) {
+        const int id = argv[1][9] - '0';
+        return ExerciseScopeAdmission(id) ? 0 : 1;
+    }
     if (argc == 2 && std::string_view(argv[1]) == "--corrective-bindings")
         return ExerciseCorrectiveBindings() ? 0 : 1;
     if (argc == 2 && std::string_view(argv[1]) == "--composite-writer")
@@ -1340,6 +1818,8 @@ int main(int argc, char** argv)
         return ExerciseHardening() ? 0 : 1;
     if (argc == 2 && std::string_view(argv[1]) == "--shadow-replay")
         return ExerciseShadowReplay() ? 0 : 1;
+    if (argc == 2 && std::string_view(argv[1]) == "--dialogue-lifetime")
+        return ExerciseDialogueLifetime() ? 0 : 1;
     bool pass = ExerciseOwnershipAndR1Projection();
     pass &= ExerciseArmingIdentity();
     pass &= ExerciseSourceAndProvenance();
@@ -1348,6 +1828,9 @@ int main(int argc, char** argv)
     pass &= ExerciseHardening();
     pass &= ExerciseCompositeWriter();
     pass &= ExerciseCorrectiveBindings();
+    pass &= ExerciseDialogueLifetime();
+    for (int scenario = 1; scenario <= 8; ++scenario)
+        pass &= ExerciseScopeAdmission(scenario);
     std::cout << (pass ? "PASS" : "FAIL") << ": lifecycle_authority_m1_harness assertions="
         << assertions << '\n';
     return pass ? 0 : 1;

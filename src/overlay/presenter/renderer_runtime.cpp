@@ -2290,6 +2290,16 @@ namespace overlay
             const auto unavailable = Tr(localization_, loc::common::Unavailable);
             ImGui::TextColored(FeatureStatusColor(FeatureStatusTone::Error), "%s", unavailable.c_str());
         } else {
+            const auto applyFrameSetting = [&](const plugin::RuntimeSettingMutation& mutation) {
+                if (!ApplySetting(mutation, logger_)) return false;
+                plugin::RuntimeSettingsSnapshot updatedSettings{};
+                plugin::OverlaySemanticSnapshot updatedSemantic{};
+                if (plugin::GetRuntimeSettingsApi().Snapshot(updatedSettings))
+                    frameSettings = std::move(updatedSettings);
+                if (plugin::GetOverlaySemanticSnapshot(updatedSemantic))
+                    semantic = updatedSemantic;
+                return true;
+            };
             const auto runtimeSettingsLabel = Tr(localization_, loc::section::RuntimeSettings);
             const std::string toggleKeyName = config::HotkeyName(frameSettings.overlayToggleKey);
             const auto mouseCaptureNotice = Tr(localization_, loc::notice::MouseCapture,
@@ -2355,7 +2365,7 @@ namespace overlay
             ImGui::BeginGroup();
             bool gameplayEnabled = frameSettings.gameplayEnabled;
             if (ImGui::Checkbox("##gameplay_enabled", &gameplayEnabled) &&
-                !ApplySetting(plugin::RuntimeSettingMutation::GameplayEnabled(gameplayEnabled), logger_))
+                !applyFrameSetting(plugin::RuntimeSettingMutation::GameplayEnabled(gameplayEnabled)))
                 gameplayEnabled = frameSettings.gameplayEnabled;
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::common::Enabled);
@@ -2366,7 +2376,7 @@ namespace overlay
             const auto gameplayCombo = DrawSelectorCombo("##gameplay_mode",
                 frameSettings.gameplayMode, gameplayModes);
             if (gameplayCombo.valueChanged)
-                ApplySetting(plugin::RuntimeSettingMutation::Gameplay(gameplayCombo.value), logger_);
+                applyFrameSetting(plugin::RuntimeSettingMutation::Gameplay(gameplayCombo.value));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::setting::Mode);
             ImGui::EndGroup();
@@ -2379,9 +2389,7 @@ namespace overlay
             ImGui::BeginGroup();
             bool cinematicsEnabled = frameSettings.cinematicsEnabled;
             if (ImGui::Checkbox("##cinematics_enabled", &cinematicsEnabled)) {
-                if (ApplySetting(plugin::RuntimeSettingMutation::CinematicsEnabled(
-                    cinematicsEnabled), logger_))
-                    frameSettings.cinematicsEnabled = cinematicsEnabled;
+                applyFrameSetting(plugin::RuntimeSettingMutation::CinematicsEnabled(cinematicsEnabled));
             }
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::common::Enabled);
@@ -2393,8 +2401,8 @@ namespace overlay
             const auto cinematicAspectCombo = DrawSelectorCombo("##cinematic_aspect",
                 frameSettings.cinematicAspectPolicy, cinematicAspects);
             if (cinematicAspectCombo.valueChanged)
-                ApplySetting(plugin::RuntimeSettingMutation::CinematicAspect(
-                    cinematicAspectCombo.value), logger_);
+                applyFrameSetting(plugin::RuntimeSettingMutation::CinematicAspect(
+                    cinematicAspectCombo.value));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::setting::CinematicFraming);
             ImGui::EndGroup();
@@ -2405,8 +2413,8 @@ namespace overlay
             const auto cinematicFovCombo = DrawSelectorCombo("##cinematic_fov",
                 frameSettings.cinematicFovMode, cinematicFovs);
             if (cinematicFovCombo.valueChanged)
-                ApplySetting(plugin::RuntimeSettingMutation::CinematicFov(
-                    cinematicFovCombo.value), logger_);
+                applyFrameSetting(plugin::RuntimeSettingMutation::CinematicFov(
+                    cinematicFovCombo.value));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::setting::FovMode);
             ImGui::EndGroup();
@@ -2427,10 +2435,8 @@ namespace overlay
             ImGui::SeparatorText(dialogueHeader.c_str());
             ImGui::BeginGroup();
             bool dialogueEnabled = frameSettings.dialogueEnabled;
-            if (ImGui::Checkbox("##dialogue_enabled", &dialogueEnabled) &&
-                ApplySetting(plugin::RuntimeSettingMutation::DialogueEnabled(
-                    dialogueEnabled), logger_))
-                frameSettings.dialogueEnabled = dialogueEnabled;
+            if (ImGui::Checkbox("##dialogue_enabled", &dialogueEnabled))
+                applyFrameSetting(plugin::RuntimeSettingMutation::DialogueEnabled(dialogueEnabled));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::common::Enabled);
             ImGui::EndGroup();
@@ -2441,8 +2447,7 @@ namespace overlay
             const auto dialogueCombo = DrawSelectorCombo("##dialogue_zoom",
                 frameSettings.dialogueZoomPolicy, dialoguePolicies);
             if (dialogueCombo.valueChanged)
-                ApplySetting(plugin::RuntimeSettingMutation::Dialogue(
-                    dialogueCombo.value), logger_);
+                applyFrameSetting(plugin::RuntimeSettingMutation::Dialogue(dialogueCombo.value));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::setting::Mode);
             ImGui::EndGroup();
@@ -2470,8 +2475,7 @@ namespace overlay
                 if (!CloseActiveComboForEscapeRequest()) {
                     const bool autoSelected = frameSettings.overlayLocaleAuto;
                     if (ImGui::Selectable("Auto (Game Language)", autoSelected)) {
-                        if (ApplySetting(plugin::RuntimeSettingMutation::AutoLocale(true), logger_)) {
-                            frameSettings.overlayLocaleAuto = true;
+                        if (applyFrameSetting(plugin::RuntimeSettingMutation::AutoLocale(true))) {
                             if (!RequestAutoLanguageSynchronization(gameWindow_) && logger_)
                                 logger_("OVERLAY_AUTO_LANGUAGE_SYNC_REQUEST_FAILED");
                         }
@@ -2485,12 +2489,9 @@ namespace overlay
                         if (selectorFont) ImGui::PushFont(selectorFont);
                         if (ImGui::Selectable(locale.displayName.data(), isSelected)) {
                             const std::string targetLocaleCode(locale.code);
-                            if (ApplySetting(plugin::RuntimeSettingMutation::LocaleCode(
-                                    targetLocaleCode), logger_)) {
-                                frameSettings.overlayLocaleCode = targetLocaleCode;
-                                frameSettings.overlayLocaleAuto = false;
-                                frameSettings.overlayFontSize = locale.initialFontSize;
-                                pendingFontSizePixels_ = locale.initialFontSize;
+                            if (applyFrameSetting(plugin::RuntimeSettingMutation::LocaleCode(
+                                    targetLocaleCode))) {
+                                pendingFontSizePixels_ = frameSettings.overlayFontSize;
                             }
                         }
                         if (selectorFont) ImGui::PopFont();
@@ -2513,7 +2514,7 @@ namespace overlay
             if (fontSizeEditFinished && pendingFontSizePixels_ != frameSettings.overlayFontSize) {
                 const auto mutation = plugin::RuntimeSettingMutation::FontSize(
                     pendingFontSizePixels_);
-                if (ApplySetting(mutation, logger_)) {
+                if (applyFrameSetting(mutation)) {
                     frameSettings.overlayFontSize = pendingFontSizePixels_;
                 }
             } else if (!ImGui::IsItemActive() && !fontSizeEditFinished) {
@@ -2564,7 +2565,7 @@ namespace overlay
             if (ImGui::Checkbox("##hotkeys_enabled", &hotkeysEnabled)) {
                 const auto mutation = plugin::RuntimeSettingMutation::HotkeysEnabled(
                     hotkeysEnabled);
-                ApplySetting(mutation, logger_);
+                applyFrameSetting(mutation);
             }
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::common::Enabled);
@@ -2580,10 +2581,8 @@ namespace overlay
             ImGui::SeparatorText(diagnosticsHeader.c_str());
             ImGui::BeginGroup();
             bool diagnosticsEnabled = frameSettings.diagnosticsEnabled;
-            if (ImGui::Checkbox("##diagnostics_enabled", &diagnosticsEnabled) &&
-                ApplySetting(plugin::RuntimeSettingMutation::DiagnosticsEnabled(
-                    diagnosticsEnabled), logger_))
-                frameSettings.diagnosticsEnabled = diagnosticsEnabled;
+            if (ImGui::Checkbox("##diagnostics_enabled", &diagnosticsEnabled))
+                applyFrameSetting(plugin::RuntimeSettingMutation::DiagnosticsEnabled(diagnosticsEnabled));
             ImGui::SameLine();
             DrawParameterLabel(localization_, loc::common::Enabled);
             ImGui::EndGroup();

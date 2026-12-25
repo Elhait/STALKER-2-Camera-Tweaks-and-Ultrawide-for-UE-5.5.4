@@ -12,7 +12,7 @@ namespace dialogue
     float TransformProjectionSample(float incoming, float baseline, float target);
     float TransformProjectionSample(float incoming, float baseline,
         float nativeTarget, float target);
-    float TransformExitSample(float incoming, float baseline, float target, float exitStart);
+    float TransformExitSample(float incoming, float nativeEndpoint, float outputStart, float exitStart);
     float MapProjectionTransitionSample(float incoming, float nativeStart,
         float nativeTarget, float outputStart, float outputTarget) noexcept;
     float ResolveDialogueDestinationTarget(config::DialogueZoomPolicy policy,

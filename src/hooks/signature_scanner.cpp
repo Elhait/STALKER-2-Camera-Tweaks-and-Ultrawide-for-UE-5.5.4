@@ -1,34 +1,39 @@
 #include "signature_scanner.hpp"
 
-#include <cstdlib>
+#include <charconv>
 #include <cstring>
+#include <string_view>
 #include <windows.h>
 
 namespace
 {
-    // FindAll is called only with internally authored signatures and a valid
-    // loaded module. This parser intentionally is not a general-purpose
-    // untrusted pattern parser.
     std::vector<int> PatternBytes(const char* pattern)
     {
+        if (!pattern) return {};
+
+        std::string_view remaining{pattern};
         std::vector<int> bytes;
-        auto* current = const_cast<char*>(pattern);
-        auto* end = current + std::strlen(current);
-        while (current < end) {
-            while (current < end && *current == ' ') ++current;
-            if (current >= end) break;
-            if (*current == '?') {
-                ++current;
-                if (current < end && *current == '?') ++current;
+        bool hasLiteral = false;
+        while (true) {
+            const auto start = remaining.find_first_not_of(' ');
+            if (start == std::string_view::npos) break;
+            remaining.remove_prefix(start);
+
+            const auto token = remaining.substr(0, remaining.find(' '));
+            if (token.size() != 2) return {};
+            if (token == "??") {
                 bytes.push_back(-1);
             } else {
-                auto* tokenEnd = current;
-                const auto value = std::strtoul(current, &tokenEnd, 16);
-                if (tokenEnd == current) break;
-                current = tokenEnd;
+                unsigned char value{};
+                const auto end = token.data() + token.size();
+                const auto result = std::from_chars(token.data(), end, value, 16);
+                if (result.ec != std::errc{} || result.ptr != end) return {};
                 bytes.push_back(value);
+                hasLiteral = true;
             }
+            remaining.remove_prefix(token.size());
         }
+        if (!hasLiteral) return {};
         return bytes;
     }
 
@@ -50,6 +55,8 @@ namespace
     std::vector<std::uint8_t*> PatternScanAll(void* module, const char* signature)
     {
         const auto patternBytes = PatternBytes(signature);
+        if (patternBytes.empty()) return {};
+
         std::vector<std::uint8_t*> results;
         ForEachExecutableSection(module, [&](std::uint8_t* scanBytes, std::size_t scanSize) {
             if (patternBytes.size() > scanSize) return;

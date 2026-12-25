@@ -103,4 +103,4 @@ Keep production recovery unchanged. Use this capture to refine the transition co
 
 No repair is claimed from the successful diagnostic capture.
 
-The follow-up [recovery contract proposal](../plans/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md) separates native blend completion from mod handoff, compares the two mathematical alternatives and records their conditional evidence requirements. It does not supersede production invariants or select a new output curve.
+The follow-up [recovery contract proposal](../completed/POST_EXIT_RECOVERY_CONTRACT_PROPOSAL_2026-11-11.md) separates native blend completion from mod handoff, compares the two mathematical alternatives and records their conditional evidence requirements. It does not supersede production invariants or select a new output curve.

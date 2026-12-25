@@ -327,6 +327,9 @@ namespace plugin
         std::uint32_t threadId{};
         dialogue::PostExitProviderWriterEvidence postExitProviderEvidence{};
         bool providerDialogueContinuation{};
+        bool ordinaryDialogueContinuation{};
+        float ordinaryDialogueExitStart{std::numeric_limits<float>::quiet_NaN()};
+        float ordinaryDialogueExitTarget{std::numeric_limits<float>::quiet_NaN()};
         float providerDialogueBaseline{std::numeric_limits<float>::quiet_NaN()};
         float providerDialogueNativeTarget{std::numeric_limits<float>::quiet_NaN()};
         float providerDialogueTarget{std::numeric_limits<float>::quiet_NaN()};
@@ -1089,6 +1092,24 @@ namespace plugin
         return outcome;
     }
 
+    inline float ResolveOrdinaryDialogueWriterFov(const CameraWriterInput& input,
+        camera::CoordinatorState coordinator)
+    {
+        if (coordinator != camera::CoordinatorState::Gameplay ||
+            !input.ordinaryDialogueContinuation || input.providerDialogueInputAlreadyCorrected ||
+            !input.dialogueCorrectionEnabled || input.dialoguePolicy == config::DialogueZoomPolicy::Native ||
+            !IsValidCameraWriterFov(input.providerDialogueBaseline) ||
+            !IsValidCameraWriterFov(input.providerDialogueNativeTarget) ||
+            !IsValidCameraWriterFov(input.providerDialogueTarget)) return input.incomingFov;
+        const float mapped = std::isfinite(input.ordinaryDialogueExitStart) &&
+            IsValidCameraWriterFov(input.ordinaryDialogueExitTarget)
+            ? dialogue::TransformExitSample(input.incomingFov, input.ordinaryDialogueExitTarget,
+                input.providerDialogueTarget, input.ordinaryDialogueExitStart)
+            : dialogue::TransformProjectionSample(input.incomingFov,
+                input.providerDialogueBaseline, input.providerDialogueNativeTarget, input.providerDialogueTarget);
+        return IsValidCameraWriterFov(mapped) ? mapped : input.incomingFov;
+    }
+
     inline CameraWriterGameplayResult ProcessGameplayHorPlusWriter(
         CameraWriterGameplayStateView state,
         const CameraWriterInput& input,
@@ -1111,8 +1132,26 @@ namespace plugin
             result.handled = true;
             result.enabledTransitionHandled = true;
             result.reason = "ENABLED_TRANSITION";
+            // Gameplay restoration may stop its own path. An independently
+            // admitted ordinary Dialogue still owns its FOV transform.
+            if (!input.gameplayEnabled) {
+                const float dialogueFov = ResolveOrdinaryDialogueWriterFov(input, coordinator);
+                if (dialogueFov != input.incomingFov) {
+                    result.outputFov = dialogueFov;
+                    result.applied = true;
+                }
+            }
             return result;
         }
+
+        const float ordinaryDialogueFov = ResolveOrdinaryDialogueWriterFov(input, coordinator);
+        const bool ordinaryMapped = ordinaryDialogueFov != input.incomingFov;
+        const auto finishOrdinaryWithoutGameplay = [&] {
+            if (ordinaryMapped) {
+                result.outputFov = ordinaryDialogueFov;
+                result.applied = true;
+            }
+        };
 
         if (!input.gameplayEnabled) {
             // Enabled is terminal for correction policy. This remaining
@@ -1130,13 +1169,16 @@ namespace plugin
             }
             result.handled = true;
             result.reason = "GAMEPLAY_DISABLED";
+            finishOrdinaryWithoutGameplay();
             return result;
         }
 
         const bool runtimeCombine = input.gameplayMode ==
             config::GameplayMode::RuntimeCombine;
-        if (input.gameplayMode != config::GameplayMode::HorPlus && !runtimeCombine)
+        if (input.gameplayMode != config::GameplayMode::HorPlus && !runtimeCombine) {
+            finishOrdinaryWithoutGameplay();
             return result;
+        }
 
         // The production hook retries a pending AspectRecalculation ->
         // HorPlus transition before entering the ordinary writer read/policy
@@ -1218,8 +1260,8 @@ namespace plugin
             IsValidCameraWriterAspect(result.policyAspect) &&
             (!runtimeCombine || result.runtimeCombineConfirmed);
         result.policyAspectValid = policyAspectValid;
-        float gameplayPolicyInput = input.incomingFov;
-        bool providerDialogueMapped = false;
+        float gameplayPolicyInput = ordinaryDialogueFov;
+        bool providerDialogueMapped = ordinaryMapped;
         if (input.providerDialogueContinuation &&
             !input.providerDialogueInputAlreadyCorrected &&
             input.dialogueCorrectionEnabled &&
@@ -1328,11 +1370,28 @@ namespace plugin
             result.handled = true;
             result.enabledTransitionHandled = true;
             result.reason = "ENABLED_TRANSITION";
+            // Gameplay restoration may stop its own path. An independently
+            // admitted ordinary Dialogue still owns its FOV transform.
+            if (!input.gameplayEnabled) {
+                const float dialogueFov = ResolveOrdinaryDialogueWriterFov(input, coordinator);
+                if (dialogueFov != input.incomingFov) {
+                    result.outputFov = dialogueFov;
+                    result.applied = true;
+                }
+            }
             return result;
         }
+        const float ordinaryDialogueFov = ResolveOrdinaryDialogueWriterFov(input, coordinator);
+        const auto applyOrdinaryDialogue = [&] {
+            if (ordinaryDialogueFov != input.incomingFov) {
+                result.outputFov = ordinaryDialogueFov;
+                result.applied = true;
+            }
+        };
         if (!input.gameplayEnabled) {
             result.handled = true;
             result.reason = "GAMEPLAY_DISABLED";
+            applyOrdinaryDialogue();
             if (coordinator == camera::CoordinatorState::Gameplay) {
                 const auto fields = ReadCameraWriterAspectFlags(engineOperations,
                     input.sourceIdentity, false);
@@ -1362,6 +1421,7 @@ namespace plugin
         result.sourceReadable = true;
         result.aspect = fields.aspect;
         result.flags = fields.flags;
+        applyOrdinaryDialogue();
         result.previousSource = state.lastGameplayCameraSource.exchange(
             input.sourceIdentity, std::memory_order_acq_rel);
         result.previousFov = state.lastGameplayCameraFov.exchange(

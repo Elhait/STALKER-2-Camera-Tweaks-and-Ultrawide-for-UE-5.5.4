@@ -195,8 +195,8 @@ namespace authority_transition_model
                 f.Setter(dialogueTarget, reduced, "event/provider-admission");
                 break;
             case C::PreparedWriter:
-                writer(reduced, f.HorPlus(reduced),
-                    edge.after == F::ProviderSteady ? Owner::Dialogue : Owner::Gameplay,
+                writer(edge.after == F::ProviderSteady ? reduced : dialogueTarget, f.HorPlus(reduced),
+                    Owner::Dialogue,
                     "event/prepared-writer");
                 break;
             case C::NativeEndpointWriter:
@@ -220,15 +220,15 @@ namespace authority_transition_model
             case C::DescentSetter: {
                 f.phase_ = Milestone::Dialogue;
                 const float raw = std::lerp(base, dialogueTarget, 0.55f);
-                f.Setter(raw, f.EnterSample(raw), "event/descent-setter");
+                f.Setter(raw, raw, "event/descent-setter");
                 break;
             }
             case C::SteadySetter:
-                f.Setter(dialogueTarget, reduced, "event/steady-setter");
+                f.Setter(dialogueTarget, edge.before == F::ProviderSteady ? reduced : dialogueTarget, "event/steady-setter");
                 break;
             case C::BlendArmer: {
                 const auto result = f.authority_.CinematicBoundary(f.gate_).Armer(
-                    {0xCA, f.options_.source, 7, reduced, enteredTarget_, reduced,
+                    {0xCA, f.options_.source, 7, dialogueTarget, enteredTarget_, dialogueTarget,
                      f.options_.aspect, f.options_.aspect, 4, true, true});
                 f.phase_ = edge.after == F::BlendArmerBound ? Milestone::ArmerBound : Milestone::Cinematic;
                 f.Observe("event/blend-armer");
@@ -237,7 +237,7 @@ namespace authority_transition_model
             }
             case C::BlendStartWriter: {
                 const float progress = 0.125f * (variant % 5);
-                writer(std::lerp(reduced, target, progress), std::lerp(f.HorPlus(reduced), target, progress),
+                writer(std::lerp(dialogueTarget, target, progress), std::lerp(f.HorPlus(reduced), target, progress),
                     Owner::Cinematic, "event/blend-start-writer");
                 break;
             }
@@ -245,21 +245,36 @@ namespace authority_transition_model
                 writer(target, target, Owner::Cinematic, "event/blend-endpoint");
                 break;
             case C::ExitSetter:
+                exitProvider_ = edge.before == F::ProviderSteady;
+                if (!exitProvider_) f.setter_.nativeTarget = base;
+                exitArgument_ = exitProvider_ ? reduced : exitStart;
+                if (exitProvider_) f.phase_ = Milestone::Exiting;
+                if (exitProvider_) f.Setter(exitStart, exitArgument_, "event/dialogue-exit-setter");
+                else f.Setter(exitStart, exitArgument_, "event/dialogue-exit-setter", SetterExpectation::UnconfirmedExit);
                 f.phase_ = Milestone::Exiting;
-                exitArgument_ = reduced;
-                f.Setter(exitStart, exitArgument_, "event/dialogue-exit-setter");
+                if (!exitProvider_) {
+                    const float confirm = std::lerp(exitStart, base, 0.04f);
+                    f.Setter(confirm, confirm, "event/dialogue-exit-confirm");
+                }
+                f.Observe("event/dialogue-exit-confirmed");
                 break;
             case C::ExitMiddleSetter: {
                 const float sample = std::lerp(exitStart, base, 0.4f);
                 const double progress = (Projection(sample) - Projection(exitStart)) /
                     (Projection(base) - Projection(exitStart));
-                exitArgument_ = Degrees(std::lerp(Projection(reduced), Projection(base), progress));
+                exitArgument_ = exitProvider_ ? Degrees(std::lerp(Projection(reduced), Projection(base), progress)) : sample;
                 f.Setter(sample, exitArgument_, "event/dialogue-exit-middle-setter");
                 break;
             }
-            case C::ExitWriter:
-                writer(exitArgument_, f.HorPlus(exitArgument_), Owner::Gameplay, "event/dialogue-exit-writer");
+            case C::ExitWriter: {
+                const double progress = (Projection(exitArgument_) - Projection(exitStart)) /
+                    (Projection(base) - Projection(exitStart));
+                const float expected = exitProvider_ ? exitArgument_ :
+                    Degrees(std::lerp(Projection(reduced), Projection(base), progress));
+                writer(exitArgument_, f.HorPlus(expected),
+                    exitProvider_ ? Owner::Gameplay : Owner::Dialogue, "event/dialogue-exit-writer");
                 break;
+            }
             case C::RearmSetter:
                 f.phase_ = Milestone::Rearm;
                 f.Setter(base, base, "event/rearm-setter");
@@ -278,8 +293,19 @@ namespace authority_transition_model
                     ? std::lerp(f.setter_.incomingFov, base, 0.5f) : 145.0f;
                 f.options_.native = changed;
                 f.setter_.nativeTarget = changed;
-                f.phase_ = Milestone::Returned;
+                if (!exitProvider_) {
+                    const float first = std::lerp(f.setter_.incomingFov, changed, 0.25f);
+                    const float second = std::lerp(first, changed, 0.25f);
+                    f.Setter(first, first, "event/changed-exit-start", SetterExpectation::RetargetExit);
+                    f.Setter(second, second, "event/changed-exit-confirm");
+                }
+                else f.phase_ = Milestone::Returned;
                 f.Setter(changed, changed, "event/changed-exit-endpoint");
+                f.phase_ = Milestone::Returned;
+                if (!exitProvider_) {
+                    // The native return endpoint is the newly observed target.
+                    writer(changed, f.HorPlus(changed), Owner::Dialogue, "event/changed-exit-writer");
+                }
                 f.setter_.nativeTarget = dialogueTarget;
                 f.Expect(f.authority_.Read().scopes.at(f.options_.source).dialogue ==
                     la::DialoguePhase::None, "verified changed endpoint completes Dialogue on the same receiver");
@@ -288,7 +314,13 @@ namespace authority_transition_model
             case C::TerminalSetter:
                 f.setter_.nativeTarget = base;
                 f.phase_ = Milestone::Returned;
-                f.Setter(base, base, "event/terminal-setter");
+                if (exitProvider_)
+                    f.Setter(base, base, "event/terminal-setter");
+                else {
+                    // A settings-only FOV change supplies no new native sample.
+                    const float endpoint = f.setter_.incomingFov;
+                    writer(endpoint, f.HorPlus(endpoint), Owner::Dialogue, "event/terminal-writer");
+                }
                 f.setter_.nativeTarget = dialogueTarget;
                 break;
             case C::ForeignReceiver: {
@@ -327,6 +359,7 @@ namespace authority_transition_model
     private:
         Sequence fixture_;
         float enteredTarget_{}, exitArgument_{};
+        bool exitProvider_{};
     };
 
     using CallbackPath = std::vector<const CallbackEdge*>;

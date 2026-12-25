@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 #include <mutex>
 #include <type_traits>
@@ -161,6 +162,8 @@ namespace diagnostics
         CameraStateWriterEvent last{};
         std::uint64_t count{};
         std::uint64_t reported{};
+        std::uint64_t lastObservation{};
+        bool interleaved{};
     };
 
     enum class CameraStateWriterRunUpdate : std::uint8_t
@@ -170,48 +173,121 @@ namespace diagnostics
         Replaced,
     };
 
-    // Adjacent identical post-process transactions can be represented by one
-    // record plus their exact sequence/id range. Any payload change ends the run.
+    inline bool IsStableCameraStateWriterObservation(const CameraStateWriterEvent& event) noexcept
+    {
+        return event.kind == static_cast<std::uint8_t>(CameraStateWriterEventKind::PostProcess) &&
+            event.postStoreStatus == static_cast<std::uint8_t>(
+                CameraStatePostStoreStatus::MatchedAtCorrelatedSite) &&
+            event.actualAfterValid && event.postProcessInputValid && event.postProcessOutputValid &&
+            std::isfinite(event.postProcessInputFov) && std::isfinite(event.postProcessOutputFov) &&
+            std::memcmp(&event.postProcessInputFov, &event.postProcessOutputFov, sizeof(float)) == 0;
+    }
+
     class CameraStateWriterLogCoalescer
     {
     public:
+        static constexpr std::size_t Capacity = 8;
+
+        // A boundary closes all streams before the worker emits the new observation.
+        bool StartsNewContext(const CameraStateWriterEvent& event) const noexcept
+        {
+            const auto previous = OldestRun(false);
+            if (previous == runs_.size()) return false;
+            const auto& first = runs_[previous].first;
+            return first.receiver != event.receiver ||
+                first.lifecycleGeneration != event.lifecycleGeneration ||
+                first.gameplaySettingsEpoch != event.gameplaySettingsEpoch ||
+                first.cinematicSettingsEpoch != event.cinematicSettingsEpoch ||
+                first.dialogueSettingsEpoch != event.dialogueSettingsEpoch ||
+                first.coordinator != event.coordinator;
+        }
+
         CameraStateWriterRunUpdate Observe(const CameraStateWriterEvent& event,
             CameraStateWriterEventRun& completed) noexcept
         {
             completed = {};
-            if (!run_.count) {
-                run_ = {event, event, 1};
-                return CameraStateWriterRunUpdate::Started;
+            const auto observation = ++observation_;
+            CameraStateWriterEventRun* available{};
+            for (auto& run : runs_) {
+                if (!run.count) {
+                    if (!available) available = &run;
+                } else if (SameStream(run.first, event)) {
+                    if (SameCameraStateWriterPayload(run.first, event)) {
+                        run.interleaved |= run.lastObservation + 1 != observation;
+                        run.last = event;
+                        run.lastObservation = observation;
+                        ++run.count;
+                        return CameraStateWriterRunUpdate::Coalesced;
+                    }
+                    completed = run;
+                    run = {event, event, 1, 0, observation};
+                    return CameraStateWriterRunUpdate::Replaced;
+                }
             }
-            if (SameCameraStateWriterPayload(run_.first, event)) {
-                run_.last = event;
-                ++run_.count;
-                return CameraStateWriterRunUpdate::Coalesced;
+            if (!available) {
+                available = &runs_[OldestRun(false)];
+                completed = *available;
             }
-            completed = run_;
-            run_ = {event, event, 1};
-            return CameraStateWriterRunUpdate::Replaced;
+            *available = {event, event, 1, 0, observation};
+            return completed.count ? CameraStateWriterRunUpdate::Replaced :
+                CameraStateWriterRunUpdate::Started;
         }
 
         bool Flush(CameraStateWriterEventRun& completed) noexcept
         {
-            if (!run_.count) return false;
-            completed = run_;
-            run_ = {};
+            const auto index = OldestRun(false);
+            if (index == runs_.size()) return false;
+            completed = runs_[index];
+            runs_[index] = {};
             return true;
         }
 
-        // Publish a checkpoint without ending the logical run.
+        // Emit new streams immediately without publishing unrelated repeats.
+        bool PublishNew(CameraStateWriterEventRun& completed) noexcept
+        {
+            for (auto& run : runs_) {
+                if (run.count && !run.reported) {
+                    completed = run;
+                    run.reported = run.count;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         bool Publish(CameraStateWriterEventRun& completed) noexcept
         {
-            if (!run_.count || run_.reported == run_.count) return false;
-            completed = run_;
-            run_.reported = run_.count;
+            const auto index = OldestRun(true);
+            if (index == runs_.size()) return false;
+            auto& run = runs_[index];
+            completed = run;
+            run.reported = run.count;
             return true;
         }
 
     private:
-        CameraStateWriterEventRun run_{};
+        static bool SameStream(const CameraStateWriterEvent& first,
+            const CameraStateWriterEvent& event) noexcept
+        {
+            return first.receiver == event.receiver && first.outputObject == event.outputObject &&
+                first.fovFieldAddress == event.fovFieldAddress && first.writerSiteId == event.writerSiteId &&
+                first.threadId == event.threadId;
+        }
+
+        std::size_t OldestRun(bool unpublishedOnly) const noexcept
+        {
+            auto oldest = runs_.size();
+            for (std::size_t i = 0; i < runs_.size(); ++i) {
+                const auto& run = runs_[i];
+                if (run.count && (!unpublishedOnly || run.count != run.reported) &&
+                    (oldest == runs_.size() || run.lastObservation < runs_[oldest].lastObservation))
+                    oldest = i;
+            }
+            return oldest;
+        }
+
+        std::array<CameraStateWriterEventRun, Capacity> runs_{};
+        std::uint64_t observation_{};
     };
 
     struct CameraStateWriterLogCounters

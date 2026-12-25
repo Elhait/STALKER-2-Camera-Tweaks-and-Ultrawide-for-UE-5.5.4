@@ -1,6 +1,15 @@
 # Research archive
 
-This directory holds current task plans and historical investigation records. The current status of a task is recorded in its plan under [plans/](plans/). Sections below index previous findings and evidence by outcome. Dated statuses in that history apply to the named artifact and observation.
+This directory holds task plans and historical investigation records. The task
+disposition determines the document's location: [`plans/`](plans/) contains
+proposals awaiting user approval; [`active/`](active/) contains approved work,
+including research, implementation, review and acceptance; [`completed/`](completed/)
+contains completed and accepted tasks; [`deferred/`](deferred/) contains deferred
+tasks; and [`rejected/`](rejected/) contains rejected tasks and decisions. When
+the status changes, move the task document to its matching directory and update
+internal links. Preserve recorded evidence and limitations; ambiguous task
+dispositions require the user's decision. Dated statuses below apply only to the
+named artifact and observation.
 
 ## Completed
 
@@ -28,6 +37,7 @@ while the current U2 stage verifies primary-writer/post-helper diagnostics. Its
 evidence boundary and revisit condition are recorded in
 [`U2_CINEMATIC_TO_DIALOGUE_RENDERED_FOV_JUMP_2026-11-15.md`](deferred/U2_CINEMATIC_TO_DIALOGUE_RENDERED_FOV_JUMP_2026-11-15.md).
 
+
 ## Reports and evidence
 
 Durable technical reports belong in [`reports/`](reports/), and reusable
@@ -41,14 +51,14 @@ records the remaining replacement, pending-resize, factory-coverage and exceptio
 For the concise current state, see
 [`TESTING_AND_RESEARCH.md`](../TESTING_AND_RESEARCH.md).
 
-The current U2 Dialogue → Cinematic corrected-start repair is tracked in [its task plan](plans/U2_DIALOGUE_TO_CINEMATIC_START_HANDOFF_2026-11-14.md), with the runtime retest and Release candidate evidence under [u2-dialogue-cinematic-retest-2026-11-14](evidence/u2-dialogue-cinematic-retest-2026-11-14/).
+The historical U2 Dialogue → Cinematic corrected-start repair is recorded in [its task plan](completed/U2_DIALOGUE_TO_CINEMATIC_START_HANDOFF_2026-11-14.md), with the runtime retest and Release candidate evidence under [u2-dialogue-cinematic-retest-2026-11-14](evidence/u2-dialogue-cinematic-retest-2026-11-14/).
 
 The 2026-11-16 P0/U2 runtime capture identified a rejected provider Dialogue
 handoff after recovery and same-receiver Gameplay baseline retirement before
 Cinematic 2. Its analysis and raw log are preserved under
 [`p0-u2-runtime-2026-11-16`](evidence/p0-u2-runtime-2026-11-16/); the bounded
 offline repair and remaining runtime gate are recorded in the
-[P0/U2 integration plan](plans/P0_U2_NATIVE_REFERENCE_INTEGRATION_2026-11-15.md).
+[P0/U2 integration plan](completed/P0_U2_NATIVE_REFERENCE_INTEGRATION_2026-11-15.md).
 The follow-up capture in the same evidence folder confirms the Cinematic 2
 baseline repair, exposes a stale Cinematic EXIT setter interleaved after the
 Dialogue provider armer, and records the standalone post-cinematic Dialogue.
@@ -78,7 +88,7 @@ records. Its 45-assertion harness and test-registry audit pass. It is not wired
 to live callbacks; no ASI or game behavior changed. M2 remains NO-GO pending
 native Gameplay-role, Dialogue-terminal and arming-episode causal binding
 evidence. See the [M1 result](reports/LIFECYCLE_AUTHORITY_M1_ISOLATED_CORE_2026-11-17.md),
-[migration plan](plans/LIFECYCLE_AUTHORITY_MIGRATION_2026-11-17.md) and
+[migration plan](completed/LIFECYCLE_AUTHORITY_MIGRATION_2026-11-17.md) and
 [binding sheet](evidence/lifecycle-authority-m1-2026-11-17/native-binding-sheet.md).
 
 The recurring report that both FOV correction and Overlay stop working after
@@ -87,5 +97,5 @@ ASI and hooks initialized, but the Overlay never attached to an eligible game
 window and no camera transactions were recorded before a playable pawn was
 available. It therefore confirms an Overlay startup failure while leaving the
 reported FOV failure and the reboot-only recovery cause unresolved. See the
-[analysis plan](plans/ASI_UPDATE_RUNTIME_FAILURE_ANALYSIS_2026-11-16.md) and
+[analysis plan](completed/ASI_UPDATE_RUNTIME_FAILURE_ANALYSIS_2026-11-16.md) and
 [preserved runtime logs](evidence/asi-restart-issue-2026-11-16/).

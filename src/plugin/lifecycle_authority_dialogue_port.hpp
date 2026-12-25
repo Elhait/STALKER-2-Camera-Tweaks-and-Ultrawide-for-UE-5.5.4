@@ -22,9 +22,11 @@ namespace plugin::lifecycle_authority
             return gate_->IsHeldByCurrentThread() ? owner_->Accept(event) : Decision{};
         }
 
-        SetterDecision ProcessNative(const NativeDialogueSetter& capture, float& nativeArgument) const
+        SetterDecision ProcessNative(const NativeDialogueSetter& capture, float& nativeArgument,
+            DialogueGateTrace* trace = nullptr) const
         {
             SetterEvent event;
+            event.dialogueTrace = trace;
             event.callbackSource = capture.callbackSource;
             event.nativeArgumentBefore = nativeArgument;
             event.nativeBoundary = true;

@@ -1,4 +1,5 @@
 #include <cerrno>
+#include <cstdio>
 #include <climits>
 #include <cstdlib>
 #include <cwchar>
@@ -126,7 +127,30 @@ int RunDescendantFixture(int argc, wchar_t** argv) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc == 2 && std::wcscmp(argv[1], L"--emit-skip") == 0) {
+    if (argc >= 2 && (std::wcscmp(argv[1], L"--emit-bulk") == 0 ||
+        std::wcscmp(argv[1], L"--emit-oversized-fail") == 0 ||
+        std::wcscmp(argv[1], L"--emit-oversized-sleep") == 0)) {
+        const bool bulk = std::wcscmp(argv[1], L"--emit-bulk") == 0;
+        const std::string block(4095, 'x');
+        for (int i = 0; i < (bulk ? 150 : 300); ++i) {
+            if (std::fwrite(block.data(), 1, block.size(), stdout) != block.size() ||
+                std::fputc('\n', stdout) == EOF) return 78;
+        }
+        if (std::fflush(stdout) != 0) return 78;
+        if (std::wcscmp(argv[1], L"--emit-oversized-fail") == 0) return 7;
+        if (std::wcscmp(argv[1], L"--emit-oversized-sleep") == 0) Sleep(30000);
+        return 0;
+    }
+    if (argc == 3 && std::wcscmp(argv[1], L"--mark-file") == 0)
+        return WritePidMarker(argv[2]) ? 0 : 78;
+    if (argc >= 2 && std::wcscmp(argv[1], L"--emit-truncated-skip") == 0) {
+        const std::string block(8192, 'x');
+        for (int i = 0; i < 129; ++i)
+            if (std::fwrite(block.data(), 1, block.size(), stdout) != block.size()) return 78;
+        if (std::fputs("\nHARNESS_SUBCASE_SKIP: beyond capture limit\n", stdout) < 0) return 78;
+        return std::fflush(stdout) == 0 ? 0 : 78;
+    }
+    if (argc >= 2 && std::wcscmp(argv[1], L"--emit-skip") == 0) {
         std::wprintf(L"HARNESS_SUBCASE_SKIP: contract_fixture unavailable\n");
         return 0;
     }
@@ -143,7 +167,9 @@ int wmain(int argc, wchar_t** argv) {
     }
     const int descendantResult = RunDescendantFixture(argc, argv);
     if (descendantResult >= 0) return descendantResult;
-    if (argc != 2) return 64;
+    // CompareDiagnostics appends the mode to the same probe invocation.
+    if (argc != 2 && !(argc == 3 &&
+        (std::wcscmp(argv[2], L"off") == 0 || std::wcscmp(argv[2], L"on") == 0))) return 64;
 
     errno = 0;
     wchar_t* end = nullptr;

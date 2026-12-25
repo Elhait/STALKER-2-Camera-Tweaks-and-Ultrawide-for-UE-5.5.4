@@ -93,7 +93,7 @@ The crucial missing evidence is the exact T2→T3 write sequence. Until captured
 ## One diagnostic-only runtime capture
 
 The operator-ready WinDbg steps for this single capture are preserved in the
-[T2→T3 WinDbg capture plan](../plans/FG_RESIZE_CHAINING_T2_T3_WINDBG_CAPTURE_PLAN_2026-09-28.md).
+[T2→T3 WinDbg capture plan](../completed/FG_RESIZE_CHAINING_T2_T3_WINDBG_CAPTURE_PLAN_2026-09-28.md).
 
 Use **the existing canonical `STALKER2CameraTweaks.asi` unchanged**, with the already-confirmed local stack and the same single FG transition/resize reproduction. Do not add a renamed ASI or an in-process polling/logging path. Attach a user-mode debugger before the transition and use write watchpoints only after resolving the live addresses for the newly accepted swapchain. This preserves the canonical module basename and avoids adding a second hook implementation whose own timing could perturb formation. The watchpoints do not modify forwarding or target memory, but a debugger stop pauses the process and can perturb timing; record that limitation with the capture.
 

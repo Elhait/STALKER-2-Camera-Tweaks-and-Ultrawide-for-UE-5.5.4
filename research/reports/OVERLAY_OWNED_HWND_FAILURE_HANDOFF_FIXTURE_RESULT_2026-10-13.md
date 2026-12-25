@@ -7,7 +7,7 @@ full runs.** This validates the fixture protocol, not production integration.
 
 - Standalone harness: `research/prototypes/overlay_owned_hwnd/failure_handoff_fixture.cpp`.
 - Runner: `research/tools/run_overlay_owned_hwnd_failure_fixture.ps1`.
-- Plan: `research/plans/OVERLAY_OWNED_HWND_FAILURE_HANDOFF_FIXTURE_2026-10-12.md`.
+- Plan: `research/completed/OVERLAY_OWNED_HWND_FAILURE_HANDOFF_FIXTURE_2026-10-12.md`.
 - MSVC via VS 2022 developer environment 17.14.28; `/std:c++latest /EHsc /W4
   /WX /utf-8 /O1 /MT`. Build exit 0; no compiler warnings.
 - OS registry: DisplayVersion 25H2, build 26200.9457 (ProductName field reports

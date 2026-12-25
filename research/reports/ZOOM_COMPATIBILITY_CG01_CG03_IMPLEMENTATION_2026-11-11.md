@@ -1,6 +1,6 @@
 # CG01–CG03 — реалізація та офлайн-перевірка
 
-Дата: 2026-11-11. [План](../plans/ZOOM_COMPATIBILITY_CG01_CG03_2026-11-11.md), [початковий аудит](PRODUCTION_COMPATIBILITY_GATES_AUDIT_2026-11-11.md), [результати та ідентичності джерел](../evidence/zoom-compatibility-2026-11-11/validation-summary.json).
+Дата: 2026-11-11. [План](../completed/ZOOM_COMPATIBILITY_CG01_CG03_2026-11-11.md), [початковий аудит](PRODUCTION_COMPATIBILITY_GATES_AUDIT_2026-11-11.md), [результати та ідентичності джерел](../evidence/zoom-compatibility-2026-11-11/validation-summary.json).
 
 Production-виправлення CG01–CG03 реалізовані та офлайн-перевірені. Ручне приймання нового ASI в грі не виконано. Причина першого запуску без прийнятого cinematic ENTER залишається окремою відкритою задачею.
 

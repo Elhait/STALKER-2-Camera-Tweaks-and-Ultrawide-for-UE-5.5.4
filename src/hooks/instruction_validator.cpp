@@ -40,7 +40,7 @@ namespace hooks::validation
     bool ContainsBytes(std::uint8_t* start, std::size_t length,
         const std::uint8_t* bytes, std::size_t byteCount, const ExecutableSpan& span)
     {
-        if (length > span.size || !span.Contains(start, length)) return false;
+        if (byteCount == 0 || length > span.size || !span.Contains(start, length)) return false;
         for (std::size_t offset = 0; offset + byteCount <= length; ++offset)
             if (std::memcmp(start + offset, bytes, byteCount) == 0) return true;
         return false;

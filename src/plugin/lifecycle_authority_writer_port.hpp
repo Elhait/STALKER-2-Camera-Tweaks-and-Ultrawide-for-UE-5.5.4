@@ -38,11 +38,13 @@ namespace plugin::lifecycle_authority
     {
     public:
         WriterPortResult ProcessNative(const plugin::CameraWriterInput& sample, float& argument,
-            const plugin::CameraWriterEngineOperations& engine, bool observeOutput) const
+            const plugin::CameraWriterEngineOperations& engine, bool observeOutput,
+            DialogueGateTrace* trace = nullptr) const
         {
             if (!gate_->IsHeldByCurrentThread() || !sample.sourceIdentity ||
                 !sample.outputObjectIdentity || !sample.threadId) return {};
             WriterEvent event;
+            event.dialogueTrace = trace;
             event.observeOutput = observeOutput;
             event.nativeBoundary = true;
             auto& facts = event.input;

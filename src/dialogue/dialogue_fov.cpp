@@ -58,19 +58,19 @@ namespace dialogue
         return std::isfinite(output) ? output : incoming;
     }
 
-    float TransformExitSample(float incoming, float baseline, float target, float exitStart)
+    float TransformExitSample(float incoming, float nativeEndpoint, float outputStart, float exitStart)
     {
         constexpr float radiansPerDegree = 0.01745329251994329577f;
         const float startProjection = std::tan(exitStart * 0.5f * radiansPerDegree);
-        const float baselineProjection = std::tan(baseline * 0.5f * radiansPerDegree);
+        const float endpointProjection = std::tan(nativeEndpoint * 0.5f * radiansPerDegree);
         const float incomingProjection = std::tan(incoming * 0.5f * radiansPerDegree);
-        const float targetProjection = std::tan(target * 0.5f * radiansPerDegree);
-        const float nativeSpan = baselineProjection - startProjection;
+        const float outputStartProjection = std::tan(outputStart * 0.5f * radiansPerDegree);
+        const float nativeSpan = endpointProjection - startProjection;
         if (!std::isfinite(nativeSpan) || std::fabs(nativeSpan) <= 1.0e-6f) return incoming;
         const float progress = std::clamp(
             (incomingProjection - startProjection) / nativeSpan, 0.0f, 1.0f);
-        const float outputProjection = targetProjection +
-            progress * (baselineProjection - targetProjection);
+        const float outputProjection = outputStartProjection +
+            progress * (endpointProjection - outputStartProjection);
         const float output = 2.0f * std::atan(outputProjection) / radiansPerDegree;
         return std::isfinite(output) ? output : incoming;
     }

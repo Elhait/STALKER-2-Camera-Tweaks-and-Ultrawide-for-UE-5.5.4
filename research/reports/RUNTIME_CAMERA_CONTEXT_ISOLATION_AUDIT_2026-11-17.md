@@ -3,7 +3,7 @@
 Date: 2026-11-17. Scope: temporary production FOV state across completed
 Dialogue/Cinematic and save loads in one game process. Source inspection only;
 no production modification, test execution, native probe or new ASI in this stage.
-Plan: research/plans/RUNTIME_CAMERA_CONTEXT_ISOLATION_2026-11-17.md.
+Plan: research/completed/RUNTIME_CAMERA_CONTEXT_ISOLATION_2026-11-17.md.
 
 Follow-up clarification supersedes the original stage ordering: ordinary
 Dialogue/Cinematic termination is P0; world lifetime is not its prerequisite.

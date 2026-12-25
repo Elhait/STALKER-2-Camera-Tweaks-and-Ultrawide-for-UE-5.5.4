@@ -324,7 +324,7 @@ Commit фіксує появу коду, а датований task record мо�
 
 Git: coherent baseline міститься в `9e8ebdc` (2026-09-21); association/shared transactions — у `db67e4d` (2026-10-09); recovery interpolation — `c844d2e` (2026-09-29). Релізні commits агрегують значні етапи, тому не встановлюють точний день кожного експерименту.
 
-Документальні джерела: [baseline native coverage](GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md), [ENTER cutover](GAMEPLAY_BASELINE_BATCH2B_ENTER_CUTOVER.md), [unified baseline](CINEMATIC_FOV_UNIFIED_BASELINE_IMPLEMENTATION.md), [ownership remediation](../completed/CAMERA_MODULE_REMEDIATION_F1_F8_TASK_PLAN.md), [output ownership task](../plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md), [historical tasklog](../../backlog/TASKLOG_PREVIOUS.md).
+Документальні джерела: [baseline native coverage](GAMEPLAY_BASELINE_BATCH2A1_NATIVE_COVERAGE.md), [ENTER cutover](GAMEPLAY_BASELINE_BATCH2B_ENTER_CUTOVER.md), [unified baseline](CINEMATIC_FOV_UNIFIED_BASELINE_IMPLEMENTATION.md), [ownership remediation](../completed/CAMERA_MODULE_REMEDIATION_F1_F8_TASK_PLAN.md), [output ownership task](../completed/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md), [historical tasklog](../../backlog/TASKLOG_PREVIOUS.md).
 
 ## 9. Uncommitted Changes Audit
 
@@ -369,7 +369,7 @@ Staged та unstaged `runtime.cpp` розглянуто окремо, а не л
 
 - Staged tests змінюють колишню characterization `same RSI + new RBX fails closed`: новий oracle перевіряє A→B→A, zero-output rejection без втрати admitted evidence, source conflicts, EXIT на B та recovery на іншому current destination. Це зміна очікуваного ownership контракту, а не лише перейменування прапорців.
 - Zoom records: 17 focused invocations та окремий canonical62/62 для зафіксованого тодішнього source/artifact; aggregation records: 11 focused і canonical62/62, 10k callbacks/9999 output transitions aggregated. Джерела: [Zoom validation JSON](../evidence/zoom-compatibility-2026-11-11/validation-summary.json), [aggregation JSON](../evidence/cinematic-diagnostics-aggregation-2026-11-11/validation-summary.json).
-- Ownership task record має 14 focused passes і canonical interruption на hardlink fixture; це не full current-tree PASS. [Ownership plan](../plans/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md).
+- Ownership task record має 14 focused passes і canonical interruption на hardlink fixture; це не full current-tree PASS. [Ownership plan](../completed/CINEMATIC_OUTPUT_OWNERSHIP_2026-11-11.md).
 - Activation observer record має canonical interruption на test10/62 через Win32 error5; focused ON/OFF passed. Production-profile correction post-setter observer має окремі focused ON/OFF та runtime equality setter-argument/readback. [Activation report](POST_EXIT_BLEND_ACTIVATION_OBSERVATION_2026-11-12.md), [post-setter report](POST_EXIT_BLEND_POST_SETTER_OBSERVATION_2026-11-12.md).
 - Поточний manual capture mod SHA `43EDA375…14C08B`, game SHA `2BD3F115…EE5479` зафіксував generation4 baseline70, target108.941 та 8 POST stores108.941. Він також має EXIT writer discontinuity. Це runtime boundary evidence, не final-view proof і не незалежний доказ whole-source/build provenance current checkout.
 - Дослідницькі 11/11 Python model checks із попереднього аудиту не є production C++ regression й не підтверджують реалізацію запропонованих трьох станів.

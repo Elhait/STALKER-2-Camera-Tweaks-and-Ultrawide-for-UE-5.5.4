@@ -96,6 +96,11 @@ for ($index = 0; $index -lt $entries.Count; ++$index) {
         $failedInvocations.Add("$($entry.harness):exit_$exitCode")
         continue
     }
+    if ($result.OutputTruncated) {
+        Write-Output "INCOMPLETE $($entry.harness): output exceeded capture limit"
+        $failedInvocations.Add("$($entry.harness):output_truncated")
+        continue
+    }
     ++$passedInvocations
     if ($result.Output -match '(?m)^HARNESS_SUBCASE_SKIP: ([^\r\n]+)') {
         foreach ($match in [regex]::Matches($result.Output,

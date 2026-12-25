@@ -11,13 +11,46 @@ approved cleanup batches are recorded here from 2026-09-22 onward.
 > diary; where the source records only offline validation or a specific older
 > artifact, that boundary is retained.
 
+## Фінальний системний передрелізний аудит проєкту — прийнято
+
+- **Результат:** користувач прийняв системний аналіз і його межі. У погодженому обсязі нових підтверджених Critical, High або Medium дефектів не встановлено; потребу у функціональних виправленнях за результатами аудиту не виявлено. Підтверджених Low-дефектів під час аналізу не зафіксовано.
+- **Ідентичність і докази:** 439/439 входів прийнятого тестового manifest `9097D0A3413B3C75FC5C96AB595629AF4E1B8212A5519884E2F76D8F287C6715`, включно з 177 production-файлами, відповідали стану аудиту. Додатковий manifest 452 входів `919074C0AF764E9880E02DFCFFC12F4449BB5961B5D793780DBF94B04C13D87C` повторно збігся після аналізу; він не встановлює історичної ідентичності додаткових входів на момент тестів або збірки. Прийняті раніше 66/66 canonical, 238/238 native adapter та 29/29 cutover підтверджують лише відповідні перевірені сценарії.
+- **Межі та подальший етап:** прийнято раніше зафіксовані ризики контекстно нерозрізненних сторонніх Writer і непідтвердженого індикатора Dialogue, а також межі runtime, графічних конфігурацій і вимірювань. Готовність конкретного релізного пакета ще не підтверджена: визначення scope і claims, відповідність обраного ASI вихідним даним, документації, assets і архіву перевіряються за [чинним release playbook](RELEASE_PREPARATION_TASK_PLAN.md). Різні ідентичності наявних ASI не встановлюють дефекту історичного архіву.
+- **Архів:** [прийнятий план системного аудиту](../research/completed/PRE_RELEASE_PROJECT_AUDIT.md). Додаткових досліджень, збірок, тестових чи ігрових запусків під час документального закриття не проводили.
+
+## Передрелізний аудит автоматизованої тестової бази — прийнято
+
+- **Першопричини:** фікстура Dialogue очікувала скасування Candidate після зміни target замість повторного захоплення, а наступні очікування першого виходу й Gameplay-корекції спиралися на застарілі припущення та фактично отриману фазу. Runner міг приховати SKIP за межею обрізаного виводу, зокрема в сумарному звіті orchestrator; audit реєстру перевіряв кількість запусків, але не повноту обов’язкових пар ціль/аргументи. Відтворений FAIL фікстури не доводив production-дефекту; ідентичність входів початкового історичного executable залишилася невстановленою.
+- **Виправлення й рев’ю:** окремими погодженими етапами прийнято A1/A2 для передумов Candidate, фаз і незалежного FOV oracle, R1 для явного INCOMPLETE при обрізанні та R2 для повноти й кратності маршрутів реєстру. Незалежне рев’ю виявило додатковий шлях обрізання в orchestrator; його усунуто, а завершення R1 окремо перевірено з PASS. Користувач остаточно прийняв усі чотири пакети.
+- **Фінальна валідація:** повний `test.cmd` — **66/66 canonical entries PASS**, native adapter — **238/238 викликів PASS**, додаткові cutover CTest — **29/29 PASS**. HWND і WARP fixtures пройшли. `hardlink_ownership` залишився SKIP у штатному прогоні через error 5, але окремо поза обмеженим середовищем отримав PASS. Для виконаних процесів cleanup підтверджено. Усі **439** входів фінального manifest, включно зі **177 production-файлами**, збіглися до та після валідації; SHA-256 manifest `9097D0A3413B3C75FC5C96AB595629AF4E1B8212A5519884E2F76D8F287C6715`.
+- **Межі:** автоматизовані фікстури перевіряють лише задані сценарії й не замінюють повне ігрове runtime-приймання. Гру й production ASI під час цієї валідації не запускали. [Прийнятий план і докази](../research/completed/PRE_RELEASE_AUTOMATED_TEST_BASE_AUDIT.md).
+
+## Consolidated current changes — Dialogue compatibility and camera state
+
+- **Scope:** summarize the current project changes against `HEAD`. The workspace agent rules are maintained outside the mod repository; their process changes are included from the current rule package rather than from the repository diff.
+- **Dialogue and camera ownership:** restored Dialogue policy mapping on the native Writer trajectory, with separate entry and exit tracking and convergence to the actual native exit target. A tentative Dialogue candidate no longer blocks an otherwise eligible Gameplay correction, and disabling Gameplay does not disable an independently admitted Dialogue correction. Valid changed-source or changed-target samples can establish a new candidate without prematurely confirming an episode. Scope admission, receiver/thread/generation checks, captured policy, provider and recovery boundaries, and protection against repeated correction remain part of the solution.
+- **Game-update compatibility:** adjusted the `DialogueBoundary` and `PostExitBlendSetterReturn` signatures and matching checks to allow the changing short-branch displacement while retaining uniqueness and instruction validation. Invalid or empty signature patterns now fail closed; empty `ContainsBytes` input no longer produces a match. The post-exit observer remains optional and independent of the primary Dialogue correction.
+- **Overlay and Diagnostics:** refreshed committed settings and semantic state in the same Overlay frame, and corrected scheduling of visible Camera State redraws. Camera State logging now aggregates bounded interleaved observation series while retaining source identity, repeat counts, event ranges and meaningful failures. Changes to published camera state remain independent of log suppression; the existing file limit and session rules are unchanged.
+- **Automated checks:** expanded native-shaped Dialogue and Gameplay independence scenarios, lifecycle and candidate transitions, signature parsing and instruction validation, Overlay wake scheduling, and interleaved logging. Updated runner registration and audit checks, and aligned the native-adapter `HookSet` build definition across translation units. The accepted T1–T8 test baseline was kept unchanged during the final production repair. The recorded final canonical non-graphics run passed **66/66** invocations; WARP was omitted and one hardlink subcase was skipped with Windows error 5. These offline results use simulated native inputs and stores and do not establish every in-game callback order or rendered frame.
+- **Review and game acceptance:** the final production repair passed independent review. The ordinary production ASI, version 4.1.0, had SHA-256 `D9E0A63DB98E3BAB7E682FCD5440D21F3F3929D7EB57A262930C1F6CD1F7513F`. The user accepted the main functionality in game with Diagnostics OFF and ON. Logs and visual acceptance do not provide a complete numerical comparison of every mode.
+- **Agent workflow and records:** documented the priority of expected functional behavior, independent and critical assessment of tests, and the requirement for evidence, user approval and a separate test stage before changing existing tests. Clarified Analyst/Executor handoff and task-directory lifecycle. Following the approved disposition audit, 62 task documents moved to `research/completed/` and one to `research/deferred/`; plans and reports remain separate and their research links were updated.
+- **Accepted limits:** the Dialogue status indicator was intermittently reported as remaining at “Waiting”; its cause and whether the displayed state was stale were not established, and the user accepted it as non-blocking. Contextually indistinguishable foreign Writers remain an explicitly accepted classification risk. The initial intermittent Dialogue startup cause and the reported Overlay latency cause remain unproven. The original overlapping-process scenario and full in-game log volume of the interleaved-aggregation candidate were not separately confirmed. At that point an additional `runtime_authority_cutover_harness adaptive off` invocation had failed before reaching the indicator scenario. The later [accepted test audit](../research/completed/PRE_RELEASE_AUTOMATED_TEST_BASE_AUDIT.md) reproduced and corrected a stale expectation in the current fixture; the historic executable's full input identity remains unknown, so the two failures are not asserted to be identical.
+- **Records:** [Dialogue compatibility](../research/completed/DIALOGUE_GAME_UPDATE_COMPATIBILITY_2026-12-21.md) · [Dialogue review and acceptance](../research/completed/DIALOGUE_MODE_OVERLAY_LATENCY_REVIEW_2026-12-22.md) · [Camera State aggregation](../research/completed/CAMERA_STATE_INTERLEAVED_LOG_AGGREGATION_2026-12-22.md) · [Research task disposition](../research/reports/RESEARCH_TASK_DISPOSITION_REVIEW.md).
+
+## Організаційне впорядкування research
+
+- Користувач погодив аудит 63 планів: 62 переміщено до `research/completed/`, один план кореляції кадрів — до `research/deferred/`. [Повний перелік і підстави](../research/reports/RESEARCH_TASK_DISPOSITION_REVIEW.md).
+- ASI update runtime failure завершено як замінену наступним прийнятим рішенням; початковий сценарій перекриття процесів окремо не підтверджено. Camera State interleaved aggregation завершено з прийнятим обмеженням: повний обсяг журналу нового кандидата в грі окремо не перевірявся.
+- Dialogue mode / Overlay latency завершено після ігрового приймання OFF/ON. Спостереження щодо індикатора і невстановлена причина окремого FAIL тесту збережені в [плані задачі](../research/completed/DIALOGUE_MODE_OVERLAY_LATENCY_REVIEW_2026-12-22.md).
+- Статтю не редагували за прямою умовою користувача; два її посилання на переміщені плани потребують окремого оновлення. Нових досліджень, тестів та ігрових запусків не виконували.
+
 ## 2026-12-04 — Overlay Native Input Lifecycle gameplay acceptance
 
 - The user confirmed that mouse camera control resumes after loading a save
   without an extra click. The taskbar behavior first appeared during this
   series of Overlay changes and did not recur in the final build.
 - The startup click and the separate Nexus controller scenario are outside this
-  acceptance. [Plan](../research/plans/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md#user-gameplay-acceptance) · [User acceptance record](../research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md#ігрове-приймання-користувачем)
+  acceptance. [Plan](../research/completed/OVERLAY_NATIVE_INPUT_LIFECYCLE_2026-12-04.md#user-gameplay-acceptance) · [User acceptance record](../research/reports/OVERLAY_NATIVE_INPUT_FOCUS_AUDIT_2026-12-04.md#ігрове-приймання-користувачем)
 
 ## 2026-11-24 — Camera Lifecycle runtime acceptance
 
@@ -101,7 +134,7 @@ approved cleanup batches are recorded here from 2026-09-22 onward.
 - Deferred: graphics-inclusive/WARP fixture and unrelated domain regression
   replay were outside the approved shutdown scope and were not run.
 - Report: `research/reports/FINAL_ASI_SHUTDOWN_LIFECYCLE_CLOSURE_2026-10-17.md`;
-  plan: `research/plans/FINAL_ASI_SHUTDOWN_SAFETY_HARDENING_2026-10-17.md`.
+  plan: `research/completed/FINAL_ASI_SHUTDOWN_SAFETY_HARDENING_2026-10-17.md`.
 
 ## 2026-10-16 — Camera State panel expansion and toggle
 
@@ -168,7 +201,7 @@ approved cleanup batches are recorded here from 2026-09-22 onward.
 - Validation/status: focused checks were run per batch. Do not treat the plan's
   implementation-complete status as proof of every live path; later F4
   qualification and the shutdown-specific follow-up are recorded separately.
-- Record: `research/plans/FINAL_RELEASE_HARDENING_REMEDIATION_PLAN_2026-10-13.md`.
+- Record: `research/completed/FINAL_RELEASE_HARDENING_REMEDIATION_PLAN_2026-10-13.md`.
 
 ## 2026-10-12–13 — Overlay-owned HWND migration, G0–G5
 

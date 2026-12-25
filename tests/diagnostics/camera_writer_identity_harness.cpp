@@ -104,6 +104,90 @@ int main()
     if (!Check(SameCameraStateWriterPayload(stableSample, changedSample),
             "Equivalent reason text at different addresses split a stable run")) return 1;
 
+    CameraStateWriterLogCoalescer interleaved;
+    auto interleavedSample = stableSample;
+    interleavedSample.postStoreStatus = static_cast<std::uint8_t>(CameraStatePostStoreStatus::MatchedAtCorrelatedSite);
+    interleavedSample.actualAfterValid = interleavedSample.postProcessOutputValid = true;
+    interleavedSample.postProcessInputValid = true;
+    interleavedSample.postProcessInputFov = interleavedSample.postProcessOutputFov = 127.119f;
+    const auto observe = [&](std::uintptr_t output, std::uint64_t sequence) {
+        interleavedSample.outputObject = output;
+        interleavedSample.fovFieldAddress = output + 0x30;
+        interleavedSample.eventSequence = sequence;
+        interleavedSample.writerTransactionId = sequence;
+        interleavedSample.observationUnixMilliseconds = 1000 + sequence;
+        return interleaved.Observe(interleavedSample, completedRun);
+    };
+    for (std::uint64_t i = 1; i <= 3; ++i) {
+        if (!Check(observe(0x2000 * i, i) == CameraStateWriterRunUpdate::Started &&
+                interleaved.PublishNew(completedRun) && completedRun.count == 1,
+                "Each new interleaved stream must publish its first sample")) return 1;
+    }
+    for (std::uint64_t i = 4; i <= 6; ++i) {
+        if (!Check(observe(0x2000 * (i - 3), i) == CameraStateWriterRunUpdate::Coalesced,
+                "Three stable interleaved streams did not coalesce")) return 1;
+    }
+    for (std::uint64_t i = 1; i <= 3; ++i) {
+        if (!Check(interleaved.Publish(completedRun) && completedRun.count == 2 &&
+                completedRun.reported == 1 && completedRun.interleaved &&
+                completedRun.first.writerTransactionId == i &&
+                completedRun.last.writerTransactionId == i + 3 &&
+                completedRun.last.observationUnixMilliseconds == 1003 + i,
+                "Interleaved checkpoint lost chronology or counts")) return 1;
+    }
+    if (!Check(!interleaved.Publish(completedRun), "Checkpoint duplicated reports")) return 1;
+    interleavedSample.actualAfter = std::nextafter(interleavedSample.actualAfter, 200.0f);
+    if (!Check(observe(0x2000, 7) == CameraStateWriterRunUpdate::Replaced &&
+            completedRun.first.outputObject == 0x2000 &&
+            interleaved.PublishNew(completedRun) && completedRun.first.eventSequence == 7,
+            "One-bit readback change must be visible for its stream")) return 1;
+    interleavedSample.actualAfter = stableSample.actualAfter;
+    if (!Check(observe(0x4000, 8) == CameraStateWriterRunUpdate::Coalesced &&
+            interleaved.Publish(completedRun) && completedRun.count == 3,
+            "A change in one stream closed an unrelated stream")) return 1;
+
+    auto boundary = interleavedSample;
+    boundary.receiver++;
+    if (!Check(interleaved.StartsNewContext(boundary), "Receiver change did not end context")) return 1;
+    boundary = interleavedSample;
+    boundary.lifecycleGeneration++;
+    if (!Check(interleaved.StartsNewContext(boundary), "Generation change did not end context")) return 1;
+    boundary = interleavedSample;
+    boundary.dialogueSettingsEpoch++;
+    if (!Check(interleaved.StartsNewContext(boundary), "Policy epoch change did not end context")) return 1;
+    unsigned drained = 0;
+    while (interleaved.Flush(completedRun)) ++drained;
+    if (!Check(drained == 3 && !interleaved.Publish(completedRun) &&
+            !interleaved.StartsNewContext(boundary), "Flush failed to clear the old context")) return 1;
+    if (!Check(IsStableCameraStateWriterObservation(interleavedSample), "Valid readback was not aggregatable")) return 1;
+    boundary = interleavedSample;
+    boundary.postProcessOutputFov = std::nextafter(boundary.postProcessInputFov, 200.0f);
+    if (!Check(!IsStableCameraStateWriterObservation(boundary),
+            "A post-helper readback discrepancy was admitted into a stable series")) return 1;
+    boundary = interleavedSample;
+    boundary.postProcessInputValid = false;
+    if (!Check(!IsStableCameraStateWriterObservation(boundary),
+            "Unavailable primary readback was admitted into a stable series")) return 1;
+    boundary = interleavedSample;
+    boundary.postProcessOutputValid = false;
+    if (!Check(!IsStableCameraStateWriterObservation(boundary),
+            "Unavailable readback was admitted into a stable series")) return 1;
+    boundary = interleavedSample;
+    boundary.postStoreStatus = static_cast<std::uint8_t>(
+        CameraStatePostStoreStatus::DifferentAtCorrelatedSite);
+    if (!Check(!IsStableCameraStateWriterObservation(boundary),
+            "Readback mismatch was admitted into a stable series")) return 1;
+    for (std::uint64_t i = 1; i <= CameraStateWriterLogCoalescer::Capacity; ++i)
+        observe(0x2000 * i, i);
+    observe(0x2000, 9);
+    if (!Check(observe(0x2000 * (CameraStateWriterLogCoalescer::Capacity + 1), 10) ==
+            CameraStateWriterRunUpdate::Replaced && completedRun.first.outputObject == 0x4000,
+            "Capacity overflow must evict the least recently observed stream")) return 1;
+    drained = 0;
+    while (interleaved.Flush(completedRun)) ++drained;
+    if (!Check(drained == CameraStateWriterLogCoalescer::Capacity && !interleaved.Publish(completedRun),
+            "Capacity flush did not return each remaining stream exactly once")) return 1;
+
     CameraStateWriterLogQueue<128> concurrentWriterLog;
     std::vector<std::thread> producers;
     for (std::uint64_t producer = 0; producer < 4; ++producer) {

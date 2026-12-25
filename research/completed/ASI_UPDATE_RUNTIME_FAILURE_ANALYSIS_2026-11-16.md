@@ -1,5 +1,9 @@
 # ASI update runtime failure — analysis plan
 
+## Організаційне завершення за рішенням користувача
+
+Задачу завершено як замінену наступним прийнятим рішенням про журналювання. Початковий сценарій перекриття процесів та працездатність playable PID саме в ньому окремо не підтверджені; це обмеження і наведені нижче докази залишаються чинними.
+
 ## Log naming refinement — user authorized 2026-11-16
 
 Use literal `.PID.log` as the fixed fallback filename, not a numeric process
@@ -24,7 +28,7 @@ The full suite was not repeated for this naming-only refinement; runtime
 confirmation of fixed filenames is pending. Historical numeric log files in
 the game directory have not been removed.
 
-Status: `SURGICAL LOG-OWNERSHIP REPAIR — OFFLINE VALIDATED; RUNTIME PENDING`.
+Historical status at the repair checkpoint: `SURGICAL LOG-OWNERSHIP REPAIR — OFFLINE VALIDATED; RUNTIME PENDING`.
 The user authorized production repair after the initial analysis-only stage.
 
 ## Authorized repair batch — overlapping process log ownership
@@ -167,7 +171,7 @@ already-answered sequence.
 ## Current evidence
 
 The runtime logs from 2026-11-16 are preserved in
-[`../evidence/asi-restart-issue-2026-11-16/`](../evidence/asi-restart-issue-2026-11-16/).
+[`../evidence/asi-restart-issue-2026-11-16/`](../evidence/asi-restart-issue-2026-11-16).
 
 - The installed ASI and Release candidate had the same SHA-256:
   `05A303F48493DBA389C1F9EC2D9A6F9FC50CE62B311744B9C08E4F13558C6429`.

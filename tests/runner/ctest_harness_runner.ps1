@@ -14,7 +14,10 @@ if ($CompareDiagnostics) {
     $outputs = foreach ($mode in @('off', 'on')) {
         $run = Invoke-TestProcessTree -FileName $Executable -ArgumentList ($arguments + $mode) `
             -WorkingDirectory $root -TimeoutMilliseconds $TimeoutMilliseconds -NoWindow
-        if ($run.ExitCode -ne 0 -or $run.TimedOut -or $run.OutputTruncated) {
+        if ($run.OutputTruncated) {
+            throw "Production check incomplete with Diagnostics ${mode}: output exceeded capture limit."
+        }
+        if ($run.ExitCode -ne 0 -or $run.TimedOut) {
             throw "Production check failed with Diagnostics ${mode}: $($run.Output)"
         }
         $run.Output.Trim()
@@ -60,4 +63,6 @@ if ($result.OutputTruncated) { Write-Output 'CTest harness output capped at 1 Mi
 Write-Output ("CTest containment: exit={0} timeout={1} cleanup=verified" -f `
     $result.ExitCode, $result.TimedOut)
 if ($result.TimedOut) { exit 124 }
-exit $result.ExitCode
+if ($result.ExitCode -ne 0) { exit $result.ExitCode }
+if ($result.OutputTruncated) { exit 1 }
+exit 0

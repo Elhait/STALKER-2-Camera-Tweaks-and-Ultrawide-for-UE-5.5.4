@@ -26,7 +26,7 @@ Evidence classes used below:
 - **POSSIBLE:** a mechanism not excluded but lacking the distinguishing evidence.
 - **DISPROVEN / INSUFFICIENT:** a rejected explanation or insufficient evidence for the stated conclusion.
 
-Raw latest FAIL logs were inspected. Earlier PASS raw logs are no longer available: after a previous misunderstanding they were deleted without backup. PASS timings and outcomes below are preserved observations in `research/plans/ASI_FILENAME_STARTUP_TIMELINE.md` and the conversation, not a newly reproducible raw-log comparison. Do not silently upgrade their provenance.
+Raw latest FAIL logs were inspected. Earlier PASS raw logs are no longer available: after a previous misunderstanding they were deleted without backup. PASS timings and outcomes below are preserved observations in `research/completed/ASI_FILENAME_STARTUP_TIMELINE.md` and the conversation, not a newly reproducible raw-log comparison. Do not silently upgrade their provenance.
 
 Latest FAIL snapshots inspected:
 

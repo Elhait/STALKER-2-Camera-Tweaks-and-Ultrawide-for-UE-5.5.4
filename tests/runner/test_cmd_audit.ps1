@@ -53,7 +53,7 @@ foreach ($harness in $harnesses) {
         }
     }
     if ($harness.compile_definitions -contains 'NDEBUG' -and
-        $harness.name -notin @('runtime_native_adapter_harness', 'n06_m01_zoom_game_derived_harness')) {
+        $harness.name -notin @('runtime_native_adapter_harness', 'n06_m01_zoom_game_derived_harness', 'dialogue_gameplay_independence_harness')) {
         $missingInputs.Add("unexpected_NDEBUG:$($harness.name)")
     }
 }
@@ -81,7 +81,7 @@ if ($productionRegistry.schema_version -ne 1) { throw 'Unsupported production so
 $productionAdapterInputs = @($productionRegistry.sources |
     Where-Object { $_.role -notin @('runtime_owner', 'dll_entry') } |
     ForEach-Object { $_.path.Replace('\', '/') })
-foreach ($name in @('runtime_native_adapter_harness', 'n06_m01_zoom_game_derived_harness')) {
+foreach ($name in @('runtime_native_adapter_harness', 'n06_m01_zoom_game_derived_harness', 'dialogue_gameplay_independence_harness')) {
     $harness = $harnesses | Where-Object name -eq $name
     $declaredAdapterInputs = @($harness.additional_sources | Where-Object { $_ -ne 'tests/plugin/runtime_owner_binding_probe.cpp' } | Sort-Object -Unique)
     if ($declaredAdapterInputs.Count -ne 59 -or
@@ -95,20 +95,74 @@ foreach ($name in @('runtime_native_adapter_harness', 'n06_m01_zoom_game_derived
     }
 }
 $adapterSource = Get-Content -LiteralPath (Join-Path $projectRoot 'tests/plugin/runtime_native_adapter_harness.cpp') -Raw
+$dialogueSource = Get-Content -LiteralPath (Join-Path $projectRoot 'tests/plugin/dialogue_gameplay_independence_harness.cpp') -Raw
 $zoomSource = Get-Content -LiteralPath (Join-Path $projectRoot 'tests/plugin/n06_m01_zoom_game_derived_harness.cpp') -Raw
+$runtimeInclude = '#include\s+"[^"]*src/plugin/runtime\.cpp"'
+$adapterInclude = '#include\s+"runtime_native_adapter_harness\.cpp"'
 if ($adapterSource -notmatch '#include\s+"\.\./\.\./src/plugin/runtime\.cpp"' -or
-    $zoomSource -notmatch '#include\s+"runtime_native_adapter_harness\.cpp"') {
+    $dialogueSource -notmatch $adapterInclude -or $zoomSource -notmatch $adapterInclude -or
+    [regex]::Matches($adapterSource, $runtimeInclude).Count -ne 1 -or
+    [regex]::Matches($dialogueSource, $adapterInclude).Count -ne 1 -or
+    [regex]::Matches($zoomSource, $adapterInclude).Count -ne 1 -or
+    $dialogueSource -match $runtimeInclude -or $zoomSource -match $runtimeInclude) {
     $missingInputs.Add('runtime_owner_include_once_contract')
 }
 
 $resourceUsers = @($harnesses | Where-Object embedded_localization_resource | ForEach-Object name | Sort-Object)
-$expectedResourceUsers = @('localization_harness', 'n06_m01_zoom_game_derived_harness', 'runtime_native_adapter_harness' | Sort-Object)
+$expectedResourceUsers = @('localization_harness', 'n06_m01_zoom_game_derived_harness', 'runtime_native_adapter_harness', 'dialogue_gameplay_independence_harness' | Sort-Object)
 if (@(Compare-Object $resourceUsers $expectedResourceUsers).Count -ne 0) {
     $missingInputs.Add('embedded_resource_target_parity')
 }
 if (-not (Test-Path -LiteralPath (Resolve-RegistryPath $registry.compiler_contract.resource_source) -PathType Leaf) -or
     -not (Test-Path -LiteralPath (Resolve-RegistryPath $registry.compiler_contract.resource_id_header) -PathType Leaf)) {
     $missingInputs.Add('resource_source_or_id_header_missing')
+}
+
+# Each registered target has one default run unless its contract explicitly
+# specifies the exact routes below. Compare ordered argument tokens and multiplicity.
+$expectedRuns = [System.Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
+$actualRuns = [System.Collections.Generic.Dictionary[string,int]]::new([StringComparer]::Ordinal)
+function Get-RunKey([string] $Target, [string[]] $Arguments) {
+    return $Target + ' ' + (ConvertTo-Json -InputObject @($Arguments | Where-Object { $null -ne $_ }) -Compress)
+}
+function Add-ExpectedRun([string] $Target, [string[]] $Arguments) {
+    $key = Get-RunKey -Target $Target -Arguments $Arguments
+    if ($expectedRuns.ContainsKey($key)) { throw "Duplicate expected run: $key" }
+    $expectedRuns.Add($key, 1)
+}
+foreach ($harness in $harnesses) {
+    if ($harness.name -cne [IO.Path]::GetFileNameWithoutExtension($harness.entry_source)) {
+        $missingInputs.Add("target_entry_name_mismatch:$($harness.name)")
+    }
+    switch -CaseSensitive ($harness.name) {
+        'n06_m01_zoom_game_derived_harness' {
+            foreach ($direction in @('zoom-in', 'zoom-out')) {
+                foreach ($mode in @('off', 'on')) {
+                    Add-ExpectedRun -Target $harness.name -Arguments @($direction, $mode)
+                }
+            }
+        }
+        'dialogue_gameplay_independence_harness' {
+            foreach ($mode in @('off', 'on')) { Add-ExpectedRun -Target $harness.name -Arguments @($mode) }
+        }
+        'camera_writer_transaction_harness' {
+            Add-ExpectedRun -Target $harness.name -Arguments @()
+            Add-ExpectedRun -Target $harness.name -Arguments @('--authority-parity')
+        }
+        default { Add-ExpectedRun -Target $harness.name -Arguments @() }
+    }
+}
+foreach ($entry in $runnerEntries) {
+    $key = Get-RunKey -Target $entry.harness -Arguments @($entry.arguments)
+    if ($actualRuns.ContainsKey($key)) { $actualRuns[$key]++ } else { $actualRuns.Add($key, 1) }
+}
+foreach ($key in $expectedRuns.Keys) {
+    if (-not $actualRuns.ContainsKey($key) -or $actualRuns[$key] -ne $expectedRuns[$key]) {
+        $missingInputs.Add("required_runner_pair_mismatch:$key")
+    }
+}
+foreach ($key in $actualRuns.Keys) {
+    if (-not $expectedRuns.ContainsKey($key)) { $missingInputs.Add("unexpected_runner_pair:$key") }
 }
 
 $runErrors = [System.Collections.Generic.List[string]]::new()
@@ -118,8 +172,8 @@ foreach ($entry in $runnerEntries) {
         if ($argument -match '\s') { $runErrors.Add("argument_must_be_separate_token:$($entry.harness):$argument") }
     }
 }
-if ($harnesses.Count -ne 60 -or $harnessNames.Count -ne 60 -or $duplicateHarnessNames.Count -ne 0 -or
-    $duplicateOutputs.Count -ne 0 -or $runnerEntries.Count -ne 64 -or
+if ($harnesses.Count -ne 61 -or $harnessNames.Count -ne 61 -or $duplicateHarnessNames.Count -ne 0 -or
+    $duplicateOutputs.Count -ne 0 -or $runnerEntries.Count -ne 66 -or
     $missingHarnesses.Count -ne 0 -or $unknownHarnesses.Count -ne 0 -or $runErrors.Count -ne 0) {
     $missingInputs.Add('canonical_harness_or_runner_inventory_mismatch')
 }
@@ -135,6 +189,21 @@ $actualZoomArguments = @($zoomRuns | ForEach-Object { $_.arguments -join ' ' })
 if ($adapterRuns.Count -ne 1 -or $zoomRuns.Count -ne 4 -or
     (@(Compare-Object $actualZoomArguments $expectedZoomArguments).Count -ne 0)) {
     $missingInputs.Add('native_adapter_or_N06_run_contract_mismatch')
+}
+$dialogueName = 'dialogue_gameplay_independence_harness'
+$dialogueTargets = @($harnesses | Where-Object name -eq $dialogueName)
+$dialogueRuns = @($runnerEntries | Where-Object harness -eq $dialogueName)
+$dialogueArguments = @($dialogueRuns | ForEach-Object { $_.arguments -join ' ' })
+$n06Runs = @($registry.n06_m01_contract.runs)
+$n06Arguments = @($n06Runs | ForEach-Object { $_.arguments -join ' ' })
+if ($dialogueTargets.Count -ne 1 -or $dialogueRuns.Count -ne 2 -or
+    @($dialogueArguments | Where-Object { $_ -eq 'off' }).Count -ne 1 -or
+    @($dialogueArguments | Where-Object { $_ -eq 'on' }).Count -ne 1 -or
+    $registry.n06_m01_contract.harness -ne 'n06_m01_zoom_game_derived_harness' -or
+    $n06Runs.Count -ne 4 -or
+    ($n06Arguments -join '|') -cne ($expectedZoomArguments -join '|') -or
+    @($n06Runs | Where-Object { $_.harness }).Count -ne 0) {
+    $missingInputs.Add('dialogue_or_N06_registration_contract_mismatch')
 }
 $scenarioNames = @($registry.native_adapter_contract.scenario_names)
 $caseBlock = [regex]::Match($adapterSource, 'const char\* cases\[\] = \{([\s\S]*?)\};').Groups[1].Value
@@ -158,7 +227,7 @@ if ($legacyCompileLines.Count -gt 0) {
     $legacyCompileNames = @($legacyCompileLines | ForEach-Object {
         [regex]::Match($_, '/OUT:build-artifacts\\tests\\([^\\]+)\.exe').Groups[1].Value
     })
-    if ($legacyCompileNames.Count -ne 60 -or @(Compare-Object ($legacyCompileNames | Sort-Object) ($harnessNames | Sort-Object)).Count -ne 0) {
+    if ($legacyCompileNames.Count -ne 61 -or @(Compare-Object ($legacyCompileNames | Sort-Object) ($harnessNames | Sort-Object)).Count -ne 0) {
         $missingInputs.Add('legacy_compile_contract_parity')
     }
     foreach ($compileLine in $legacyCompileLines) {

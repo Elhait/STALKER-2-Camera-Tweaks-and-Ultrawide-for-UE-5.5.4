@@ -160,6 +160,15 @@ namespace plugin::lifecycle_authority
         double value{};
     };
 
+    // Ordinary entry and exit can use different native setter components.
+    // This evidence belongs to the episode, never to a new camera owner.
+    struct OrdinaryDialogueExit
+    {
+        std::uintptr_t source{};
+        float target{NAN}, first{NAN}, previous{NAN};
+        bool classified{}, endpoint{};
+    };
+
     struct ScopeState
     {
         bool cinematicActive{};
@@ -218,6 +227,9 @@ namespace plugin::lifecycle_authority
         bool providerDialogueOwned{};
         std::optional<dialogue::PostExitProviderHandoff> nativeProvider;
         std::uintptr_t dialogueCallbackSource{};
+        std::uint64_t dialogueWriterGeneration{};
+        bool ordinaryWriterSuspended{};
+        OrdinaryDialogueExit ordinaryExit{};
         std::uint64_t providerSettingsEpoch{};
         float dialogueBaseline{NAN};
         float dialoguePrevious{NAN};
@@ -354,11 +366,27 @@ namespace plugin::lifecycle_authority
         cinematics::CinematicWriterAction cinematicAction{cinematics::CinematicWriterAction::PassThroughUnclassified};
     };
 
+    // Optional, caller-owned observations. Never consulted by Authority.
+    struct DialogueGateTrace
+    {
+        const char* reason{"precondition"};
+        std::uintptr_t scope{}, receiver{}, source{}, ownerSource{}, output{};
+        std::uint64_t generation{};
+        std::uint32_t thread{}, ownerThread{};
+        unsigned selectedPolicy{}, capturedPolicy{}, phase{}, provenance{};
+        bool suspendedBefore{}, suspendedAfter{}, armed{}, continuation{};
+        bool scopePresent{}, route{}, sameReceiver{}, sameThread{}, sameGeneration{};
+        bool outputPresent{}, relationValid{}, identityValid{}, provenanceAllowed{};
+        float baseline{NAN}, nativeTarget{NAN}, exitStart{NAN};
+        bool operator==(const DialogueGateTrace&) const = default;
+    };
+
     struct WriterEvent
     {
         // Raw boundary/identity/provenance and supported native evidence. The
         // adapter supplies no GameplayEligible or final correction owner.
         EventFacts input;
+        DialogueGateTrace* dialogueTrace{};
         bool observeOutput{};
         bool nativeBoundary{};
         std::uint64_t diagnosticFrameId{};
@@ -375,6 +403,7 @@ namespace plugin::lifecycle_authority
         std::uintptr_t callbackSource{};
         std::optional<float> nativeArgumentBefore;
         bool nativeBoundary{};
+        DialogueGateTrace* dialogueTrace{};
     };
 
     struct ProviderArmEvent
@@ -1406,21 +1435,192 @@ namespace plugin::lifecycle_authority
             result.decision.revision = state_.revision;
             auto raw = event.input;
             if (event.nativeBoundary) raw.generation = state_.cinematicGeneration;
+            auto* trace = event.dialogueTrace;
+            if (trace) {
+                trace->scope = raw.scope; trace->receiver = raw.receiver;
+                trace->source = event.callbackSource; trace->thread = static_cast<std::uint32_t>(raw.thread);
+                trace->generation = raw.generation;
+                trace->selectedPolicy = state_.settings.dialoguePolicy;
+                trace->nativeTarget = static_cast<float>(raw.nativeTarget);
+            }
             if (!state_.ready || state_.stopping || !raw.scope || !raw.receiver ||
                 !raw.evidence.callbackBoundaryValidated) return result;
+            const bool existingScope = state_.scopes.contains(raw.scope);
+            const bool usableCandidate = raw.nativeTargetReadable &&
+                plugin::IsValidCameraWriterFov(static_cast<float>(raw.fov)) &&
+                plugin::IsValidCameraWriterFov(static_cast<float>(raw.nativeTarget)) &&
+                event.callbackSource != 0;
+            // A new scope has no lifecycle to cancel. Invalid input must not
+            // allocate a scope or evict a different camera's state.
+            if (!existingScope && !usableCandidate) {
+                if (trace) trace->reason = "new-scope-invalid";
+                return result;
+            }
             Projection w = state_;
-            if (!w.scopes.contains(raw.scope) && !MakeScopeRoom(w)) return result;
+            if (!existingScope && !MakeScopeRoom(w, usableCandidate)) return result;
             auto& scope = w.scopes[raw.scope];
-            if (scope.receiver && scope.receiver != raw.receiver) return result;
+            if (trace) {
+                trace->scopePresent = true; trace->ownerSource = scope.dialogueCallbackSource;
+                trace->ownerThread = static_cast<std::uint32_t>(scope.thread);
+                trace->capturedPolicy = scope.dialoguePolicySnapshot;
+                trace->phase = static_cast<unsigned>(scope.dialogue);
+                trace->armed = scope.dialogueCorrectionArmed;
+                trace->baseline = scope.dialogueBaseline; trace->exitStart = scope.dialogueExitStart;
+                trace->suspendedBefore = trace->suspendedAfter = scope.ordinaryWriterSuspended;
+            }
+            if (scope.receiver && scope.receiver != raw.receiver) {
+                if (trace) trace->reason = "receiver-mismatch";
+                return result;
+            }
             // The provider handoff grants setter authority to its confirmed
             // caller and thread. Sharing the receiver does not make another
             // setter a continuation or terminal observation of that handoff.
             if (event.nativeBoundary && scope.providerDialogueOwned &&
                 (event.callbackSource != scope.dialogueCallbackSource || raw.thread != scope.thread ||
-                 raw.generation != scope.cinematicGeneration))
+                 raw.generation != scope.cinematicGeneration)) {
+                if (trace) trace->reason = "provider-owner-mismatch";
                 return result;
+            }
+            result.phaseBefore = scope.dialogue;
+            const bool confirmedOrdinary = event.nativeBoundary &&
+                !scope.providerDialogueOwned && !scope.activeArmingId && scope.dialogueCallbackSource &&
+                (scope.dialogue == DialoguePhase::Active || scope.dialogue == DialoguePhase::Exiting ||
+                 scope.dialogue == DialoguePhase::RearmPending);
+            if (confirmedOrdinary) {
+                constexpr float epsilon = 0.01f; // Dialogue transform threshold
+                constexpr float endpointTolerance = 0.01f; // Native recovery boundary
+                const float sample = static_cast<float>(raw.fov);
+                const float target = static_cast<float>(raw.nativeTarget);
+                const bool contextValid = raw.evidence.sourceRelationValidated &&
+                    raw.thread && raw.thread == scope.thread &&
+                    raw.generation == scope.dialogueWriterGeneration &&
+                    !scope.cinematicActive && !w.cinematicSelectionActive &&
+                    scope.recovery != RecoveryPhase::Pending && event.callbackSource &&
+                    raw.nativeTargetReadable && plugin::IsValidCameraWriterFov(sample) &&
+                    plugin::IsValidCameraWriterFov(target);
+                auto& exit = scope.ordinaryExit;
+                const auto rejectUnrelated = [&] {
+                    result.phaseAfter = scope.dialogue;
+                    result.observation.phaseBefore = static_cast<dialogue::Phase>(scope.dialogue);
+                    result.observation.phaseAfter = result.observation.phaseAtCallback = result.observation.phaseBefore;
+                    result.observation.action = plugin::DialogueBoundaryAction::ForeignSetterIgnored;
+                    result.observation.activePolicy = static_cast<config::DialogueZoomPolicy>(scope.dialoguePolicySnapshot);
+                    result.decision.reason = "ordinary-context-rejected";
+                    if (trace) trace->reason = "ordinary-context-rejected";
+                    return result;
+                };
+                // Only an invalid sample belonging to the pending source can
+                // cancel its unconfirmed pair. Rejected calls otherwise leave
+                // the committed projection untouched.
+                if (!contextValid) {
+                    const bool invalidSample = !raw.nativeTargetReadable ||
+                        !plugin::IsValidCameraWriterFov(sample) || !plugin::IsValidCameraWriterFov(target);
+                    if (invalidSample && exit.source && !exit.classified &&
+                        raw.evidence.sourceRelationValidated && raw.receiver == scope.receiver &&
+                        raw.thread && raw.thread == scope.thread &&
+                        raw.generation == scope.dialogueWriterGeneration &&
+                        event.callbackSource == exit.source) {
+                        exit = {};
+                        auto rejected = rejectUnrelated();
+                        rejected.decision.reason = "ordinary-exit-candidate-cancelled";
+                        rejected.decision.revision = state_.revision + 1;
+                        if (trace) trace->reason = "ordinary-exit-candidate-cancelled";
+                        w.revision = rejected.decision.revision;
+                        state_ = std::move(w);
+                        return rejected;
+                    }
+                    return rejectUnrelated();
+                }
+                // A recorded endpoint can close locally when the next entry
+                // arrives without an intervening Writer. The new entry must
+                // have a valid descending target, not merely a new address.
+                const bool nextEntry = contextValid && exit.endpoint &&
+                    target < sample - epsilon &&
+                    (event.callbackSource != exit.source || std::fabs(target - exit.target) > endpointTolerance);
+                if (nextEntry) {
+                    RetireOrdinaryDialogueEpisode(w, scope);
+                } else {
+                    const bool sameEntry = contextValid && event.callbackSource == scope.dialogueCallbackSource &&
+                        std::isfinite(scope.candidateTracker.NativeTarget()) &&
+                        std::fabs(target - scope.candidateTracker.NativeTarget()) <= endpointTolerance &&
+                        !(target > sample + epsilon && std::isfinite(scope.dialoguePrevious) &&
+                            sample > scope.dialoguePrevious + epsilon);
+                    const bool exitRange = contextValid && target > sample - endpointTolerance &&
+                        (!std::isfinite(exit.first) || target > exit.first + epsilon);
+                    const bool sameExit = exit.source && event.callbackSource == exit.source &&
+                        contextValid && std::fabs(target - exit.target) <= endpointTolerance;
+                    if (exit.classified && event.callbackSource != exit.source && !sameEntry)
+                        return rejectUnrelated();
+                    bool classifiedNow = false;
+                    if (sameExit && exitRange) {
+                        const bool rising = sample > exit.previous + epsilon;
+                        const bool falling = sample < exit.previous - epsilon;
+                        if (falling) {
+                            exit = {};
+                        } else {
+                            if (!exit.classified && rising) {
+                                exit.classified = true;
+                                classifiedNow = true;
+                            }
+                            if (!exit.classified && !rising) exit.first = sample;
+                            exit.previous = sample;
+                        }
+                    } else if (exitRange && target > sample + epsilon) {
+                        exit = {event.callbackSource, target, sample, sample, false, false};
+                    } else {
+                        exit = {};
+                    }
+                    if (exit.classified && contextValid &&
+                        std::fabs(sample - exit.target) <= endpointTolerance)
+                        exit.endpoint = true;
+                    if (exit.classified) {
+                        scope.dialogue = DialoguePhase::Exiting;
+                        scope.dialogueExitStart = exit.first;
+                        scope.ordinaryWriterSuspended = false;
+                    } else {
+                        if (sameEntry && scope.dialogue == DialoguePhase::Exiting) {
+                            scope.dialogue = DialoguePhase::Active;
+                            scope.dialogueExitStart = NAN;
+                        }
+                    }
+                    if (sameEntry || exit.classified) scope.dialoguePrevious = sample;
+                    result.phaseAfter = scope.dialogue;
+                    result.observation.phaseBefore = static_cast<dialogue::Phase>(result.phaseBefore);
+                    result.observation.phaseAfter = static_cast<dialogue::Phase>(scope.dialogue);
+                    result.observation.phaseAtCallback = result.observation.phaseAfter;
+                    result.observation.inputValid = plugin::IsValidCameraWriterFov(sample);
+                    result.observation.baseline = scope.dialogueBaseline;
+                    result.observation.nativeTarget = target;
+                    result.observation.activePolicy = static_cast<config::DialogueZoomPolicy>(scope.dialoguePolicySnapshot);
+                    result.observation.selectedPolicy = static_cast<config::DialogueZoomPolicy>(w.settings.dialoguePolicy);
+                    result.observation.outputFov = sample;
+                    result.observation.action = classifiedNow ? plugin::DialogueBoundaryAction::LifecycleExiting :
+                        sameEntry || exit.classified ? plugin::DialogueBoundaryAction::Processed :
+                        plugin::DialogueBoundaryAction::ForeignSetterIgnored;
+                    result.decision.accepted = sameEntry || exit.classified;
+                    result.decision.selectedPolicy = scope.dialoguePolicySnapshot;
+                    result.decision.correction = scope.dialogueCorrectionArmed
+                        ? CorrectionOwner::Dialogue : CorrectionOwner::PassThrough;
+                    result.decision.reason = exit.classified ? "ordinary-exit-classified" :
+                        sameEntry ? "ordinary-entry-continued" : "ordinary-exit-unconfirmed";
+                    result.decision.revision = state_.revision + 1;
+                    if (trace) {
+                        trace->reason = exit.classified ? "exit-classified" :
+                            sameEntry ? "entry-continued" : "exit-unconfirmed";
+                        trace->suspendedAfter = scope.ordinaryWriterSuspended;
+                        trace->phase = static_cast<unsigned>(scope.dialogue);
+                    }
+                    RevokeScopeEffects(w, raw.scope);
+                    w.revision = result.decision.revision;
+                    state_ = std::move(w);
+                    return result;
+                }
+            }
             scope.receiver = raw.receiver;
-            if (scope.postCinematicExclusionActive && !std::isfinite(scope.exitNativeTarget)) return result;
+            if (scope.postCinematicExclusionActive && !std::isfinite(scope.exitNativeTarget)) {
+                if (trace) trace->reason = "invalid-exit-target";
+                return result;
+            }
             bool nativeAdmission = false;
             bool nativeSetterMatched = false;
             if (scope.nativeProvider && event.nativeArgumentBefore) {
@@ -1446,8 +1646,10 @@ namespace plugin::lifecycle_authority
                 scope.dialogueSettingsEpoch == w.settings.dialogueEpoch &&
                 scope.providerNativeStart == raw.nativeStart && raw.nativeTargetReadable &&
                 scope.providerNativeTarget == raw.nativeTarget;
-            if (raw.armingEventId && !causalProvider) return result;
-            result.phaseBefore = scope.dialogue;
+            if (raw.armingEventId && !causalProvider) {
+                if (trace) trace->reason = "provider-join-rejected";
+                return result;
+            }
             DialogueWorkingState local(scope, w.settings);
             if (w.cinematicSelectionActive)
                 local.coordinator.store(camera::CoordinatorState::CinematicActive);
@@ -1472,10 +1674,32 @@ namespace plugin::lifecycle_authority
             const bool hadAdmittedProvider = scope.providerDialogueOwned && scope.providerAdmissionConsumed;
             std::lock_guard localLock(local.mutex);
             const auto reduced = plugin::ProcessDialogueBoundary(local.View(), input);
+            // Scope allocation and any eviction are staged in w. Publish
+            // them only when the reducer actually captured a candidate.
+            if (!existingScope && reduced.action != plugin::DialogueBoundaryAction::CandidateCaptured) {
+                if (trace) {
+                    trace->scopePresent = false;
+                    trace->reason = "new-scope-not-admitted";
+                }
+                return result;
+            }
             if (scope.nativeProvider)
                 plugin::RecordProviderDialogueSetterResult(local.View(), input, reduced, *scope.nativeProvider);
             if (input.handledProviderActivation) scope.providerAdmissionConsumed = true;
             local.Store(scope);
+            if (event.nativeBoundary && confirmedOrdinary && reduced.inputValid &&
+                raw.evidence.sourceRelationValidated && raw.nativeTargetReadable &&
+                plugin::IsValidCameraWriterFov(static_cast<float>(raw.nativeTarget)) &&
+                scope.candidateTracker.HasReceiverIdentity(raw.receiver, event.callbackSource, raw.generation))
+                scope.ordinaryWriterSuspended = false;
+            if (event.nativeBoundary && reduced.action == plugin::DialogueBoundaryAction::AcceptedStart)
+            {
+                scope.ordinaryExit = {};
+                scope.ordinaryWriterSuspended = false;
+                scope.dialogueCallbackSource = event.callbackSource;
+                scope.thread = raw.evidence.sourceRelationValidated ? raw.thread : 0;
+                scope.dialogueWriterGeneration = raw.generation;
+            }
             if ((causalProvider || nativeSetterMatched) && reduced.inputValid) {
                 scope.setterMatched = true;
                 w.armings.at(scope.activeArmingId).setterMatched = true;
@@ -1487,7 +1711,12 @@ namespace plugin::lifecycle_authority
                 RetainCompatibleBaseline(w, raw.scope, raw.receiver);
             if (reduced.inputValid && raw.fovProvenance == FovProvenance::OriginalNative)
                 scope.originalFov = MakeFovWitness(raw);
-            if (reduced.mutateXmm1) {
+            // Ordinary Dialogue is applied at the primary Writer. Keep its
+            // setter native so prepared values cannot reenter that Writer.
+            const bool prepareSetter = reduced.mutateXmm1 &&
+                (!event.nativeBoundary || scope.providerDialogueOwned);
+            if (prepareSetter)
+            {
                 auto prepared = raw;
                 prepared.fov = reduced.outputFov;
                 prepared.fovProvenance = FovProvenance::PreparedDialogue;
@@ -1495,16 +1724,22 @@ namespace plugin::lifecycle_authority
                 scope.preparedDialogueFov = MakeFovWitness(prepared);
             } else if (reduced.action != plugin::DialogueBoundaryAction::ProviderCallbackIgnored)
                 scope.preparedDialogueFov.reset();
-            result.outputFov = reduced.outputFov;
-            result.prepareArgument = reduced.mutateXmm1;
+            result.outputFov = prepareSetter ? reduced.outputFov : raw.fov;
+            result.prepareArgument = prepareSetter;
             result.phaseAfter = scope.dialogue;
             result.observation = reduced;
             result.decision.accepted = true;
             result.decision.revision = state_.revision + 1;
             result.decision.selectedPolicy = static_cast<std::uint32_t>(reduced.activePolicy);
-            result.decision.correction = scope.dialogue == DialoguePhase::Active && reduced.mutateXmm1
+            result.decision.correction = scope.dialogue == DialoguePhase::Active && scope.dialogueCorrectionArmed
                 ? CorrectionOwner::Dialogue : CorrectionOwner::PassThrough;
             result.decision.reason = "source-bound-setter-committed";
+            if (trace) {
+                trace->reason = reduced.inputValid ? "setter-committed" : "setter-invalid-input";
+                trace->suspendedAfter = scope.ordinaryWriterSuspended;
+                trace->phase = static_cast<unsigned>(scope.dialogue);
+                trace->capturedPolicy = scope.dialoguePolicySnapshot;
+            }
             RevokeScopeEffects(w, raw.scope);
             w.revision = result.decision.revision;
             state_ = std::move(w);
@@ -1600,8 +1835,7 @@ namespace plugin::lifecycle_authority
                 current->second.receiver == raw.receiver &&
                 raw.fovProvenance == FovProvenance::OriginalNative &&
                 raw.evidence.gameplayRoleProven && raw.evidence.sourceRelationValidated) {
-                // Independently proven Gameplay supersedes a hypothesis on the
-                // same camera even when its previous numeric reference changed.
+                // Only independently proven Gameplay may retire the hypothesis.
                 auto terminal = facts;
                 terminal.kind = EventKind::DialogueTerminated;
                 terminal.evidence.dialogueTerminalProven = true;
@@ -1838,10 +2072,53 @@ namespace plugin::lifecycle_authority
                 current->second.providerDialogueOwned && current->second.providerAdmissionConsumed &&
                 current->second.thread != 0 && current->second.thread == raw.thread &&
                 current->second.cinematicGeneration == raw.generation;
+            const bool ordinaryContinuation = dialogueGameplayRoute &&
+                !current->second.providerDialogueOwned && !current->second.activeArmingId &&
+                current->second.dialogueCallbackSource && current->second.thread &&
+                current->second.thread == raw.thread &&
+                current->second.dialogueWriterGeneration == raw.generation &&
+                raw.outputObject && raw.evidence.sourceRelationValidated &&
+                current->second.candidateTracker.HasReceiverIdentity(raw.receiver,
+                    current->second.dialogueCallbackSource, raw.generation) &&
+                raw.fovProvenance != FovProvenance::PreparedCinematic &&
+                raw.fovProvenance != FovProvenance::ModCorrectedOutput &&
+                raw.fovProvenance != FovProvenance::EffectiveReadback;
+            if (event.dialogueTrace && current != w.scopes.end()) {
+                auto& t = *event.dialogueTrace;
+                const auto& s = current->second;
+                t.scopePresent = true; t.scope = raw.scope; t.receiver = raw.receiver;
+                t.output = raw.outputObject; t.generation = raw.generation;
+                t.thread = static_cast<std::uint32_t>(raw.thread);
+                t.ownerSource = s.dialogueCallbackSource; t.ownerThread = static_cast<std::uint32_t>(s.thread);
+                t.selectedPolicy = w.settings.dialoguePolicy; t.capturedPolicy = s.dialoguePolicySnapshot;
+                t.phase = static_cast<unsigned>(s.dialogue);
+                t.suspendedBefore = t.suspendedAfter = s.ordinaryWriterSuspended;
+                t.armed = s.dialogueCorrectionArmed; t.route = dialogueGameplayRoute;
+                t.sameReceiver = s.receiver == raw.receiver;
+                t.sameThread = s.thread && s.thread == raw.thread;
+                t.sameGeneration = s.dialogueWriterGeneration == raw.generation;
+                t.outputPresent = raw.outputObject != 0; t.relationValid = raw.evidence.sourceRelationValidated;
+                t.identityValid = s.candidateTracker.HasReceiverIdentity(raw.receiver, s.dialogueCallbackSource, raw.generation);
+                t.provenance = static_cast<unsigned>(raw.fovProvenance);
+                t.provenanceAllowed = raw.fovProvenance != FovProvenance::PreparedCinematic &&
+                    raw.fovProvenance != FovProvenance::ModCorrectedOutput &&
+                    raw.fovProvenance != FovProvenance::EffectiveReadback;
+                t.continuation = ordinaryContinuation;
+                t.baseline = s.dialogueBaseline; t.nativeTarget = s.dialogueNativeTarget;
+                t.exitStart = s.dialogueExitStart;
+                t.reason = !t.sameReceiver ? "receiver-mismatch" : !t.route ? "not-ordinary-route" :
+                    s.providerDialogueOwned || s.activeArmingId ? "provider-owned" :
+                    !t.ownerSource ? "no-owner-source" : !t.sameThread ? "thread-mismatch" :
+                    !t.sameGeneration ? "generation-mismatch" : !t.outputPresent ? "no-output" :
+                    !t.relationValid ? "unvalidated-relation" : !t.identityValid ? "identity-mismatch" :
+                    !t.provenanceAllowed ? "provenance-rejected" :
+                    !t.continuation ? "identity-rejected" : !t.armed ? "not-armed" : "ordinary-admitted";
+            }
             const bool mapProviderContinuation = providerContinuation && w.settings.dialogueEnabled &&
                 current->second.dialogueCorrectionArmed && gameplayHorPlus && w.settings.gameplayEnabled;
             if (dialogueGameplayRoute)
-                owner = mapProviderContinuation ? CorrectionOwner::Dialogue : CorrectionOwner::Gameplay;
+                owner = (mapProviderContinuation || (ordinaryContinuation && current->second.dialogueCorrectionArmed))
+                    ? CorrectionOwner::Dialogue : CorrectionOwner::Gameplay;
             else if (event.engine && owner == CorrectionOwner::Dialogue &&
                 (!gameplayHorPlus || !w.settings.gameplayEnabled)) owner = CorrectionOwner::PassThrough;
 
@@ -1858,10 +2135,16 @@ namespace plugin::lifecycle_authority
                 plugin::IsValidCameraWriterAspect(correctionAspect) &&
                 correctionAspect > native.nativeAspect + 0.001f &&
                 raw.flagsValid && (raw.flags == 4 || raw.flags == 5) && gameplayHorPlus &&
-                !IsQuarantined(w, raw.scope) &&
-                (current == w.scopes.end() || current->second.dialogue == DialoguePhase::None)) {
-                // Preserve production's supported per-writer HorPlus permission
-                // without refreshing or transferring a Gameplay reference.
+                !IsQuarantined(w, raw.scope) && !w.cinematicSelectionActive &&
+                (current == w.scopes.end() ||
+                 (current->second.receiver == raw.receiver && !current->second.cinematicActive &&
+                  current->second.recovery != RecoveryPhase::Pending &&
+                  !current->second.postCinematicExclusionActive && !current->second.activeArmingId &&
+                  !current->second.nativeProvider &&
+                  (current->second.dialogue == DialoguePhase::None ||
+                   (event.engine && current->second.dialogue == DialoguePhase::Candidate))))) {
+                // Physical Gameplay correction does not require promoting an
+                // unconfirmed Dialogue candidate or refreshing its baseline.
                 if (current == w.scopes.end()) {
                     if (!MakeScopeRoom(w)) return fail();
                     w.scopes[raw.scope].receiver = raw.receiver;
@@ -1914,7 +2197,10 @@ namespace plugin::lifecycle_authority
                 current->second.postHelperFov.reset();
             }
             std::optional<WriterProposal> proposal;
-            const bool physicalGameplay = event.engine && w.settings.globalEnabled && !recoveryOnlyEndpoint &&
+            const bool alreadyTransformed = raw.fovProvenance == FovProvenance::ModCorrectedOutput ||
+                raw.fovProvenance == FovProvenance::EffectiveReadback;
+            if (alreadyTransformed) owner = final.correction = CorrectionOwner::PassThrough;
+            const bool physicalGameplay = event.engine && !alreadyTransformed && w.settings.globalEnabled && !recoveryOnlyEndpoint &&
                 (dialogueGameplayRoute || owner == CorrectionOwner::Gameplay ||
                  (owner == CorrectionOwner::PassThrough && !w.settings.gameplayEnabled &&
                   raw.evidence.sourceRelationValidated && !IsQuarantined(w, raw.scope) &&
@@ -1925,16 +2211,25 @@ namespace plugin::lifecycle_authority
                     exclusionSuppressed ? camera::WriterContext::PostCinematicRecoveryExcluded :
                     dialogueGameplayRoute ? camera::WriterContext::DialogueLifecycleObserved :
                     camera::WriterContext::TransitionAmbiguous;
-                if (providerContinuation) {
+                if (providerContinuation || ordinaryContinuation)
+                {
                     auto& scope = current->second;
-                    native.providerDialogueContinuation = true;
-                    native.dialogueCorrectionEnabled = mapProviderContinuation;
+                    native.providerDialogueContinuation = providerContinuation;
+                    native.ordinaryDialogueContinuation = ordinaryContinuation;
+                    if (ordinaryContinuation && scope.dialogue == DialoguePhase::Exiting)
+                    {
+                        native.ordinaryDialogueExitStart = scope.dialogueExitStart;
+                        native.ordinaryDialogueExitTarget = scope.ordinaryExit.target;
+                    }
+                    native.dialogueCorrectionEnabled = mapProviderContinuation ||
+                        (ordinaryContinuation && w.settings.dialogueEnabled && scope.dialogueCorrectionArmed);
                     native.dialoguePolicy = static_cast<config::DialogueZoomPolicy>(scope.dialoguePolicySnapshot);
                     native.providerDialogueBaseline = scope.dialogueBaseline;
-                    native.providerDialogueNativeTarget = scope.dialogueNativeTarget;
+                    native.providerDialogueNativeTarget = ordinaryContinuation
+                        ? scope.candidateTracker.NativeTarget() : scope.dialogueNativeTarget;
                     native.providerDialogueTarget = dialogue::ResolveDialogueDestinationTarget(native.dialoguePolicy,
                         native.providerDialogueBaseline, native.providerDialogueNativeTarget);
-                    if (scope.nativeProvider) {
+                    if (providerContinuation && scope.nativeProvider) {
                         auto& tracker = *scope.nativeProvider;
                         native.providerDialogueInputAlreadyCorrected = tracker.MatchesCorrectedDialogueSetterSample(
                             raw.receiver, native.threadId, raw.generation,
@@ -1947,12 +2242,9 @@ namespace plugin::lifecycle_authority
                             tracker.BlocksGameplayBaselineAdmission(raw.receiver, native.threadId,
                                 raw.generation, tracker.Activation().dialogueSettingsEpoch,
                                 native.incomingFov, native.recoveryEndpointTolerance);
-                    } else {
-                        native.providerDialogueInputAlreadyCorrected = scope.preparedDialogueFov &&
-                            scope.preparedDialogueFov->receiver == raw.receiver &&
-                            scope.preparedDialogueFov->generation == raw.generation &&
-                            std::fabs(scope.preparedDialogueFov->value - raw.fov) <= 0.001;
-                    }
+                    } else if (ordinaryContinuation)
+                        native.providerDialogueInputAlreadyCorrected =
+                            raw.fovProvenance == FovProvenance::PreparedDialogue;
                 }
                 receipt.physical = detail::ProcessGameplayPhysicalWriter(w.gameplayPhysical, native, *event.engine);
                 const auto& physical = *receipt.physical;
@@ -2060,6 +2352,17 @@ namespace plugin::lifecycle_authority
             w.lastWriterScope = raw.scope;
             w.lastWriterReceiver = raw.receiver;
             w.lastWriterOutput = raw.outputObject;
+            // This Writer used the exiting episode. Retire only after its
+            // physical proposal has been computed, without waiting on a
+            // diagnostic post-store hook.
+            if (ordinaryContinuation && current != w.scopes.end() &&
+                current->second.ordinaryExit.endpoint && receipt.physical &&
+                receipt.physical->handled && receipt.physical->gameplayStateEstablished &&
+                !receipt.physical->modeTransitionPending &&
+                (receipt.physical->sourceReadable || !w.settings.gameplayEnabled) &&
+                (raw.fovProvenance == FovProvenance::OriginalNative || raw.fovProvenance == FovProvenance::Unknown) &&
+                std::fabs(raw.fov - current->second.ordinaryExit.target) <= 0.01)
+                RetireOrdinaryDialogueEpisode(w, current->second);
             state_ = std::move(w);
             receipt.decision = std::move(final);
             if (proposal && event.observeOutput)
@@ -2251,22 +2554,32 @@ namespace plugin::lifecycle_authority
                 if (auto* entry = FindOptionalObservation(invocation.observation_)) *entry = {};
         }
 
-        static bool MakeScopeRoom(Projection& state)
+        static bool MakeScopeRoom(Projection& state, bool allowUnconfirmedDialogue = true)
         {
             if (state.scopes.size() < MaxScopes) return true;
-            const auto reclaimable = [&](const auto& entry) {
+            const auto unprotected = [&](const auto& entry) {
                 const auto& [id, scope] = entry;
                 if (id == state.selectedCinematicScope || id == state.lastWriterScope ||
                     (state.baseline && state.baseline->source == id) ||
                     scope.cinematicActive || scope.recovery == RecoveryPhase::Pending ||
-                    scope.postCinematicExclusionActive || scope.dialogue != DialoguePhase::None ||
-                    scope.activeArmingId)
+                    scope.postCinematicExclusionActive || scope.activeArmingId)
                     return false;
                 return std::ranges::none_of(state.effects, [id](const auto& effect) {
                     return effect.second.scope == id && !effect.second.revoked && !effect.second.closed;
                 });
             };
-            const auto retired = std::ranges::find_if(state.scopes, reclaimable);
+            auto retired = std::ranges::find_if(state.scopes, [&](const auto& entry) {
+                return entry.second.dialogue == DialoguePhase::None && unprotected(entry);
+            });
+            if (retired == state.scopes.end() && allowUnconfirmedDialogue)
+                retired = std::ranges::find_if(state.scopes, [&](const auto& entry) {
+                    const auto& candidate = entry.second;
+                    return candidate.dialogue == DialoguePhase::Candidate &&
+                        candidate.candidateTracker.IsPending() && !candidate.writerInputFov &&
+                        !candidate.lastAdmittedOutput.valid && !candidate.writerConfirmed &&
+                        !candidate.nativeProvider && !candidate.providerDialogueOwned &&
+                        candidate.recovery == RecoveryPhase::None && unprotected(entry);
+                });
             if (retired == state.scopes.end()) return false;
             state.scopes.erase(retired);
             return true;
@@ -2305,6 +2618,19 @@ namespace plugin::lifecycle_authority
             scope.preparedDialogueFov.reset();
         }
 
+        static void RetireOrdinaryDialogueEpisode(Projection& state, ScopeState& scope)
+        {
+            DialogueWorkingState local(scope, state.settings);
+            plugin::ResetDialogueBoundaryState(local.View());
+            local.activeEpoch.store(0);
+            local.Store(scope);
+            scope.ordinaryWriterSuspended = false;
+            scope.ordinaryExit = {};
+            scope.dialogueCallbackSource = 0;
+            scope.dialogueWriterGeneration = 0;
+            scope.dialoguePolicySnapshot = static_cast<std::uint32_t>(config::DialogueZoomPolicy::Native);
+        }
+
         static void RetireDialogueScope(Projection& state, ScopeState& scope)
         {
             RetireNativeProvider(state, scope);
@@ -2312,6 +2638,9 @@ namespace plugin::lifecycle_authority
             plugin::ResetDialogueBoundaryState(local.View());
             local.activeEpoch.store(0);
             local.Store(scope);
+            scope.ordinaryWriterSuspended = false;
+            scope.ordinaryExit = {};
+            scope.dialogueCallbackSource = 0;
             scope.dialoguePolicySnapshot = static_cast<std::uint32_t>(config::DialogueZoomPolicy::Native);
         }
 
@@ -2472,7 +2801,11 @@ namespace plugin::lifecycle_authority
                 }
                 if (changed)
                 {
-                    ++state.settings.dialogueEpoch;
+                    // Selection applies to the next activation. An existing
+                    // provider owns its captured policy until its lifecycle
+                    // ends; changing the enable gate invalidates that lifetime.
+                    if (facts.settingsMutation == SettingsMutation::EnableGate)
+                        ++state.settings.dialogueEpoch;
                     ++state.settings.globalEpoch;
                 }
                 break;

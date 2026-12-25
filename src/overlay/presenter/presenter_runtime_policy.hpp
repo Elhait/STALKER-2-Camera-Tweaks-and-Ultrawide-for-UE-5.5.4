@@ -242,4 +242,12 @@ namespace overlay
     {
         return overlayVisible && wakeGate.TrySchedule();
     }
+
+    template <typename Dispatch>
+    void DispatchVisibleCameraStateRedraw(bool overlayVisible,
+        PresenterWakeGate& wakeGate, Dispatch&& dispatch) noexcept
+    {
+        if (TryScheduleVisibleCameraStateRedraw(overlayVisible, wakeGate))
+            dispatch();
+    }
 }

@@ -27,6 +27,7 @@
     "cmake_configuration": "Release"
   },
   "harnesses": [
+    
     {
       "name": "runtime_native_adapter_harness",
       "entry_source": "tests/plugin/runtime_native_adapter_harness.cpp",
@@ -1533,8 +1534,123 @@
         "lifecycle_authority_corrective_cases.hpp",
         "../../src/dialogue/dialogue_state.hpp"
       ]
-    }
-  ],
+    },
+    {
+      "name": "dialogue_gameplay_independence_harness",
+      "entry_source": "tests/plugin/dialogue_gameplay_independence_harness.cpp",
+      "additional_sources": [
+        "tests/plugin/runtime_owner_binding_probe.cpp",
+        "src/plugin/runtime_settings.cpp",
+        "src/plugin/worker_lifecycle.cpp",
+        "src/plugin/feature_status.cpp",
+        "src/config/feature_config.cpp",
+        "src/config/config_repository.cpp",
+        "src/config/config_template.cpp",
+        "src/diagnostics/diagnostic_runtime.cpp",
+        "src/diagnostics/cinematic_continuation_trace.cpp",
+        "src/diagnostics/dialogue_source_provenance.cpp",
+        "src/diagnostics/performance_telemetry.cpp",
+        "src/hooks/signature_scanner.cpp",
+        "src/hooks/instruction_validator.cpp",
+        "src/hooks/hook_set.cpp",
+        "src/gameplay/gameplay_state.cpp",
+        "src/gameplay/gameplay_camera.cpp",
+        "src/gameplay/aspect_policy.cpp",
+        "src/gameplay/horplus_gameplay.cpp",
+        "src/cinematics/cinematic_fov.cpp",
+        "src/cinematics/cinematic_selection.cpp",
+        "src/cinematics/cinematic_aspect.cpp",
+        "src/cinematics/cinematic_initialization.cpp",
+        "src/dialogue/dialogue_fov.cpp",
+        "src/dialogue/dialogue_state.cpp",
+        "src/camera/camera_state_snapshot.cpp",
+        "src/camera/fov_observation.cpp",
+        "src/camera/gameplay_baseline.cpp",
+        "src/camera/gameplay_aspect_restoration.cpp",
+        "src/camera/presentation_state.cpp",
+        "src/camera/horplus.cpp",
+        "src/platform/win32/memory.cpp",
+        "src/platform/win32/sha256.cpp",
+        "src/platform/win32/window.cpp",
+        "src/platform/win32/viewport.cpp",
+        "src/overlay/presentation/camera_integration.cpp",
+        "src/overlay/presentation/feature_presentation.cpp",
+        "src/overlay/presentation/camera_state_view.cpp",
+        "src/overlay/presentation/selector_documentation_view.cpp",
+        "src/overlay/presentation/overlay_layout_metrics.cpp",
+        "src/overlay/presentation/placement_config.cpp",
+        "src/overlay/localization/localization_catalog.cpp",
+        "src/overlay/localization/localization_formatter.cpp",
+        "src/overlay/localization/localization_validator.cpp",
+        "src/overlay/localization/localization_manager.cpp",
+        "src/overlay/localization/localization_font.cpp",
+        "src/overlay/localization/localization_keys.cpp",
+        "src/overlay/localization/game_language_reader.cpp",
+        "src/overlay/composition/composition_runtime.cpp",
+        "src/overlay/presenter/composition_presenter_state.cpp",
+        "src/overlay/input/input_state.cpp",
+        "src/overlay/presenter/renderer_state.cpp",
+        "src/overlay/presenter/renderer_runtime.cpp",
+        "src/overlay/presenter/imgui_d3d11_renderer.cpp",
+        "external/safetyhook/safetyhook.cpp",
+        "external/safetyhook/Zydis.c",
+        "external/imgui/imgui.cpp",
+        "external/imgui/imgui_draw.cpp",
+        "external/imgui/imgui_tables.cpp",
+        "external/imgui/imgui_widgets.cpp",
+        "external/imgui/backends/imgui_impl_win32.cpp"
+      ],
+      "compile_definitions": [
+        "NDEBUG",
+        "SAFETYHOOK_TEST_VIRTUAL_PROTECT",
+        "OVERLAY_PRODUCTION",
+        "OVERLAY_SETTINGS_FRONTEND",
+        "OVERLAY_COMBINED",
+        "OVERLAY_STARTUP_JOURNAL",
+        "OVERLAY_WNDPROC_TEST_SEAM",
+        "SPDLOG_WCHAR_FILENAMES"
+      ],
+      "include_directories": [
+        "external/safetyhook",
+        "external/spdlog/include",
+        "external/imgui",
+        "external/imgui/backends"
+      ],
+      "link_libraries": [
+        "user32.lib",
+        "psapi.lib",
+        "bcrypt.lib",
+        "dxgi.lib",
+        "d3d11.lib",
+        "dcomp.lib",
+        "d3dcompiler.lib"
+      ],
+      "embedded_localization_resource": true,
+      "observed_include_dependencies": [
+        "../../src/platform/win32/viewport.hpp",
+        "../../src/platform/win32/memory.hpp",
+        "../../src/gameplay/gameplay_camera.hpp",
+        "../../src/plugin/camera_writer_transaction.hpp",
+        "../../src/plugin/runtime.cpp",
+        "../../src/hooks/post_exit_blend_activation_resolver.hpp",
+        "../../src/hooks/cinematic_consumer_resolver.hpp",
+        "../../src/hooks/blend_producer_resolver.hpp",
+        "../../src/diagnostics/u2_shadow.hpp",
+        "../../src/diagnostics/dialogue_boundary_observation.hpp",
+        "../../src/hooks/post_exit_blend_post_setter_resolver.hpp",
+        "../../src/diagnostics/post_exit_blend_activation_observation.hpp",
+        "../../src/diagnostics/cinematic_consumer_observation.hpp",
+        "../../src/diagnostics/post_exit_blend_setter_pairing.hpp",
+        "../overlay/production_wndproc_test_seam.hpp",
+        "runtime_native_evidence_cases.hpp",
+        "zoom_compatibility_cases.hpp",
+        "cinematic_diagnostic_aggregation_cases.hpp",
+        "post_exit_blend_observation_cases.hpp",
+        "post_exit_blend_activation_cases.hpp",
+        "cinematic_consumer_cases.hpp",
+        "u2_shadow_cases.hpp"
+      ]
+    }],
   "support_targets": [
     {
       "name": "test_cmd_exit_status_probe",
@@ -1543,6 +1659,8 @@
     }
   ],
   "runner": [
+      {"harness": "dialogue_gameplay_independence_harness", "arguments": ["off"]},
+      {"harness": "dialogue_gameplay_independence_harness", "arguments": ["on"]},
     {
       "harness": "worker_lifecycle_harness",
       "arguments": []

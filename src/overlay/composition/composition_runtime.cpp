@@ -2413,16 +2413,7 @@ extern "C" void NotifyOverlayCameraCoreFailed() noexcept
     RequestOverlayTerminalWithReason("camera_core_initialization_failed");
 }
 
-extern "C" void NotifyOverlayCameraStatePublished() noexcept
-{
-    auto* renderer = g_renderer.load(std::memory_order_acquire);
-    if (!renderer || !overlay::TryScheduleVisibleCameraStateRedraw(
-            renderer->visible(), g_redrawWakePending))
-        return;
-    RequestOverlayRedraw();
-}
-
-extern "C" void RequestOverlayRedraw()
+static void DispatchScheduledOverlayRedraw() noexcept
 {
     const HANDLE wakeEvent = g_ownerCommandWakeEvent;
     const BOOL signaled = wakeEvent ? SetEvent(wakeEvent) : FALSE;
@@ -2441,9 +2432,9 @@ extern "C" void RequestOverlayRedraw()
                     std::to_string(signalError));
             } catch (...) {}
         }
+        g_redrawWakePending.CancelFailedPost();
         return;
     }
-    if (!g_redrawWakePending.TrySchedule()) return;
     SetLastError(ERROR_SUCCESS);
     const BOOL posted = PostThreadMessageW(threadId, WakeMessage, 0, 0);
     const DWORD postError = posted ? ERROR_SUCCESS : GetLastError();
@@ -2460,4 +2451,18 @@ extern "C" void RequestOverlayRedraw()
     }
     if (!posted)
         g_redrawWakePending.CancelFailedPost();
+}
+
+extern "C" void NotifyOverlayCameraStatePublished() noexcept
+{
+    auto* renderer = g_renderer.load(std::memory_order_acquire);
+    if (!renderer) return;
+    overlay::DispatchVisibleCameraStateRedraw(renderer->visible(),
+        g_redrawWakePending, [] { DispatchScheduledOverlayRedraw(); });
+}
+
+extern "C" void RequestOverlayRedraw()
+{
+    if (g_redrawWakePending.TrySchedule())
+        DispatchScheduledOverlayRedraw();
 }

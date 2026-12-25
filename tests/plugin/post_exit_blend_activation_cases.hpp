@@ -96,16 +96,26 @@ void PostExitBlendActivationCases()
         "New generation renewed an expired capture window");
     Memory setterCode;
     auto* setterCall = setterCode.bytes + 384;
-    std::memcpy(setterCall, hooks::signatures::PostExitBlendSetterReturn,
-        sizeof(hooks::signatures::PostExitBlendSetterReturn));
-    setterCode.Protect(PAGE_EXECUTE_READ);
+    constexpr std::uint8_t setterBytes[]{
+        0xFF, 0x90, 0x08, 0x06, 0x00, 0x00,
+        0x0F, 0x2E, 0x76, 0x2C, 0x75, 0x02, 0x7B, 0x1A,
+    };
+    constexpr auto jnpDisplacementOffset = sizeof(setterBytes) - 1;
+    constexpr auto jnpOpcodeOffset = jnpDisplacementOffset - 1;
+    std::memcpy(setterCall, setterBytes, sizeof(setterBytes));
     const hooks::ExecutableSpan setterSpan{setterCode.bytes, 4096};
+    constexpr std::uint8_t buildDisplacements[]{0x1A, 0x3E};
+    for (const auto displacement : buildDisplacements) {
+        setterCode.Protect(PAGE_READWRITE);
+        setterCall[jnpDisplacementOffset] = displacement;
+        setterCode.Protect(PAGE_EXECUTE_READ);
+        Check(hooks::ValidatePostExitBlendPostSetterCall(setterCall, setterSpan),
+            "Setter validation rejected a build's JNP displacement");
+        const auto result = hooks::ResolvePostExitBlendPostSetter(setterSpan);
+        Check(result && result.matches == 1 && result.hook == setterCall + 6,
+            "Setter resolution rejected a build's JNP displacement");
+    }
     const auto setterResolution = hooks::ResolvePostExitBlendPostSetter(setterSpan);
-    Check(setterResolution && setterResolution.matches == 1 &&
-        setterResolution.hook == setterCall + 6,
-        "Unique setter return continuation was not resolved after the call");
-    Check(hooks::ValidatePostExitBlendPostSetterCall(setterCall, setterSpan),
-        "Setter call and immediate continuation instruction contract was rejected");
     Check(hooks::IsIndependentDialogueSetterReturn(setterCall, 6, setterResolution.hook, setterSpan),
         "Normal six-byte primary hook rejected its own return observer");
     Check(!hooks::IsIndependentDialogueSetterReturn(setterCall, 14, setterResolution.hook, setterSpan),
@@ -124,18 +134,28 @@ void PostExitBlendActivationCases()
     setterCode.Protect(PAGE_EXECUTE_READ);
 
     setterCode.Protect(PAGE_READWRITE);
-    std::memcpy(setterCode.bytes + 768, setterCall,
-        sizeof(hooks::signatures::PostExitBlendSetterReturn));
+    auto* duplicateCall = setterCode.bytes + 768;
+    std::memcpy(duplicateCall, setterBytes, sizeof(setterBytes));
     setterCode.Protect(PAGE_EXECUTE_READ);
     const auto duplicateSetter = hooks::ResolvePostExitBlendPostSetter(setterSpan);
     Check(!duplicateSetter && duplicateSetter.matches == 2 &&
         std::string_view(duplicateSetter.reason) == "ambiguous-signature",
-        "Duplicate setter return sites were not rejected as ambiguous");
+        "Duplicate setter return sites with different JNP displacements were not rejected");
     setterCode.Protect(PAGE_READWRITE);
-    setterCode.bytes[768 + 2] ^= 1;
+    duplicateCall[jnpOpcodeOffset] ^= 1;
+    setterCall[jnpOpcodeOffset] ^= 1;
+    setterCode.Protect(PAGE_EXECUTE_READ);
+    const auto wrongBranch = hooks::ResolvePostExitBlendPostSetter(setterSpan);
+    Check(!wrongBranch && wrongBranch.matches == 0 &&
+        !hooks::ValidatePostExitBlendPostSetterCall(setterCall, setterSpan),
+        "An altered branch opcode was accepted by the setter search or validation");
+    setterCode.Protect(PAGE_READWRITE);
+    setterCall[jnpOpcodeOffset] ^= 1;
+    duplicateCall[jnpOpcodeOffset] ^= 1;
+    duplicateCall[2] ^= 1;
     setterCode.Protect(PAGE_EXECUTE_READ);
     Check(!hooks::ValidatePostExitBlendPostSetterCall(
-            setterCode.bytes + 768, setterSpan),
+            duplicateCall, setterSpan),
         "A setter target with an altered virtual slot passed validation");
     setterCode.Protect(PAGE_READWRITE);
     setterCode.bytes[384 + 9] ^= 1;
@@ -146,8 +166,11 @@ void PostExitBlendActivationCases()
     setterCode.bytes[384 + 9] ^= 1;
     setterCode.Protect(PAGE_EXECUTE_READ);
     Check(!hooks::ResolvePostExitBlendPostSetter(
-            {setterCode.bytes, sizeof(hooks::signatures::PostExitBlendSetterReturn) - 1}),
+            {setterCall, sizeof(setterBytes) - 1}),
         "Truncated setter return span was accepted");
+    Check(!hooks::ValidatePostExitBlendPostSetterCall(
+            setterCall, {setterCall, sizeof(setterBytes) - 1}),
+        "Truncated JNP instruction passed setter validation");
 
     diagnostics::PostExitBlendSetterPairing setterPairing;
     diagnostics::BlendSetterInvocation outer{};

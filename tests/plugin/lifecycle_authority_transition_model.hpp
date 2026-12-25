@@ -51,6 +51,8 @@ namespace authority_transition_model
         config::GameplayMode gameplayMode{config::GameplayMode::HorPlus};
     };
 
+    enum class SetterExpectation { Accepted, UnconfirmedExit, RetargetExit };
+
     class Sequence
     {
     public:
@@ -309,7 +311,9 @@ namespace authority_transition_model
                     "proved dialogue activation");
             if (phase_ == Milestone::Exiting || phase_ == Milestone::Rearm)
                 Expect(scope != state.scopes.end() && scope->second.dialogue ==
-                    (phase_ == Milestone::Exiting ? la::DialoguePhase::Exiting : la::DialoguePhase::RearmPending),
+                    (phase_ == Milestone::Exiting || !scope->second.providerDialogueOwned
+                        ? la::DialoguePhase::Exiting : la::DialoguePhase::RearmPending) &&
+                    (phase_ != Milestone::Rearm || scope->second.providerDialogueOwned || scope->second.ordinaryExit.endpoint),
                     "dialogue exit stage");
             if (phase_ == Milestone::Returned)
                 Expect(scope != state.scopes.end() && scope->second.dialogue == la::DialoguePhase::None &&
@@ -425,18 +429,78 @@ namespace authority_transition_model
             }
         }
 
-        float Setter(float raw, float expected, const char* event)
+
+        float Setter(float raw, float expected, const char* event,
+            SetterExpectation expectation = SetterExpectation::Accepted)
         {
             setter_.incomingFov = raw;
             float argument = raw;
+            const auto before = authority_.Read();
             const auto result = authority_.DialogueBoundary(gate_).ProcessNative(setter_, argument);
             Observe(event);
             ++counts_.frames;
             if (pass_ && std::fabs(argument - expected) >= 0.012f)
                 std::cerr << "M3 setter " << event << " raw=" << raw << " expected=" << expected
                     << " actual=" << argument << '\n';
-            Expect(result.decision.accepted && std::fabs(argument - expected) < 0.012f,
-                "setter frame output");
+            if (expectation == SetterExpectation::UnconfirmedExit) {
+                const auto after = authority_.Read();
+                const auto a = before.scopes.find(setter_.receiver);
+                const auto b = after.scopes.find(setter_.receiver);
+                Expect(!result.decision.accepted &&
+                    result.observation.action == plugin::DialogueBoundaryAction::ForeignSetterIgnored &&
+                    std::bit_cast<std::uint32_t>(argument) == std::bit_cast<std::uint32_t>(raw) &&
+                    a != before.scopes.end() && b != after.scopes.end() &&
+                    a->second.receiver == b->second.receiver &&
+                    a->second.dialogue == la::DialoguePhase::Active && b->second.dialogue == la::DialoguePhase::Active &&
+                    a->second.dialoguePolicySnapshot == b->second.dialoguePolicySnapshot,
+                    "unconfirmed exit preserves active episode and native argument");
+            } else if (expectation == SetterExpectation::RetargetExit) {
+                const auto after = authority_.Read();
+                const auto matchesRetarget = [&](const auto& prior, const auto& next,
+                    const auto& outcome, float actual) {
+                    const auto a = prior.scopes.find(setter_.receiver);
+                    const auto b = next.scopes.find(setter_.receiver);
+                    if (a == prior.scopes.end() || b == next.scopes.end()) return false;
+                    const auto& old = a->second;
+                    const auto& current = b->second;
+                    const auto sameBits = [](float x, float y) {
+                        return std::bit_cast<std::uint32_t>(x) == std::bit_cast<std::uint32_t>(y);
+                    };
+                    return !outcome.decision.accepted &&
+                        outcome.observation.action == plugin::DialogueBoundaryAction::ForeignSetterIgnored &&
+                        outcome.phaseBefore == la::DialoguePhase::Exiting &&
+                        outcome.phaseAfter == la::DialoguePhase::Exiting &&
+                        sameBits(actual, raw) && old.receiver == current.receiver &&
+                        old.dialogue == la::DialoguePhase::Exiting && current.dialogue == la::DialoguePhase::Exiting &&
+                        old.dialoguePolicySnapshot == current.dialoguePolicySnapshot &&
+                        sameBits(old.dialogueBaseline, current.dialogueBaseline) &&
+                        current.ordinaryExit.source == setter_.callbackSource &&
+                        sameBits(current.ordinaryExit.target, setter_.nativeTarget) &&
+                        sameBits(current.ordinaryExit.first, raw) &&
+                        sameBits(current.ordinaryExit.previous, raw) &&
+                        !current.ordinaryExit.classified && !current.ordinaryExit.endpoint &&
+                        next.revision > prior.revision;
+                };
+                Expect(matchesRetarget(before, after, result, argument),
+                    "changed exit starts an unconfirmed candidate without replacing the episode");
+                auto wrongPrior = before;
+                auto wrongSource = after;
+                auto wrongTarget = after;
+                auto wrongAction = result;
+                wrongPrior.scopes.at(setter_.receiver).dialogue = la::DialoguePhase::Active;
+                wrongSource.scopes.at(setter_.receiver).ordinaryExit.source ^= 1;
+                wrongTarget.scopes.at(setter_.receiver).ordinaryExit.target += 1.0f;
+                wrongAction.observation.action = plugin::DialogueBoundaryAction::Processed;
+                Expect(!matchesRetarget(wrongPrior, after, result, argument) &&
+                    !matchesRetarget(before, wrongSource, result, argument) &&
+                    !matchesRetarget(before, wrongTarget, result, argument) &&
+                    !matchesRetarget(before, after, wrongAction, argument) &&
+                    !matchesRetarget(before, after, result, raw + 1.0f),
+                    "retarget rejects mismatched evidence");
+            } else {
+                Expect(result.decision.accepted, "setter accepted");
+            }
+            Expect(std::fabs(argument - expected) < 0.012f, "setter frame output");
             return argument;
         }
 
@@ -487,7 +551,7 @@ namespace authority_transition_model
                 if (options_.armerOrder == 2) arm();
                 for (const float weight : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f})
                     Writer(std::lerp(lastDialogueInput_, target, weight),
-                        std::lerp(HorPlus(lastDialogueInput_), target, weight),
+                        std::lerp(HorPlus(Reduced()), target, weight),
                         la::CorrectionOwner::Cinematic, "cinematic-blend-frame");
             } else {
                 Writer(authored, target, la::CorrectionOwner::Cinematic, "cinematic-writer");
@@ -598,7 +662,8 @@ namespace authority_transition_model
         Advance(Milestone::Dialogue);
         for (const float progress : {0.55f, 0.75f, 0.90f}) {
             const float raw = std::lerp(options_.native, 70.0f, progress);
-            Setter(raw, EnterSample(raw), "dialogue-descent-frame");
+            Setter(raw, raw, "dialogue-descent-frame");
+            Writer(raw, HorPlus(EnterSample(raw)), la::CorrectionOwner::Dialogue, "dialogue-descent-writer");
         }
         DialogueFrame();
     }
@@ -606,26 +671,40 @@ namespace authority_transition_model
     void Sequence::DialogueFrame()
     {
         Advance(Milestone::Dialogue);
-        const float prepared = lastDialogueInput_ = Setter(70, Reduced(), "dialogue-target-setter");
-        Writer(prepared, HorPlus(Reduced()), providerDialogue_ ? la::CorrectionOwner::Dialogue : la::CorrectionOwner::Gameplay, "dialogue-target-writer");
+        lastDialogueInput_ = Setter(70, providerDialogue_ ? Reduced() : 70.0f, "dialogue-target-setter");
+        Writer(70.0f, HorPlus(Reduced()), la::CorrectionOwner::Dialogue, "dialogue-target-writer");
     }
 
     void Sequence::ExitDialogue()
     {
-        Advance(Milestone::Exiting);
         const float start = std::lerp(70.0f, options_.native, 0.16f);
         const float middle = std::lerp(start, options_.native, 0.4f);
-        Setter(start, Reduced(), "dialogue-exit-start");
+        if (!providerDialogue_) setter_.nativeTarget = options_.native;
+        else Advance(Milestone::Exiting);
+        if (providerDialogue_) Setter(start, Reduced(), "dialogue-exit-start");
+        else Setter(start, start, "dialogue-exit-start", SetterExpectation::UnconfirmedExit);
+        if (!providerDialogue_) {
+            Writer(start, HorPlus(EnterSample(start)), la::CorrectionOwner::Dialogue, "dialogue-exit-start-writer");
+            Advance(Milestone::Exiting);
+            const float confirm = std::lerp(start, middle, 0.1f);
+            Setter(confirm, confirm, "dialogue-exit-confirm");
+        }
         Advance(Milestone::Exiting);
         const double progress = (Projection(middle) - Projection(start)) /
             (Projection(options_.native) - Projection(start));
-        Setter(middle, Degrees(std::lerp(Projection(Reduced()), Projection(options_.native), progress)),
+        Setter(middle, providerDialogue_ ? Degrees(std::lerp(Projection(Reduced()), Projection(options_.native), progress)) : middle,
             "dialogue-exit-frame");
+        if (!providerDialogue_)
+            Writer(middle, HorPlus(Degrees(std::lerp(Projection(Reduced()), Projection(options_.native), progress))),
+                la::CorrectionOwner::Dialogue, "dialogue-exit-frame-writer");
         Advance(Milestone::Rearm);
         Setter(options_.native, options_.native, "dialogue-exit-endpoint");
         setter_.nativeTarget = options_.native;
         Advance(Milestone::Returned);
-        Setter(options_.native, options_.native, "dialogue-return-setter");
+        if (providerDialogue_)
+            Setter(options_.native, options_.native, "dialogue-return-setter");
+        else
+            Writer(options_.native, HorPlus(options_.native), la::CorrectionOwner::Dialogue, "dialogue-return-writer");
         setter_.nativeTarget = 70;
         Gameplay();
     }

@@ -23,6 +23,10 @@ int main()
     bool pass = hooks::validation::ContainsBytes(bytes + 4, 2, needle, sizeof(needle), span);
     pass &= !hooks::validation::ContainsBytes(bytes + 15, 2, needle, sizeof(needle), span);
     pass &= !hooks::validation::ContainsBytes(bytes + 4, 13, needle, sizeof(needle), span);
+    pass &= Check(!hooks::validation::ContainsBytes(bytes + 4, 2, needle, 0, span),
+        "empty_pattern_rejected");
+    pass &= Check(!hooks::validation::ContainsBytes(bytes + 4, 0, needle, 0, span),
+        "empty_pattern_and_window_rejected");
     std::uint8_t nop = 0x90;
     bytes[0] = nop;
     ZydisDecodedInstruction decoded{};

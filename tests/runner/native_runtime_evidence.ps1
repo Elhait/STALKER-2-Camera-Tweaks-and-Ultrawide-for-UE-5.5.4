@@ -75,7 +75,7 @@ switch ($Action) {
         foreach ($profile in $profiles) {
             $outputDir = Join-Path $evidenceRelative $profile
             New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
-            $defines = '/DNDEBUG /DOVERLAY_PRODUCTION /DOVERLAY_SETTINGS_FRONTEND /DOVERLAY_COMBINED /DOVERLAY_STARTUP_JOURNAL /DSAFETYHOOK_TEST_VIRTUAL_PROTECT'
+            $defines = '/DNDEBUG /DOVERLAY_PRODUCTION /DOVERLAY_SETTINGS_FRONTEND /DOVERLAY_COMBINED /DOVERLAY_STARTUP_JOURNAL /DSAFETYHOOK_TEST_VIRTUAL_PROTECT /DPOST_EXIT_BLEND_OBSERVATION'
             $resource = Join-Path $outputDir 'resources.res'
             $exe = Join-Path $outputDir 'runtime_native_adapter_harness.exe'
             $compileInputs = '@build-artifacts\tests\runtime_adapter_sources.rsp'

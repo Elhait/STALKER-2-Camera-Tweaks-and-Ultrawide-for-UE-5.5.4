@@ -19,10 +19,10 @@ namespace hooks
 
     bool FindSectionSpan(void* module, const char* sectionName, ExecutableSpan& span);
 
-    // Preconditions: module is a valid loaded PE image owned by the current
-    // process and signature is an internally authored pattern using the
-    // repository's trusted byte/wildcard syntax. Arbitrary external or
-    // malformed pattern input is not a supported API surface.
+    // module must be a valid loaded PE32+ image in the current process.
+    // Internal signatures use space-separated two-digit hex bytes and ?? for
+    // one wildcard byte. At least one literal byte is required. Invalid
+    // patterns return no matches without scanning the image.
     std::vector<std::uint8_t*> FindAll(void* module, const char* signature);
 
 #ifdef SIGNATURE_SCANNER_TEST
